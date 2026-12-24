@@ -30,6 +30,7 @@ class MatchState:
     rules: np.void
     entities: Records
     projectiles: Records  # projectiles[i] belongs to entities[i]
+    wave: Records  # red's minions as they appear; blue's are the mirror image
     events: Records  # what happened during the last tick
     tick: int = 0
     outcome: Outcome = Outcome.ONGOING
@@ -43,12 +44,35 @@ def new_match(config: MatchConfig, seed: int) -> MatchState:
         (Kind.TOWER, config.tower, config.tower_x, 0.0),
         (Kind.BASE, config.base, config.base_x, 0.0),
     ]
-    entities = np.zeros(len(red_layout) * len(Team), ENTITY)
+    buildings_and_heroes = len(red_layout) * len(Team)
+    wave_size = config.melee_per_wave + config.ranged_per_wave
+    minions = config.waves_at_once * wave_size * len(Team)
+    entities = np.zeros(buildings_and_heroes + minions, ENTITY)
+    entities["target"] = -1
+    entities["kind"][buildings_and_heroes:] = Kind.MINION  # free slots until a wave spawns
+    entities["team"][buildings_and_heroes:] = np.arange(minions) % len(Team)
     for i, (kind, stats, x, y) in enumerate(red_layout):
         for team, side in ((Team.BLUE, -1.0), (Team.RED, 1.0)):
             _place(entities[i * len(Team) + team], kind, team, stats, side * x, side * y)
-    projectiles = np.zeros(HEROES, PROJECTILE)
-    return MatchState(config, rules_record(config), entities, projectiles, np.zeros(0, EVENT))
+    return MatchState(
+        config,
+        rules_record(config),
+        entities,
+        np.zeros(HEROES, PROJECTILE),
+        _wave(config),
+        np.zeros(0, EVENT),
+    )
+
+
+def _wave(config: MatchConfig) -> Records:
+    """Minions side by side, from the inside out on alternating sides of the centre line."""
+    stats = [config.melee] * config.melee_per_wave + [config.ranged] * config.ranged_per_wave
+    wave = np.zeros(len(stats), ENTITY)
+    for i, minion in enumerate(stats):
+        y = (config.wave_lane + i // 2) * (1.0 if i % 2 == 0 else -1.0)
+        _place(wave[i], Kind.MINION, Team.RED, minion, config.wave_x, y)
+        wave[i]["lane_y"] = y
+    return wave
 
 
 def _place(unit: np.void, kind: Kind, team: Team, stats: UnitStats, x: float, y: float) -> None:
@@ -70,7 +94,13 @@ def step(state: MatchState, commands: Records) -> None:
         )
     events = np.zeros(MAX_EVENTS, EVENT)
     outcome, used = advance(
-        state.entities, state.projectiles, commands, events, state.rules, state.tick
+        state.entities,
+        state.projectiles,
+        state.wave,
+        commands,
+        events,
+        state.rules,
+        state.tick,
     )
     state.events = events[:used]
     state.tick += 1

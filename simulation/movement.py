@@ -21,9 +21,14 @@ def side(unit: np.void) -> float:
 
 
 @njit
-def move(entities: Records, commands: Records, rules: np.void, tick: int) -> None:
-    before_x, before_y = entities["x"].copy(), entities["y"].copy()
-    heroes_walk(entities, commands, tick)
+def resolve(
+    entities: Records,
+    before_x: npt.NDArray[np.float64],
+    before_y: npt.NDArray[np.float64],
+    rules: np.void,
+    tick: int,
+) -> None:
+    """After everyone has walked: undo overlaps, stay on the map, and note the real speed."""
     push_x, push_y = pushes(entities, tick)
     for slot in range(len(entities)):
         unit = entities[slot]

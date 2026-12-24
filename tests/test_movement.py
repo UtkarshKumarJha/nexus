@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from simulation import COMMAND, ENTITY, Kind, MatchState, rules_record
-from simulation.movement import move
+from simulation import ENTITY, Kind, MatchState, rules_record
+from simulation.movement import resolve
 from tests.helpers import (
     BLUE_HERO,
     BLUE_TOWER,
@@ -105,7 +105,7 @@ def crowd(match: MatchState, seed: int, pairs: int) -> Records:
 def test_a_crowd_spreads_out_and_stays_an_exact_mirror(match: MatchState, seed: int) -> None:
     units, rules = crowd(match, seed, pairs=12), rules_record(match.config)
     for _ in range(200):
-        move(units, np.zeros(0, COMMAND), rules, 0)
+        resolve(units, units["x"].copy(), units["y"].copy(), rules, 0)
         assert (units["x"][0::2] == -units["x"][1::2]).all()
         assert (units["y"][0::2] == -units["y"][1::2]).all()
     dx = units["x"][:, None] - units["x"][None, :]

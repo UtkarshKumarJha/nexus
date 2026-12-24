@@ -1,0 +1,76 @@
+"""Waves of minions: when they appear, whom they go for, and how they march."""
+
+import math
+
+import numpy as np
+from numba import njit
+
+from simulation.combat import gap
+from simulation.config import DT
+from simulation.contracts import Kind, Records, Team
+from simulation.movement import side
+
+LOOK_AHEAD = 4.0  # how far in front of itself a marching minion aims for its lane
+
+
+@njit
+def spawn_wave(entities: Records, wave: Records, rules: np.void, tick: int) -> None:
+    """Put a wave of each team into free slots. Minions that find no slot are not spawned."""
+    if tick % rules["wave_interval"] != 0:
+        return
+    for team in (Team.BLUE, Team.RED):
+        ready = 0
+        for slot in range(len(entities)):
+            unit = entities[slot]
+            free = unit["kind"] == Kind.MINION and unit["hp"] <= 0.0 and unit["team"] == team
+            if ready == len(wave) or not free:
+                continue
+            entities[slot] = wave[ready]  # written for red; blue is its mirror image
+            unit["team"], unit["spawned_at"] = team, tick
+            if team == Team.BLUE:
+                unit["x"], unit["y"], unit["lane_y"] = -unit["x"], -unit["y"], -unit["lane_y"]
+            ready += 1
+
+
+@njit
+def minions_choose(entities: Records, rules: np.void) -> None:
+    """Every minion goes for the nearest enemy unit it notices."""
+    for slot in range(len(entities)):
+        minion = entities[slot]
+        if minion["kind"] != Kind.MINION or minion["hp"] <= 0.0:
+            continue
+        minion["target"], nearest = -1, rules["minion_sight"]
+        for other in range(len(entities)):
+            enemy = entities[other]
+            if enemy["team"] == minion["team"] or enemy["hp"] <= 0.0:
+                continue
+            distance = gap(minion, enemy)
+            if distance < nearest:
+                minion["target"], nearest = other, distance
+
+
+@njit
+def minions_walk(entities: Records) -> None:
+    """Close in on the target until it is in reach, or march along the lane.
+
+    All steps are chosen before anyone moves. Otherwise the second of two minions that walk
+    towards each other would react to where the first one has just gone.
+    """
+    steps = np.zeros((len(entities), 2))
+    for slot in range(len(entities)):
+        minion = entities[slot]
+        if minion["kind"] != Kind.MINION or minion["hp"] <= 0.0:
+            continue
+        to_x, to_y = -side(minion) * LOOK_AHEAD, minion["lane_y"] - minion["y"]
+        if minion["target"] >= 0:
+            target = entities[minion["target"]]
+            if gap(minion, target) <= minion["attack_range"]:
+                continue
+            to_x, to_y = target["x"] - minion["x"], target["y"] - minion["y"]
+        distance = math.sqrt(to_x * to_x + to_y * to_y)
+        if distance > 0.0:
+            step = minion["move_speed"] * DT / distance
+            steps[slot, 0], steps[slot, 1] = to_x * step, to_y * step
+    for slot in range(len(entities)):
+        entities[slot]["x"] += steps[slot, 0]
+        entities[slot]["y"] += steps[slot, 1]

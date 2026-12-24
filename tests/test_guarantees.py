@@ -5,18 +5,21 @@ import subprocess
 import sys
 
 PLAY = """
+import sys
 import numpy as np
-from simulation import COMMAND, MatchConfig, new_match, state_hash, step
+from simulation import COMMAND, MatchConfig, Outcome, new_match, state_hash, step
 match = new_match(MatchConfig(), seed=7)
 rng = np.random.default_rng(7)
-for _ in range(3000):
+while match.outcome == Outcome.ONGOING and match.tick < int(sys.argv[1]):
     commands = np.zeros(2, COMMAND)
     commands["move_x"] = rng.uniform(-1.0, 1.5, 2) * (1, -1)  # a pull towards the middle
     commands["move_y"] = rng.uniform(-1.5, 1.5, 2)
-    commands["action"], commands["target"] = rng.integers(0, 4, 2), (1, 0)
+    commands["action"], commands["target"] = rng.integers(0, 4, 2), rng.integers(0, 30, 2)
     commands["aim_x"], commands["aim_y"] = rng.uniform(-1.0, 1.0, (2, 2))
     step(match, commands)
-print(state_hash(match))
+    if match.tick == 1200:
+        print(state_hash(match))
+print(match.outcome.name, state_hash(match))
 """
 
 IMPORTS = """
@@ -28,22 +31,26 @@ print(sorted(loaded - allowed))
 """
 
 
-def run(code: str, **env: str) -> str:
-    result = subprocess.run(
-        [sys.executable, "-c", code],
-        env=os.environ | env,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return result.stdout.strip()
+def start(code: str, *args: str, **env: str) -> subprocess.Popen[str]:
+    command = [sys.executable, "-c", code, *args]
+    return subprocess.Popen(command, env=os.environ | env, stdout=subprocess.PIPE, text=True)
+
+
+def printed(process: subprocess.Popen[str]) -> list[str]:
+    output, _ = process.communicate(timeout=120)
+    assert process.returncode == 0
+    return output.splitlines()
 
 
 def test_a_replay_is_identical_across_processes_and_without_the_compiler() -> None:
-    compiled = run(PLAY, PYTHONHASHSEED="1")
-    assert compiled == run(PLAY, PYTHONHASHSEED="2")
-    assert compiled == run(PLAY, NUMBA_DISABLE_JIT="1")
+    first = start(PLAY, "100000", PYTHONHASHSEED="1")
+    second = start(PLAY, "100000", PYTHONHASHSEED="2")
+    uncompiled = start(PLAY, "1200", NUMBA_DISABLE_JIT="1")  # a minute of play: it is slow
+    after_a_minute, end = printed(first)
+    assert not end.startswith("ONGOING")
+    assert printed(second) == [after_a_minute, end]
+    assert printed(uncompiled)[0] == after_a_minute
 
 
 def test_simulation_loads_nothing_but_numpy_and_numba() -> None:
-    assert run(IMPORTS) == "[]"
+    assert printed(start(IMPORTS)) == ["[]"]

@@ -20,6 +20,7 @@ class Kind(IntEnum):
     HERO = 0
     TOWER = 1
     BASE = 2
+    MINION = 3
 
 
 class Outcome(IntEnum):
@@ -62,6 +63,9 @@ ENTITY = np.dtype(
         ("attack_period", "i8"),  # ticks
         ("kind", "i8"),
         ("team", "i8"),
+        ("target", "i8"),  # whom a tower or minion goes for: an entity slot, or -1
+        ("lane_y", "f8"),  # the line a minion marches along
+        ("spawned_at", "i8"),  # tells apart minions that use the same slot one after another
         # Ticks at which something becomes possible again.
         ("attack_ready", "i8"),
         ("ability_1_ready", "i8"),

@@ -22,6 +22,7 @@ from tests.helpers import (
     BLUE_HERO,
     RED_BASE,
     RED_HERO,
+    Records,
     order,
     orders,
     play,
@@ -80,26 +81,37 @@ def test_only_heroes_walk(match: MatchState) -> None:
     assert moved.tolist() == [True, True, False, False, False, False]
 
 
-def test_neither_side_has_an_advantage(match: MatchState) -> None:
+MIRRORED = ("x", "y", "vx", "vy", "dash_x", "dash_y", "lane_y")
+
+
+def assert_exact_mirror(units: Records) -> None:
+    blue, red = units[0::2], units[1::2]
+    for name in ENTITY.names or ():
+        if name in MIRRORED:
+            assert (blue[name] == -red[name]).all(), name
+        elif name == "target":
+            assert (blue[name] == np.where(red[name] < 0, -1, red[name] ^ 1)).all()
+        elif name != "team":
+            assert (blue[name] == red[name]).all(), name
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_neither_side_has_an_advantage(seed: int) -> None:
     """Mirrored orders must give exactly mirrored games, with no tolerance."""
-    rng = np.random.default_rng(3)
-    for _ in range(2000):
+    lane, rng = new_match(MatchConfig(), seed), np.random.default_rng(seed)
+    while lane.outcome == Outcome.ONGOING:
         # A pull towards the middle makes them meet and fight.
         x, y = rng.uniform(-1.0, 1.5), rng.uniform(-1.5, 1.5)
-        action = Action(int(rng.integers(4)))
+        action, target = Action(int(rng.integers(4))), int(rng.integers(len(lane.entities)))
         step(
-            match,
+            lane,
             orders(
-                blue=order(move=(x, y), action=action, target=RED_HERO, aim=(x, y)),
-                red=order(move=(-x, -y), action=action, target=BLUE_HERO, aim=(-x, -y)),
+                blue=order(move=(x, y), action=action, target=target, aim=(x, y)),
+                red=order(move=(-x, -y), action=action, target=target ^ 1, aim=(-x, -y)),
             ),
         )
-        blue, red = match.entities[0::2], match.entities[1::2]
-        for name in ENTITY.names or ():
-            if name in ("x", "y", "vx", "vy", "dash_x", "dash_y"):
-                assert (blue[name] == -red[name]).all(), name
-            elif name != "team":
-                assert (blue[name] == red[name]).all(), name
+        assert_exact_mirror(lane.entities)
+    assert lane.outcome is Outcome.DRAW
 
 
 def test_time_limit_is_a_draw_on_the_exact_tick() -> None:

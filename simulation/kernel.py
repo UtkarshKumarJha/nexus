@@ -14,13 +14,15 @@ from simulation.abilities import cast, fly
 from simulation.combat import Hits, Log, attack, emit, settle
 from simulation.config import DT
 from simulation.contracts import Action, EventKind, Kind, Outcome, Records, Team
-from simulation.movement import move, side
+from simulation.minions import minions_choose, minions_walk, spawn_wave
+from simulation.movement import heroes_walk, resolve, side
 
 
 @njit
 def advance(
     entities: Records,
     projectiles: Records,
+    wave: Records,
     commands: Records,
     events: Records,
     rules: np.void,
@@ -32,8 +34,16 @@ def advance(
     hits = (np.zeros(len(entities)), np.full(len(entities), -1))
 
     revive_and_recover(entities, len(commands), log, rules, tick)
-    move(entities, commands, rules, tick)
+    spawn_wave(entities, wave, rules, tick)
+    minions_choose(entities, rules)
+
+    before_x, before_y = entities["x"].copy(), entities["y"].copy()
+    heroes_walk(entities, commands, tick)
+    minions_walk(entities)
+    resolve(entities, before_x, before_y, rules, tick)
+
     heroes_act(entities, projectiles, commands, hits, log, rules, tick)
+    others_act(entities, hits, log, tick)
     fly(entities, projectiles, hits, log, rules)
     settle(entities, hits, log, rules, tick)
     return outcome(entities), log[1][0]
@@ -90,6 +100,14 @@ def heroes_act(
                 entities[slot]["locked_until"] = tick + 1 + rules["attack_lock"]
         elif command["action"] != Action.NONE:
             cast(entities, projectiles, log, rules, tick, slot, command)
+
+
+@njit
+def others_act(entities: Records, hits: Hits, log: Log, tick: int) -> None:
+    for slot in range(len(entities)):
+        unit = entities[slot]
+        if unit["kind"] != Kind.HERO and unit["target"] >= 0:
+            attack(entities, hits, log, slot, unit["target"], tick)
 
 
 @njit

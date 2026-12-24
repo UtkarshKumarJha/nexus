@@ -95,6 +95,24 @@ class MatchConfig:
     )
     base: UnitStats = field(default=UnitStats(max_hp=2000.0, radius=1.5))
 
+    wave_interval: float = 30.0
+    wave_x: float = 24.0
+    wave_lane: float = 2.0  # how far from the centre line the innermost minions march
+    minion_sight: float = 6.0
+    waves_at_once: int = 3  # room for this many full waves per team
+    melee_per_wave: int = 3
+    ranged_per_wave: int = 1
+    melee: UnitStats = field(
+        default=UnitStats(
+            max_hp=300.0, radius=0.4, move_speed=3.0, attack_damage=12.0, attack_range=0.4
+        )
+    )
+    ranged: UnitStats = field(
+        default=UnitStats(
+            max_hp=200.0, radius=0.4, move_speed=3.0, attack_damage=20.0, attack_range=4.0
+        )
+    )
+
     def __post_init__(self) -> None:
         _require_sensible_numbers(self, RULES.names or ())
         for name in DURATIONS:
@@ -105,6 +123,10 @@ class MatchConfig:
             raise ValueError("a Lance must land before the next one is ready")
         if to_ticks(self.slipstep_time) < 1:
             raise ValueError("slipstep_time must be at least one tick")
+        if to_ticks(self.wave_interval) < 1:
+            raise ValueError("wave_interval must be at least one tick")
+        if min(self.waves_at_once, self.melee_per_wave, self.ranged_per_wave) < 0:
+            raise ValueError("minion counts must not be negative")
         spawn_reach = self.spawn_jitter + self.hero.radius
         if not (
             0.0 < self.tower_x - self.tower.radius
@@ -125,6 +147,7 @@ DURATIONS = frozenset(
         "time_limit",
         "respawn_time",
         "attack_lock",
+        "wave_interval",
         "lance_cooldown",
         "slipstep_time",
         "slipstep_cooldown",

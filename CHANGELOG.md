@@ -16,6 +16,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.1.x: game rules
 
+### 0.1.4 - 2026-12-25: minion waves
+
+- Every 30 seconds each team sends three melee minions and one ranged. They march in their own lines past their own tower and go for the nearest enemy they notice.
+- Each team has room for three waves. Slots of dead minions are used again, and nothing carries over.
+- Fixed before release: minions stepped one after another, so blue's minion moved first and red's reacted to it. The exact-mirror test caught it. All minions now choose their step from the same positions.
+
 ### 0.1.3 - 2026-12-25: solid bodies
 
 - Heroes push each other apart instead of overlapping. Each gives way by half.

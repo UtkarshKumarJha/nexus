@@ -16,7 +16,7 @@ Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. A tow
 
 **Winning:** destroy the enemy base. If both fall on the same tick, or 5 minutes pass, it is a draw.
 
-**Built so far:** walking, basic attacks, both abilities, death and respawn, the fountain, mana, winning and draws. Bodies are solid. Towers do not shoot yet.
+**Built so far:** walking, basic attacks, both abilities, minion waves, death and respawn, the fountain, mana, winning and draws. Bodies are solid. Towers do not shoot yet.
 
 ## Combat
 
@@ -42,14 +42,14 @@ Lance rewards aim and a clear line; Slipstep rewards timing. Together they give 
 
 Units push each other apart, each giving way by half. Buildings are solid until destroyed. A dash passes through units but not through buildings.
 
-### Minions [M1]
+### Minions
 
-A wave of 4 per team every 30 s, starting at 0 s: three melee and one ranged. They walk the lane and attack the nearest enemy unit within 6 units.
+A wave of 4 per team every 30 s, starting at 0 s: three melee and one ranged. They march 2 or 3 units to the side of the centre line, so they pass their own tower, and attack the nearest enemy unit within 6 units.
 
 | Minion | HP | Speed | Damage | Range | Attack every |
 |---|---|---|---|---|---|
-| Melee | 300 | 3.0 | 12 | 1.2 | 1 s |
-| Ranged | 200 | 3.0 | 20 | 4.5 | 1 s |
+| Melee | 300 | 3.0 | 12 | 0.4 | 1 s |
+| Ranged | 200 | 3.0 | 20 | 4.0 | 1 s |
 
 Each team has 12 minion slots, three full waves. Minions that do not fit are not spawned.
 

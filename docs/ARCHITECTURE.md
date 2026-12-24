@@ -24,6 +24,7 @@ Inside `simulation/`:
 | `config.py` | Every tunable number, validated when created |
 | `contracts.py` | Record layouts and enums shared with other packages |
 | `kernel.py` | One compiled tick: the order of phases, recovery, outcome |
+| `minions.py` | Waves, whom minions go for, how they march |
 | `movement.py` | Walking, dashing, solid bodies |
 | `combat.py` | Reach, attacks, collecting and settling damage |
 | `abilities.py` | Casting, and projectiles in flight |
@@ -59,14 +60,15 @@ One row per unit in a NumPy structured array. Every field is 8 bytes.
 | `vx`, `vy` | How it really moved during the last tick, in units per second |
 | `hp`, `max_hp`, `mana`, `max_mana` | Vitals. A unit with no hp is dead |
 | `attack_damage`, `attack_range`, `attack_period` | Basic attack. The period is in ticks |
-| `kind`, `team` | `HERO`, `TOWER` or `BASE`; `BLUE` or `RED` |
+| `kind`, `team` | `HERO`, `TOWER`, `BASE` or `MINION`; `BLUE` or `RED` |
 | `attack_ready`, `ability_1_ready`, `ability_2_ready`, `locked_until`, `respawn_at` | Ticks at which a unit may attack, cast, walk, or live again |
 | `dash_until`, `dash_x`, `dash_y` | A dash in progress |
-| `spawned_at` **[M1]** | Tells apart minions that reuse a slot |
+| `target` | Whom a tower or minion goes for: an entity slot, or -1 |
+| `lane_y`, `spawned_at` | The line a minion marches along, and the tick that tells apart minions reusing a slot |
 
 Timers store the tick when something becomes ready, not a countdown, so idle timers cost nothing to update.
 
-**Slot order matters.** Heroes come first, and the teams alternate, so `slot ^ 1` is always a unit's mirrored counterpart. Current layout: heroes 0-1, towers 2-3, bases 4-5. **[M1]** Minions fill a fixed block from slot 6, and a dead minion's slot is reused.
+**Slot order matters.** Heroes come first, and the teams alternate, so `slot ^ 1` is always a unit's mirrored counterpart. Current layout: heroes 0-1, towers 2-3, bases 4-5. Minions fill a fixed block from slot 6 (12 per team), and a dead minion's slot is reused.
 
 ### Command record
 
@@ -93,7 +95,7 @@ A full buffer raises, because losing an event would silently corrupt rewards.
 
 ## Order of a tick
 
-Now: check commands, revive and recover, move heroes, heroes attack and cast, move projectiles, settle damage, check bases, check the clock. Milestone 1 completes it:
+Now: check commands, revive and recover, spawn waves, minions choose, everyone moves, heroes act, minions attack, move projectiles, settle damage, check bases, check the clock. Milestone 1 completes it:
 
 1. Check commands.
 2. Respawn heroes and spawn waves that are due.
