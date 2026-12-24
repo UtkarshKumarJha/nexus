@@ -16,6 +16,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.1.x: game rules
 
+### 0.1.6 - 2026-12-25: bots that play whole matches
+
+- Three scripted bots: idle, random, and a pusher that follows its wave, avoids tower fire, aims Lance ahead of its target and goes home when hurt.
+- The tower has 1000 hp instead of 1500 and the base 1500 instead of 2000. Before, an unopposed push took a median of 214 of the 300 seconds, and 4 of 40 pushes against a random bot ran out of time. Now it takes about 180 seconds and none do.
+- Whole matches are tested: the pusher wins from both sides, two pushers stay exact mirrors to the last tick, and random play never breaks a rule.
+
 ### 0.1.5 - 2026-12-25: towers and protected bases
 
 - Towers shoot the nearest minion in reach, or a hero if there is no minion. They stay on a target until it dies or leaves.

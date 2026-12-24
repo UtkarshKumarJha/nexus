@@ -8,9 +8,9 @@ A 60 x 16 lane along the x axis. Distances from the centre are the same for both
 
 | Thing | Distance from centre | HP | Radius | Damage | Range | Attack every |
 |---|---|---|---|---|---|---|
-| Tower | 15 | 1500 | 1.0 | 120 | 6.5 | 1 s |
+| Tower | 15 | 1000 | 1.0 | 120 | 6.5 | 1 s |
 | Hero start | 23, moved up to 1 in x and y by the seed | 600 (300 mana) | 0.5 | 55 | 5.0 | 1 s |
-| Base | 27 | 2000 | 1.5 | - | - | - |
+| Base | 27 | 1500 | 1.5 | - | - | - |
 
 Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. A tower reaches a hero whose centre is within 8 units, which leaves 14 units of neutral ground between the towers. Ranges are measured between the edges of bodies.
 
@@ -55,7 +55,16 @@ Each team has 12 minion slots, three full waves. Minions that do not fit are not
 
 ### Does it fit in five minutes?
 
-On paper, yes for a hero nobody opposes. A wave absorbs about 10 s of tower fire, which gives the hero about 550 tower damage per wave, so the tower falls during the third wave. The base takes about 36 s more. That is roughly 2 minutes of pushing. Clearing enemy waves adds to it by an amount only simulation can tell, so M1 has to confirm the total.
+Measured over 40 matches per row, a scripted pusher against a bot that does nothing and one that acts at random:
+
+| Tower and base hp | Unopposed win, median | Wins against random |
+|---|---|---|
+| 1500 and 2000 (first guess) | 214 s | 36 of 40 |
+| 1200 and 1500 | 206 s | 40 of 40 |
+| **1000 and 1500 (chosen)** | **179 s** | **40 of 40** |
+| 800 and 1000 | 137 s | 40 of 40 |
+
+The first guess expected 550 tower damage per wave. A wave really gives about 340, because the tower kills it sooner and the hero has to walk up first.
 
 ## Later
 

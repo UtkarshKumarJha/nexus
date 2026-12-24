@@ -90,10 +90,10 @@ class MatchConfig:
     )
     tower: UnitStats = field(
         default=UnitStats(
-            max_hp=1500.0, radius=1.0, attack_damage=120.0, attack_range=6.5, attack_period=1.0
+            max_hp=1000.0, radius=1.0, attack_damage=120.0, attack_range=6.5, attack_period=1.0
         )
     )
-    base: UnitStats = field(default=UnitStats(max_hp=2000.0, radius=1.5))
+    base: UnitStats = field(default=UnitStats(max_hp=1500.0, radius=1.5))
 
     wave_interval: float = 30.0
     wave_x: float = 24.0

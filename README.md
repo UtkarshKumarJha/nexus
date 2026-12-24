@@ -2,7 +2,7 @@
 
 A CPU-first multi-agent MOBA simulator. A headless Python simulation owns the game, reinforcement-learning agents learn to play it, and a Godot client will draw it.
 
-**Status: Milestone 0 (foundation) is built.** Two heroes can walk around a mirrored 1v1 lane, and a match ends when a base falls or time runs out. There is no combat, no AI and no graphics yet. The next step is [Milestone 1](docs/EXECUTION_ROADMAP.md#milestone-1-a-complete-1v1-lane-next).
+**Status: the 1v1 lane is playable by scripted bots, without graphics.** Heroes fight with attacks and two abilities, minion waves march, towers shoot, and a match ends when a base falls. Nothing has learned to play yet, and there is nothing to look at yet. The [changelog](CHANGELOG.md) shows the version lines and what comes next.
 
 ## Run it
 
@@ -11,11 +11,24 @@ You need [uv](https://docs.astral.sh/uv/). It installs Python 3.13 if it is miss
 ```bash
 uv sync                      # install
 uv run pytest                # tests
+uv run pytest -m slow        # hundreds of matches, before finishing a milestone
 uv run ruff check .          # lint
 uv run ruff format .         # format
 uv run mypy                  # types
 uv run python -m benchmarks.state_layout   # about 20 s
 ```
+
+Let two bots play a match:
+
+```python
+from agents.arena import play_match
+from agents.scripted import pusher, random
+
+match = play_match(blue=pusher, red=random, seed=0)
+print(match.outcome.name, match.tick / 20, "seconds")
+```
+
+Or give the orders yourself:
 
 ```python
 import numpy as np

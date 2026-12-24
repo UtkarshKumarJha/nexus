@@ -1,0 +1,164 @@
+"""Hand-written bots. They are opponents and yardsticks for learned agents, not learned themselves.
+
+Each bot reads the state and writes one hero's command. They are compiled because training asks
+them for tens of thousands of decisions per second.
+"""
+
+import math
+from collections.abc import Callable
+
+import numpy as np
+from numba import njit
+
+from simulation.combat import can_attack, gap
+from simulation.contracts import Action, Kind, Records
+from simulation.movement import side
+
+# (entities, rules, tick, slot, random numbers, command to fill in)
+type Bot = Callable[[Records, np.void, int, int, np.random.Generator, np.void], None]
+
+RETREAT_BELOW, RECOVERED_ABOVE = 0.35, 0.95  # share of maximum hp
+LANCE_FROM = 6.5  # throw only when the enemy is this near: beyond it, most are dodged
+TOWER_MARGIN = 0.5  # how far outside a tower's reach counts as safe
+WAIT_AHEAD = 3.0  # where to wait for a wave, in front of the own tower
+BEHIND_WAVE = 1.5
+LANE = 2.0  # walk beside the centre line, where no building is in the way
+
+
+@njit
+def idle(
+    entities: Records,
+    rules: np.void,
+    tick: int,
+    slot: int,
+    rng: np.random.Generator,
+    command: np.void,
+) -> None:
+    """Stand still."""
+    order(command, 0.0, 0.0, Action.NONE, -1, 0.0, 0.0)
+
+
+@njit
+def random(
+    entities: Records,
+    rules: np.void,
+    tick: int,
+    slot: int,
+    rng: np.random.Generator,
+    command: np.void,
+) -> None:
+    """Any direction, any action, any living enemy."""
+    enemies = [
+        i
+        for i in range(len(entities))
+        if entities[i]["team"] != entities[slot]["team"] and entities[i]["hp"] > 0.0
+    ]
+    target = enemies[rng.integers(0, len(enemies))]
+    move, aim = rng.uniform(0.0, 2.0 * math.pi), rng.uniform(0.0, 2.0 * math.pi)
+    order(command, math.cos(move), math.sin(move), rng.integers(0, 4), target, 0.0, 0.0)
+    command["aim_x"], command["aim_y"] = math.cos(aim), math.sin(aim)
+
+
+@njit
+def pusher(
+    entities: Records,
+    rules: np.void,
+    tick: int,
+    slot: int,
+    rng: np.random.Generator,
+    command: np.void,
+) -> None:
+    """Follow the wave, shoot what is in reach, stay out of tower fire, go home when hurt."""
+    me = entities[slot]
+    home_x = rules["hero_spawn_x"] * side(me)
+    at_home = math.hypot(me["x"] - home_x, me["y"]) <= rules["fountain_radius"]
+    health = me["hp"] / me["max_hp"]
+    enemy = nearest_enemy_hero(entities, slot)
+
+    if health < RETREAT_BELOW or (at_home and health < RECOVERED_ABOVE):
+        to_x, to_y = home_x - me["x"], -me["y"]
+        chased = enemy >= 0 and gap(me, entities[enemy]) < rules["lance_range"]
+        dash = chased and not at_home
+        order(command, to_x, to_y, Action.ABILITY_2 if dash else Action.NONE, -1, to_x, to_y)
+        return
+
+    x, y = where_to_stand(entities, rules, slot)
+    to_x, to_y = x - me["x"], y - me["y"]
+    if (
+        enemy >= 0
+        and tick >= me["ability_1_ready"]
+        and me["mana"] >= rules["lance_mana"]
+        and gap(me, entities[enemy]) <= LANCE_FROM
+    ):
+        target = entities[enemy]
+        flight = gap(me, target) / rules["lance_speed"]
+        aim_x = target["x"] + target["vx"] * flight - me["x"]
+        aim_y = target["y"] + target["vy"] * flight - me["y"]
+        order(command, to_x, to_y, Action.ABILITY_1, -1, aim_x, aim_y)
+        return
+    target_slot = best_target(entities, slot)
+    action = Action.ATTACK if target_slot >= 0 else Action.NONE
+    order(command, to_x, to_y, action, target_slot, 0.0, 0.0)
+
+
+@njit
+def order(
+    command: np.void, x: float, y: float, action: int, target: int, aim_x: float, aim_y: float
+) -> None:
+    command["move_x"], command["move_y"] = x, y
+    command["aim_x"], command["aim_y"] = aim_x, aim_y
+    command["action"], command["target"] = action, target
+
+
+@njit
+def nearest_enemy_hero(entities: Records, slot: int) -> int:
+    best, nearest = -1, np.inf
+    for other in range(len(entities)):
+        unit = entities[other]
+        if unit["kind"] != Kind.HERO or unit["team"] == entities[slot]["team"] or unit["hp"] <= 0.0:
+            continue
+        distance = gap(entities[slot], unit)
+        if distance < nearest:
+            best, nearest = other, distance
+    return best
+
+
+@njit
+def best_target(entities: Records, slot: int) -> int:
+    """In reach: buildings first, since they win matches, then the unit nearest to death."""
+    best, lowest = -1, np.inf
+    for other in range(len(entities)):
+        if not can_attack(entities, slot, other):
+            continue
+        unit = entities[other]
+        if unit["kind"] in (Kind.TOWER, Kind.BASE):
+            return other
+        if unit["hp"] < lowest:
+            best, lowest = other, unit["hp"]
+    return best
+
+
+@njit
+def where_to_stand(entities: Records, rules: np.void, slot: int) -> tuple[float, float]:
+    """Just behind the front of the own wave, but outside a tower that has nobody else to shoot."""
+    me = entities[slot]
+    home = side(me)
+    front, leader = np.inf, False
+    for unit in entities:
+        if unit["kind"] == Kind.MINION and unit["team"] == me["team"] and unit["hp"] > 0.0:
+            front, leader = min(front, unit["x"] * home), True
+    stand = front + BEHIND_WAVE if leader else rules["tower_x"] - WAIT_AHEAD
+
+    tower_stands = False
+    for i in range(len(entities)):
+        tower = entities[i]
+        if tower["kind"] != Kind.TOWER or tower["team"] == me["team"] or tower["hp"] <= 0.0:
+            continue
+        tower_stands = True
+        distracted = tower["target"] >= 0 and tower["target"] != slot
+        if not distracted:
+            reach = tower["radius"] + tower["attack_range"] + me["radius"] + TOWER_MARGIN
+            stand = max(stand, tower["x"] * home + reach)
+    if not tower_stands:
+        stand = -rules["base_x"] + me["attack_range"]
+    return stand * home, LANE * home

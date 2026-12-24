@@ -23,8 +23,8 @@ print(match.outcome.name, state_hash(match))
 """
 
 IMPORTS = """
-import sys, simulation
-allowed = set(sys.stdlib_module_names) | {"simulation", "numpy", "numba", "llvmlite"}
+import sys, simulation, agents.arena
+allowed = set(sys.stdlib_module_names) | {"agents", "simulation", "numpy", "numba", "llvmlite"}
 loaded = {name.partition(".")[0] for name, module in sys.modules.items()
           if getattr(module, "__file__", None)}
 print(sorted(loaded - allowed))
@@ -52,5 +52,5 @@ def test_a_replay_is_identical_across_processes_and_without_the_compiler() -> No
     assert printed(uncompiled)[0] == after_a_minute
 
 
-def test_simulation_loads_nothing_but_numpy_and_numba() -> None:
+def test_simulation_and_bots_load_nothing_but_numpy_and_numba() -> None:
     assert printed(start(IMPORTS)) == ["[]"]

@@ -24,7 +24,7 @@ Rules and numbers are in [GAME_DESIGN](GAME_DESIGN.md), records and tick order i
 | 3 (done, 0.1.3) | **Bodies.** Units push apart; towers and bases are solid | No lasting overlap; nobody passes through a tower, even while dashing |
 | 4 (done, 0.1.4) | **Minions.** Waves, slots, marching, targeting | Waves on schedule; reused slots carry nothing over; opposing waves meet in the middle |
 | 5 (done, 0.1.5) | **Towers.** Targeting, switching to an attacking hero, base protection | Minions first; the switch happens and ends; base takes no damage while its tower stands |
-| 6 | **Scripted bots** in `agents/`: idle, random, pusher | See below |
+| 6 (done, 0.1.6) | **Scripted bots** in `agents/`: idle, random, pusher | See below |
 | 7 | **Benchmark** the real game through `step` | See below |
 
 M1 is finished when:
