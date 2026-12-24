@@ -153,9 +153,9 @@ Messages are JSON objects with a `type`:
 |---|---|---|
 | Server | `welcome` | First, and at every new match: protocol version, names, seed, map, time limit |
 | Server | `snapshot` | After every tick: units, flying Lances, events, outcome. About 1.7 kB |
-| Server | `seats` | Which sides wait for a person |
+| Server | `seats` | Which heroes wait for a person |
 | Server | `seat`, `refused` | The answer to `join`, or why a message was not accepted |
-| Client | `join` | `team`: take a free seat |
+| Client | `join` | `seat`: the number of a free hero |
 | Client | `order` | `order` is `walk`, `lance` or `slipstep` with `x` and `y`, `attack` with a unit's `target`, or `stop` |
 
 `welcome` carries the protocol version, and the client refuses one it does not know. A client that falls two seconds behind is disconnected, so it can never slow down the match. Messages become binary only if measurement shows a need.

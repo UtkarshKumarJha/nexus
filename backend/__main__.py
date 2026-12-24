@@ -2,6 +2,7 @@
 
 uv run python -m backend --blue first --red pusher       # watch
 uv run python -m backend --blue human --red first        # play against it
+uv run python -m backend --blue human,first --red first  # two against two, with an agent
 uv run python -m backend --replay replays/some-match.npz
 """
 
@@ -14,13 +15,16 @@ import uvicorn
 
 from backend.app import create_app
 from backend.arena import contest, rerun
+from simulation import MatchConfig
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m backend", description="Show live matches.")
-    who = "human, a scripted bot (idle, random, pusher, hunter), a run, or run@update"
+    who = "human, a scripted bot (idle, random, pusher, hunter), a run, or run@update. "
+    who += "One name for the whole team, or one for each hero: a,b"
     parser.add_argument("--blue", default="pusher", help=who)
     parser.add_argument("--red", default="hunter", help=who)
+    parser.add_argument("--heroes", type=int, default=1, help="in each team")
     parser.add_argument("--seed", type=int, default=0, help="of the first match")
     parser.add_argument("--speed", type=float, default=1.0, help="2 plays twice as fast")
     parser.add_argument("--save", action="store_true", help="keep every match in replays/")
@@ -33,7 +37,8 @@ def main() -> None:
         arena = rerun(given.replay, given.speed)
     else:
         save_to = Path("replays") if given.save else None
-        arena = contest(given.blue, given.red, given.seed, given.speed, save_to=save_to)
+        game = MatchConfig(heroes_per_team=given.heroes)
+        arena = contest(given.blue, given.red, given.seed, given.speed, game, save_to)
     uvicorn.run(
         create_app(arena),
         host="127.0.0.1",  # only this computer

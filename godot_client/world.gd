@@ -1,7 +1,7 @@
 extends Node2D
 ## Draws the match between the two newest snapshots, so 20 updates per second look smooth.
 ##
-## Keys: 1 follows blue, 2 follows red, 0 shows the whole lane.
+## Keys: 1 to 9 follow a hero, 0 shows the whole lane. Blue heroes have odd numbers.
 
 const CLOSE_UP := 2.0
 const JUMP := 3.0  ## a unit that moved further than this in one tick did not walk
@@ -14,8 +14,8 @@ var facing := {}  ## id -> direction on the screen
 var lances: Array = []
 var ruins: Array[Dictionary] = []
 var effects := Effects.new()
-var follow := -1
-var mine := -1  ## the side this client plays, or -1
+var follow := -1  ## the hero in the middle of the picture, or -1
+var mine := -1  ## the hero this client plays, or -1
 var _age := 0.0  ## seconds since the newest snapshot
 var _time := 0.0
 var _pointer := Vector2.ZERO  ## the mouse, in window coordinates
@@ -92,11 +92,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_pressed():
-		match event.keycode:
-			KEY_1: follow = 0
-			KEY_2: follow = 1
-			KEY_0, KEY_ESCAPE: follow = -1
+	if event.is_pressed() and (event.keycode in range(KEY_0, KEY_9 + 1) or event.keycode == KEY_ESCAPE):
+		follow = maxi(event.keycode - KEY_1, -1) if event.keycode != KEY_ESCAPE else -1
 
 
 func _process(delta: float) -> void:
@@ -111,7 +108,7 @@ func _move_camera(delta: float) -> void:
 	var zoom := 1.0
 	var focus := Vector2.ZERO
 	for unit: Dictionary in units.values():
-		if unit.kind == "hero" and int(unit.team) == follow:
+		if unit.kind == "hero" and int(unit.id) == follow:
 			zoom = CLOSE_UP
 			focus = _position_of(unit)
 	var middle := get_viewport_rect().size / 2.0
@@ -137,7 +134,7 @@ func _draw() -> void:
 		func(unit: Dictionary) -> bool: return unit.hp > 0.0
 	)
 	for unit: Dictionary in shown:
-		if unit.kind == "tower" or unit.kind == "hero" and int(unit.team) == mine:
+		if unit.kind == "tower" or unit.kind == "hero" and int(unit.id) == mine:
 			Scenery.draw_reach(self, unit, _position_of(unit))
 	for ruin in ruins:
 		Scenery.draw_ruin(self, ruin)

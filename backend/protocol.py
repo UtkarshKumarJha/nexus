@@ -5,7 +5,7 @@ from typing import Any, Protocol
 from simulation import EventKind, Kind, MatchState
 from simulation.config import DT, TICKS_PER_SECOND
 
-PROTOCOL = 2
+PROTOCOL = 3
 
 type Message = dict[str, Any]
 
@@ -27,7 +27,7 @@ def welcome(live: Shown) -> Message:
         "type": "welcome",
         "protocol": PROTOCOL,
         "tick_seconds": DT,
-        "names": list(live.names),
+        "names": list(live.names),  # by hero: the hero in slot i has the id i
         "seed": live.seed,
         "time_limit": config.time_limit,
         "map": {

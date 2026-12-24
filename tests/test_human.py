@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app import create_app
-from backend.arena import contest, rerun
+from backend.arena import contest, lineup, rerun
 from backend.human import Human, OrderError
 from backend.live import LiveMatch
 from backend.players import controller
@@ -113,17 +113,17 @@ def test_a_person_plays_over_the_network_and_the_match_waits_for_them(tmp_path: 
         with web.websocket_connect("/match") as watcher, web.websocket_connect("/match") as person:
             assert until(watcher, "seats")["free"] == [0]
             for nonsense in (
-                *("no json", "[]", "{}", '{"type": ["join"]}', '{"type": "join", "team": [0]}'),
-                *('{"type": "join", "team": false}', '{"type": "order", "order": "stop"}'),
+                *("no json", "[]", "{}", '{"type": ["join"]}', '{"type": "join", "seat": [0]}'),
+                *('{"type": "join", "seat": false}', '{"type": "order", "order": "stop"}'),
             ):
                 person.send_text(nonsense)
                 assert until(person, "refused")["reason"]
-            person.send_json({"type": "join", "team": 1})
+            person.send_json({"type": "join", "seat": 1})
             assert "not free" in until(person, "refused")["reason"]
             assert arena.live.match.tick == 0  # nobody plays yet
-            person.send_json({"type": "join", "team": 0})
-            assert until(person, "seat")["team"] == 0
-            watcher.send_json({"type": "join", "team": 0})
+            person.send_json({"type": "join", "seat": 0})
+            assert until(person, "seat")["seat"] == 0
+            watcher.send_json({"type": "join", "seat": 0})
             assert until(watcher, "refused")
             person.send_text(json.dumps({"type": "order", "order": "walk", "x": 0, "y": 5}))
             while (last := until(watcher, "snapshot"))["outcome"] == "ongoing":
@@ -146,3 +146,12 @@ def test_a_person_plays_over_the_network_and_the_match_waits_for_them(tmp_path: 
             pass
         assert last["tick"] == again.match.tick
     assert len(state_hash(again.match)) == 32
+
+
+def test_people_and_agents_can_share_a_team() -> None:
+    assert lineup("human,pusher", "hunter") == ("human", "hunter", "pusher", "hunter")
+    with pytest.raises(ValueError, match="3 players"):
+        lineup("a,b", "c,d,e")
+    arena = contest("human,pusher", "idle", 0)
+    assert arena.live.match.config.heroes_per_team == 2
+    assert list(arena.humans) == [0]

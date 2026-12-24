@@ -5,12 +5,13 @@ import itertools
 import json
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
 from backend.human import Human, OrderError
 from backend.live import LiveMatch
-from backend.players import controller
+from backend.players import HUMAN, controller
 from backend.protocol import Message, Shown, snapshot, welcome
 from simulation import MatchConfig, Outcome
 from simulation.config import DT, TICKS_PER_SECOND
@@ -31,7 +32,7 @@ class Arena:
     def __init__(
         self,
         make: Callable[[int], Shown],
-        humans: dict[int, Human] | None = None,  # by team: seats that wait for a person
+        humans: dict[int, Human] | None = None,  # by hero: seats that wait for a person
         speed: float = 1.0,
         save_to: Path | None = None,
     ) -> None:
@@ -55,9 +56,9 @@ class Arena:
     def leave(self, viewer: Viewer) -> None:
         """Stop watching. A person who leaves their hero pauses the match."""
         self.viewers.discard(viewer)
-        for team in [team for team, who in self.seated.items() if who is viewer]:
-            del self.seated[team]
-            self.humans[team].forget()
+        for seat in [seat for seat, who in self.seated.items() if who is viewer]:
+            del self.seated[seat]
+            self.humans[seat].forget()
             self._send(self._seats())
         self._check()
 
@@ -67,9 +68,9 @@ class Arena:
             if not isinstance(message, dict):
                 raise OrderError("a message must be a JSON object")
             if message.get("type") == "join":
-                self._sit(viewer, message.get("team"))
+                self._sit(viewer, message.get("seat"))
             elif message.get("type") == "order":
-                mine = [team for team, who in self.seated.items() if who is viewer]
+                mine = [seat for seat, who in self.seated.items() if who is viewer]
                 if not mine:
                     raise OrderError("take a seat first")
                 self.humans[mine[0]].order(self.live.match, message)
@@ -78,13 +79,13 @@ class Arena:
         except OrderError as problem:
             self._tell(viewer, {"type": "refused", "reason": str(problem)})
 
-    def _sit(self, viewer: Viewer, team: object) -> None:
-        if isinstance(team, bool) or not isinstance(team, int | float):
-            raise OrderError("team must be 0 or 1")
-        if team not in self.humans or team in self.seated or viewer in self.seated.values():
+    def _sit(self, viewer: Viewer, seat: object) -> None:
+        if isinstance(seat, bool) or not isinstance(seat, int | float):
+            raise OrderError("seat must be the number of a hero")
+        if seat not in self.humans or seat in self.seated or viewer in self.seated.values():
             raise OrderError("that seat is not free")
-        self.seated[int(team)] = viewer
-        self._tell(viewer, {"type": "seat", "team": int(team)})
+        self.seated[int(seat)] = viewer
+        self._tell(viewer, {"type": "seat", "seat": int(seat)})
         self._send(self._seats())
         self._check()
 
@@ -118,8 +119,10 @@ class Arena:
         log.info("seed %s: %s after %s ticks", live.seed, match.outcome.name, match.tick)
         if self.save_to is not None and isinstance(live, LiveMatch):
             self.save_to.mkdir(parents=True, exist_ok=True)
-            players = "-vs-".join(name.replace("/", "_") for name in live.names)
-            path = self.save_to / f"{datetime.now():%Y%m%d-%H%M%S}-{players}-{live.seed}.npz"
+            teams = "-vs-".join("+".join(live.names[team::2]) for team in (0, 1))
+            path = self.save_to / f"{datetime.now():%Y%m%d-%H%M%S}-{teams}-{live.seed}.npz".replace(
+                "/", "_"
+            )
             save(live.recorder.replay(), path)
             log.info("saved %s", path)
 
@@ -157,15 +160,28 @@ def contest(
     config: MatchConfig | None = None,
     save_to: Path | None = None,
 ) -> Arena:
-    """An arena where these two play match after match, each with the next seed."""
-    controllers = controller(blue), controller(red)
-    humans = {team: who for team, who in enumerate(controllers) if isinstance(who, Human)}
+    """An arena where these two teams play match after match, each with the next seed."""
+    config = config or MatchConfig()
+    names = lineup(blue, red, config.heroes_per_team)
+    config = replace(config, heroes_per_team=len(names) // 2)
+    shared = {name: controller(name) for name in set(names) - {HUMAN}}
+    controllers = [Human() if name == HUMAN else shared[name] for name in names]
+    humans = {seat: who for seat, who in enumerate(controllers) if isinstance(who, Human)}
     return Arena(
-        lambda number: LiveMatch((blue, red), controllers, seed + number, config),
+        lambda number: LiveMatch(names, controllers, seed + number, config),
         humans,
         speed,
         save_to,
     )
+
+
+def lineup(blue: str, red: str, size: int = 1) -> tuple[str, ...]:
+    """Who plays each hero, in the order of the match. A single name plays its whole team."""
+    teams = blue.split(","), red.split(",")
+    size = max(size, *map(len, teams))
+    if any(len(team) not in (1, size) for team in teams):
+        raise ValueError(f"name one player or {size} players for each team")
+    return tuple(team[i % len(team)] for i in range(size) for team in teams)
 
 
 def rerun(path: Path, speed: float = 1.0) -> Arena:

@@ -16,7 +16,7 @@ func _run() -> void:
 	while main.orders.open_seats.is_empty():
 		await process_frame
 	_press(KEY_ENTER)
-	while main.orders.team < 0:
+	while main.orders.hero < 0:
 		await process_frame
 	var start: Dictionary = _hero()
 	for i in 60:  # let the camera arrive before clicking on the picture
@@ -35,10 +35,7 @@ func _run() -> void:
 
 
 func _hero() -> Dictionary:
-	for unit: Dictionary in main.world.units.values():
-		if unit.kind == "hero" and int(unit.team) == main.orders.team:
-			return unit
-	return {}
+	return main.world.units[main.orders.hero]
 
 
 func _press(key: Key) -> void:

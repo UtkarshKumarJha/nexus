@@ -26,7 +26,7 @@ func receive(message: Dictionary) -> void:
 			orders.open_seats = message.free
 			hud.show_seats(message.free)
 		"seat":
-			_play(int(message.team))
+			_play(int(message.seat))
 		"refused":
 			push_warning("the server refused: %s" % message.reason)
 
@@ -37,8 +37,8 @@ func _on_status_changed(text: String) -> void:
 	hud.show_status(text)
 
 
-func _play(team: int) -> void:
-	orders.team = team
-	world.mine = team
-	world.follow = team
-	hud.show_mine(team)
+func _play(hero: int) -> void:
+	orders.hero = hero
+	world.mine = hero
+	world.follow = hero
+	hud.show_mine(hero)

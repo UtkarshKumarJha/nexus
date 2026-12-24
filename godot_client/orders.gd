@@ -8,7 +8,7 @@ signal ordered(message: Dictionary)
 
 const REPEAT := 0.1  ## seconds between orders while the button is held
 
-var team := -1  ## the side this client plays, or -1 for a spectator
+var hero := -1  ## the hero this client plays, or -1 for a spectator
 var open_seats: Array = []  ## seats that wait for a person
 var world: Node2D
 var _repeat_in := 0.0
@@ -17,9 +17,9 @@ var _repeat_in := 0.0
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
-	if team < 0:
+	if hero < 0:
 		if event is InputEventKey and event.keycode in [KEY_ENTER, KEY_KP_ENTER] and open_seats:
-			ordered.emit({"type": "join", "team": open_seats[0]})
+			ordered.emit({"type": "join", "seat": open_seats[0]})
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		_click()
@@ -32,19 +32,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_repeat_in -= delta
-	var held := team >= 0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-	if held and _repeat_in <= 0.0 and world.enemy_at_cursor(team).is_empty():
+	var held := hero >= 0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	if held and _repeat_in <= 0.0 and world.enemy_at_cursor(hero % 2).is_empty():
 		_walk()
 
 
 func _click() -> void:
-	var enemy: Dictionary = world.enemy_at_cursor(team)
+	var enemy: Dictionary = world.enemy_at_cursor(hero % 2)
 	if enemy.is_empty():
 		_walk()
-		world.effects.click(Iso.GROUND * world.cursor(), Palette.PALE[team])
+		world.effects.click(Iso.GROUND * world.cursor(), Palette.PALE[hero % 2])
 	else:
 		ordered.emit({"type": "order", "order": "attack", "target": enemy.id})
-		world.effects.click(Iso.of(enemy), Palette.TEAM[1 - team])
+		world.effects.click(Iso.of(enemy), Palette.TEAM[1 - hero % 2])
 
 
 func _walk() -> void:

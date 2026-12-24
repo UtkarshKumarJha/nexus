@@ -1,19 +1,21 @@
 extends Control
 ## Names, clock, health of both sides, and who won.
 
-const PANEL := Vector2(268, 118)
+const WIDTH := 268.0
 const MARGIN := 18.0
+const HERO := 52.0  ## height of a hero's part of the panel
+const ABILITIES := 34.0  ## added for the heroes whose abilities are shown
 
 var names: Array = ["", ""]
 var time_limit := 0.0
 var time := 0.0
 var outcome := "ongoing"
 var status := "Connecting ..."
-var heroes := [{}, {}]
+var heroes := {}  ## id -> newest state
 var towers := [0.0, 0.0]  ## share of hp left
 var bases := [0.0, 0.0]
 var open_seats: Array = []  ## seats that wait for a person
-var mine := -1  ## the side this client plays, or -1
+var mine := -1  ## the hero this client plays, or -1
 
 
 func start(welcome: Dictionary) -> void:
@@ -27,10 +29,11 @@ func show_snapshot(snapshot: Dictionary) -> void:
 	outcome = snapshot.outcome
 	towers = [0.0, 0.0]
 	bases = [0.0, 0.0]
+	heroes = {}
 	for unit: Dictionary in snapshot.units:
 		var team := int(unit.team)
 		match unit.kind:
-			"hero": heroes[team] = unit
+			"hero": heroes[int(unit.id)] = unit
 			"tower": towers[team] = unit.hp / unit.max_hp
 			"base": bases[team] = unit.hp / unit.max_hp
 	queue_redraw()
@@ -41,8 +44,8 @@ func show_seats(seats: Array) -> void:
 	queue_redraw()
 
 
-func show_mine(team: int) -> void:
-	mine = team
+func show_mine(hero: int) -> void:
+	mine = hero
 	queue_redraw()
 
 
@@ -57,13 +60,13 @@ func _draw() -> void:
 		return
 	_clock()
 	_team(0, Vector2(MARGIN, MARGIN))
-	_team(1, size - PANEL - Vector2(MARGIN, MARGIN))
+	_team(1, size - Vector2(WIDTH, _height(1)) - Vector2(MARGIN, MARGIN))
 	if outcome != "ongoing":
 		_result()
 	elif open_seats and mine < 0:
-		_notice("Press Enter to play %s" % ["blue", "red"][int(open_seats[0])], 22, Palette.GOLD)
+		_notice("Press Enter to play %s" % ["blue", "red"][int(open_seats[0]) % 2], 22, Palette.GOLD)
 	elif open_seats:
-		_notice("Waiting for the other player", 18, Palette.TEXT)
+		_notice("Waiting for the other players", 18, Palette.TEXT)
 	elif mine >= 0:
 		_notice("Right click: walk or attack      Q  Lance      W  Slipstep      S  Stop", 14, Palette.MUTED)
 
@@ -82,28 +85,51 @@ func _clock() -> void:
 
 
 func _team(team: int, corner: Vector2) -> void:
-	_box(Rect2(corner, PANEL))
-	draw_rect(Rect2(corner, Vector2(4, PANEL.y)), Palette.TEAM[team])
-	var hero: Dictionary = heroes[team]
-	if hero.is_empty():
-		return
+	var height := _height(team)
+	_box(Rect2(corner, Vector2(WIDTH, height)))
+	draw_rect(Rect2(corner, Vector2(4, height)), Palette.TEAM[team])
 	var x := corner.x + 16
-	_left(names[team], Vector2(x, corner.y + 24), 17, Palette.TEAM[team])
+	var y := corner.y
+	for id: int in _heroes_of(team):
+		_hero(id, Vector2(x, y), Palette.TEAM[team])
+		y += HERO + (ABILITIES if _shows_abilities(id) else 0.0)
+	_left("Tower", Vector2(x, y + 17), 12, Palette.MUTED)
+	_bar(Vector2(x + 40, y + 8), 70, 8, towers[team], Palette.TEAM[team])
+	_left("Base", Vector2(x + 124, y + 17), 12, Palette.MUTED)
+	_bar(Vector2(x + 158, y + 8), 80, 8, bases[team], Palette.TEAM[team])
+
+
+func _heroes_of(team: int) -> Array:
+	return heroes.keys().filter(func(id: int) -> bool: return id % 2 == team)
+
+
+## Everyone's in a duel. In larger teams only the own ones, to keep the picture calm.
+func _shows_abilities(id: int) -> bool:
+	return heroes.size() <= 2 or id == mine
+
+
+func _height(team: int) -> float:
+	var height := 32.0
+	for id: int in _heroes_of(team):
+		height += HERO + (ABILITIES if _shows_abilities(id) else 0.0)
+	return height
+
+
+func _hero(id: int, corner: Vector2, color: Color) -> void:
+	var hero: Dictionary = heroes[id]
+	_left(names[id], corner + Vector2(0, 24), 17, color)
 	var score := "Lv %d    %d / %d" % [hero.level, hero.kills, hero.deaths]
-	_right(score, Vector2(corner.x + PANEL.x - 14, corner.y + 24), 14, Palette.TEXT)
-	var width := PANEL.x - 30
-	_bar(Vector2(x, corner.y + 34), width, 9, hero.hp / hero.max_hp, Palette.TEAM[team])
-	_bar(Vector2(x, corner.y + 46), width, 4, hero.mana / hero.max_mana, Palette.MANA)
+	var width := WIDTH - 30
+	_right(score, corner + Vector2(width, 24), 14, Palette.TEXT)
 	if hero.hp <= 0.0:
-		_left("Back in %d s" % ceili(hero.waits.respawn), Vector2(x, corner.y + 72), 14, Palette.GOLD)
-	else:
-		var keys := ["Q  ", "W  "] if team == mine else ["", ""]
-		_ability(keys[0] + "Lance", hero.waits.lance, Vector2(x, corner.y + 58), Palette.TEAM[team])
-		_ability(keys[1] + "Slipstep", hero.waits.slipstep, Vector2(x + 122, corner.y + 58), Palette.TEAM[team])
-	_left("Tower", Vector2(x, corner.y + 103), 12, Palette.MUTED)
-	_bar(Vector2(x + 40, corner.y + 94), 70, 8, towers[team], Palette.TEAM[team])
-	_left("Base", Vector2(x + 124, corner.y + 103), 12, Palette.MUTED)
-	_bar(Vector2(x + 158, corner.y + 94), 80, 8, bases[team], Palette.TEAM[team])
+		_left("Back in %d s" % ceili(hero.waits.respawn), corner + Vector2(0, 46), 14, Palette.GOLD)
+		return
+	_bar(corner + Vector2(0, 34), width, 9, hero.hp / hero.max_hp, color)
+	_bar(corner + Vector2(0, 46), width, 4, hero.mana / hero.max_mana, Palette.MANA)
+	if _shows_abilities(id):
+		var keys := ["Q  ", "W  "] if id == mine else ["", ""]
+		_ability(keys[0] + "Lance", hero.waits.lance, corner + Vector2(0, 58), color)
+		_ability(keys[1] + "Slipstep", hero.waits.slipstep, corner + Vector2(122, 58), color)
 
 
 func _ability(label: String, wait: float, corner: Vector2, color: Color) -> void:
@@ -124,7 +150,9 @@ func _result() -> void:
 		return
 	_words("%s WINS" % ["BLUE", "RED"][team], middle - Vector2(0, 16), 38, Palette.TEAM[team])
 	var how := "destroyed the base" if bases[1 - team] <= 0.0 else "healthier buildings when time ran out"
-	_words("%s, %s" % [names[team], how], middle + Vector2(0, 30), 15, Palette.TEXT)
+	if names.size() == 2:
+		how = "%s, %s" % [names[team], how]
+	_words(how, middle + Vector2(0, 30), 15, Palette.TEXT)
 
 
 func _box(box: Rect2) -> void:
