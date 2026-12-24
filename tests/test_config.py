@@ -45,6 +45,9 @@ def test_impossible_unit_stats_are_rejected(bad: dict[str, float]) -> None:
         {"spawn_jitter": -0.1},
         {"spawn_jitter": math.nan},
         {"time_limit": 0.0},
+        {"lance_speed": 1.0},  # still flying when the next one is ready
+        {"slipstep_time": 0.0},
+        {"respawn_time": 0.07},  # not a whole number of ticks
     ],
 )
 def test_impossible_maps_are_rejected(bad: dict[str, Any]) -> None:

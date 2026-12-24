@@ -16,6 +16,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.1.x: game rules
 
+### 0.1.2 - 2026-12-25: Lance and Slipstep
+
+- Lance: an aimed projectile that hits the first enemy on its path. It can be dodged, and it checks its whole path each tick, so it never jumps over anyone.
+- Slipstep: a short dash that also cuts short the pause after an attack.
+- Both cost mana, and only when they work. Being out of mana, on cooldown or not aiming does nothing.
+- Buildings neither stop a Lance nor take damage from it.
+
 ### 0.1.1 - 2026-12-25: heroes can fight
 
 - Basic attacks, with a quarter second of standing still after each one.

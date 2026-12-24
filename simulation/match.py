@@ -6,7 +6,16 @@ from dataclasses import dataclass
 import numpy as np
 
 from simulation.config import MatchConfig, UnitStats, rules_record, to_ticks
-from simulation.contracts import COMMAND, ENTITY, EVENT, Kind, Outcome, Records, Team
+from simulation.contracts import (
+    COMMAND,
+    ENTITY,
+    EVENT,
+    PROJECTILE,
+    Kind,
+    Outcome,
+    Records,
+    Team,
+)
 from simulation.kernel import advance
 
 HEROES = len(Team)  # one hero per team
@@ -20,6 +29,7 @@ class MatchState:
     config: MatchConfig
     rules: np.void
     entities: Records
+    projectiles: Records  # projectiles[i] belongs to entities[i]
     events: Records  # what happened during the last tick
     tick: int = 0
     outcome: Outcome = Outcome.ONGOING
@@ -37,7 +47,8 @@ def new_match(config: MatchConfig, seed: int) -> MatchState:
     for i, (kind, stats, x, y) in enumerate(red_layout):
         for team, side in ((Team.BLUE, -1.0), (Team.RED, 1.0)):
             _place(entities[i * len(Team) + team], kind, team, stats, side * x, side * y)
-    return MatchState(config, rules_record(config), entities, np.zeros(0, EVENT))
+    projectiles = np.zeros(HEROES, PROJECTILE)
+    return MatchState(config, rules_record(config), entities, projectiles, np.zeros(0, EVENT))
 
 
 def _place(unit: np.void, kind: Kind, team: Team, stats: UnitStats, x: float, y: float) -> None:
@@ -58,7 +69,9 @@ def step(state: MatchState, commands: Records) -> None:
             f"expected {HEROES} COMMAND records, got {commands.shape} {commands.dtype}"
         )
     events = np.zeros(MAX_EVENTS, EVENT)
-    outcome, used = advance(state.entities, commands, events, state.rules, state.tick)
+    outcome, used = advance(
+        state.entities, state.projectiles, commands, events, state.rules, state.tick
+    )
     state.events = events[:used]
     state.tick += 1
     if outcome == Outcome.ONGOING and state.tick >= state.rules["time_limit"]:
@@ -69,5 +82,6 @@ def step(state: MatchState, commands: Records) -> None:
 def state_hash(state: MatchState) -> str:
     """Fingerprint of everything that changes during a match, for replay and determinism checks."""
     digest = hashlib.blake2b(state.entities.tobytes(), digest_size=16)
+    digest.update(state.projectiles.tobytes())
     digest.update(np.array([state.tick, state.outcome], "i8").tobytes())
     return digest.hexdigest()

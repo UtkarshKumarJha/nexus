@@ -5,6 +5,7 @@ from simulation import (
     COMMAND,
     ENTITY,
     EVENT,
+    PROJECTILE,
     TICKS_PER_SECOND,
     Action,
     Kind,
@@ -85,17 +86,17 @@ def test_neither_side_has_an_advantage(match: MatchState) -> None:
     for _ in range(2000):
         # A pull towards the middle makes them meet and fight.
         x, y = rng.uniform(-1.0, 1.5), rng.uniform(-1.5, 1.5)
-        action = Action(int(rng.integers(2)))
+        action = Action(int(rng.integers(4)))
         step(
             match,
             orders(
-                blue=order(move=(x, y), action=action, target=RED_HERO),
-                red=order(move=(-x, -y), action=action, target=BLUE_HERO),
+                blue=order(move=(x, y), action=action, target=RED_HERO, aim=(x, y)),
+                red=order(move=(-x, -y), action=action, target=BLUE_HERO, aim=(-x, -y)),
             ),
         )
         blue, red = match.entities[0::2], match.entities[1::2]
         for name in ENTITY.names or ():
-            if name in ("x", "y"):
+            if name in ("x", "y", "dash_x", "dash_y"):
                 assert (blue[name] == -red[name]).all(), name
             elif name != "team":
                 assert (blue[name] == red[name]).all(), name
@@ -146,6 +147,6 @@ def test_malformed_commands_raise_and_change_nothing(match: MatchState) -> None:
 
 
 def test_records_have_no_padding_that_could_corrupt_hashes() -> None:
-    for record in (ENTITY, COMMAND, EVENT):
+    for record in (ENTITY, COMMAND, EVENT, PROJECTILE):
         assert record.fields is not None
         assert record.itemsize == sum(dtype.itemsize for dtype, *_ in record.fields.values())

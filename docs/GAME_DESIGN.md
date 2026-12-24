@@ -16,7 +16,7 @@ Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. A tow
 
 **Winning:** destroy the enemy base. If both fall on the same tick, or 5 minutes pass, it is a draw.
 
-**Built so far:** walking, basic attacks, death and respawn, the fountain, mana, winning and draws. Heroes still pass through towers and bases, and towers do not shoot yet.
+**Built so far:** walking, basic attacks, both abilities, death and respawn, the fountain, mana, winning and draws. Heroes still pass through towers and bases, and towers do not shoot yet.
 
 ## Combat
 
@@ -27,16 +27,16 @@ Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. A tow
 - **Fountain:** within 4 units of the start point, a hero recovers 10% of maximum hp and mana per second. Retreating has to be worth something.
 - **Mana:** 4 per second everywhere.
 
-### First hero: Kestrel [M1]
+### First hero: Kestrel
 
 A fragile ranged skirmisher. Both teams play it, so results measure skill and not match-ups.
 
 | Ability | Effect | Mana | Cooldown |
 |---|---|---|---|
-| Lance | Projectile in the aimed direction: 14 units/s, 8 range, 0.3 radius. Deals 130 to the first enemy unit hit | 50 | 6 s |
-| Slipstep | Dash 3.5 units in the direction of movement over 0.2 s | 40 | 10 s |
+| Lance | Projectile in the aimed direction: 14 units/s, 8 range, 0.3 radius. Deals 130 to the first enemy hero or minion on its path. Ignores buildings | 50 | 6 s |
+| Slipstep | Dash 3.5 units in the aimed direction over 0.2 s, even during the pause after an attack | 40 | 10 s |
 
-Lance rewards aim and waiting behind no minions; Slipstep rewards timing. Together they give an agent something to learn beyond standing and trading hits.
+Lance rewards aim and a clear line; Slipstep rewards timing. Together they give an agent something to learn beyond standing and trading hits.
 
 ### Minions [M1]
 

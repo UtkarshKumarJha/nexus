@@ -10,7 +10,7 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit
 
-from simulation.contracts import Action, EventKind, Kind, Records
+from simulation.contracts import EventKind, Kind, Records
 
 # (events, how many are used), and (damage per slot, first unit to hit each slot or -1).
 type Log = tuple[Records, npt.NDArray[np.int64]]
@@ -61,18 +61,6 @@ def attack(entities: Records, hits: Hits, log: Log, source: int, target: int, ti
     attacker["attack_ready"] = tick + attacker["attack_period"]
     hit(hits, log, source, target, attacker["attack_damage"])
     return True
-
-
-@njit
-def heroes_act(
-    entities: Records, commands: Records, hits: Hits, log: Log, rules: np.void, tick: int
-) -> None:
-    for slot in range(len(commands)):
-        command = commands[slot]
-        if command["action"] == Action.ATTACK and attack(
-            entities, hits, log, slot, command["target"], tick
-        ):
-            entities[slot]["locked_until"] = tick + 1 + rules["attack_lock"]
 
 
 @njit

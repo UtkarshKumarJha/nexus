@@ -31,6 +31,14 @@ def attack(target: int) -> Order:
     return order(action=Action.ATTACK, target=target)
 
 
+def lance(x: float, y: float) -> Order:
+    return order(action=Action.ABILITY_1, aim=(x, y))
+
+
+def slipstep(x: float, y: float) -> Order:
+    return order(action=Action.ABILITY_2, aim=(x, y))
+
+
 def place(state: MatchState, slot: int, x: float, y: float) -> None:
     state.entities["x"][slot], state.entities["y"][slot] = x, y
 

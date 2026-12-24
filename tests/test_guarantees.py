@@ -13,7 +13,8 @@ for _ in range(3000):
     commands = np.zeros(2, COMMAND)
     commands["move_x"] = rng.uniform(-1.0, 1.5, 2) * (1, -1)  # a pull towards the middle
     commands["move_y"] = rng.uniform(-1.5, 1.5, 2)
-    commands["action"], commands["target"] = rng.integers(0, 2, 2), (1, 0)
+    commands["action"], commands["target"] = rng.integers(0, 4, 2), (1, 0)
+    commands["aim_x"], commands["aim_y"] = rng.uniform(-1.0, 1.0, (2, 2))
     step(match, commands)
 print(state_hash(match))
 """

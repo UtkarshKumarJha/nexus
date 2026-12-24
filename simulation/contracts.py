@@ -42,6 +42,7 @@ class EventKind(IntEnum):
     DAMAGE = 0
     DEATH = 1
     RESPAWN = 2
+    CAST = 3
 
 
 ENTITY = np.dtype(
@@ -61,8 +62,24 @@ ENTITY = np.dtype(
         ("team", "i8"),
         # Ticks at which something becomes possible again.
         ("attack_ready", "i8"),
+        ("ability_1_ready", "i8"),
+        ("ability_2_ready", "i8"),
         ("locked_until", "i8"),  # may walk again
         ("respawn_at", "i8"),
+        ("dash_until", "i8"),
+        ("dash_x", "f8"),  # units per tick
+        ("dash_y", "f8"),
+    ]
+)
+
+# One slot per hero: a Lance always lands before the same hero can throw the next.
+PROJECTILE = np.dtype(
+    [
+        ("x", "f8"),
+        ("y", "f8"),
+        ("aim_x", "f8"),  # unit vector
+        ("aim_y", "f8"),
+        ("left", "f8"),  # distance it can still travel; none means the slot is free
     ]
 )
 
@@ -71,10 +88,10 @@ COMMAND = np.dtype(
     [
         ("move_x", "f8"),  # joystick vector; anything longer than 1 is treated as length 1
         ("move_y", "f8"),
-        ("aim_x", "f8"),  # world direction, read only by aimed abilities
+        ("aim_x", "f8"),  # world direction of an ability; its length does not matter
         ("aim_y", "f8"),
         ("action", "i8"),
-        ("target", "i8"),  # entity slot, read only by targeted actions
+        ("target", "i8"),  # entity slot, read only by ATTACK
     ]
 )
 
@@ -84,6 +101,6 @@ EVENT = np.dtype(
         ("kind", "i8"),
         ("source", "i8"),  # entity slot, or -1; for a death, who gets the credit
         ("target", "i8"),
-        ("amount", "f8"),  # damage before it is limited by the hp that was left
+        ("amount", "f8"),  # damage before it is limited by the hp left, or the Action that was cast
     ]
 )

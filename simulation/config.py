@@ -66,6 +66,17 @@ class MatchConfig:
     fountain_radius: float = 4.0  # around the hero spawn
     fountain_rate: float = 0.1  # share of maximum hp and mana per second
 
+    lance_damage: float = 130.0
+    lance_speed: float = 14.0
+    lance_range: float = 8.0
+    lance_radius: float = 0.3
+    lance_mana: float = 50.0
+    lance_cooldown: float = 6.0
+    slipstep_distance: float = 3.5
+    slipstep_time: float = 0.2
+    slipstep_mana: float = 40.0
+    slipstep_cooldown: float = 10.0
+
     hero: UnitStats = field(
         default=UnitStats(
             max_hp=600.0,
@@ -90,6 +101,10 @@ class MatchConfig:
             to_ticks(getattr(self, name))
         if self.time_limit == 0.0:
             raise ValueError("time_limit must be at least one tick")
+        if self.lance_range > self.lance_speed * self.lance_cooldown:
+            raise ValueError("a Lance must land before the next one is ready")
+        if to_ticks(self.slipstep_time) < 1:
+            raise ValueError("slipstep_time must be at least one tick")
         spawn_reach = self.spawn_jitter + self.hero.radius
         if not (
             0.0 < self.tower_x - self.tower.radius
@@ -105,7 +120,16 @@ class MatchConfig:
             raise ValueError("half_width is too narrow for the units in the lane")
 
 
-DURATIONS = frozenset({"time_limit", "respawn_time", "attack_lock"})
+DURATIONS = frozenset(
+    {
+        "time_limit",
+        "respawn_time",
+        "attack_lock",
+        "lance_cooldown",
+        "slipstep_time",
+        "slipstep_cooldown",
+    }
+)
 
 # The plain numbers of MatchConfig as one record for the compiled loop, durations in ticks.
 RULES = np.dtype(
