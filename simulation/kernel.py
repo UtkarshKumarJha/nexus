@@ -14,8 +14,9 @@ from simulation.abilities import cast, fly
 from simulation.combat import Hits, Log, attack, emit, settle
 from simulation.config import DT
 from simulation.contracts import Action, EventKind, Kind, Outcome, Records, Team
+from simulation.creatures import creatures_fight_back, creatures_rest
 from simulation.levels import share_experience
-from simulation.minions import minions_choose, minions_walk, spawn_wave
+from simulation.minions import minions_and_creatures_walk, minions_choose, spawn_wave
 from simulation.movement import heroes_walk, resolve, side
 from simulation.towers import towers_choose, towers_defend
 
@@ -33,24 +34,26 @@ def advance(
     """Advance the match by one tick in place. Returns the outcome and the number of events."""
     check_commands(commands, len(entities))
     log = (events, np.zeros(1, np.int64))
-    hits = (np.zeros(len(entities)), np.full(len(entities), -1))
+    hits = (np.zeros((len(entities), 3)), np.full((len(entities), 3), -1))
 
     revive_and_recover(entities, len(commands), log, rules, tick)
     spawn_wave(entities, wave, rules, tick)
+    creatures_rest(entities, rules, tick)
     minions_choose(entities, rules)
     towers_choose(entities)
 
     before_x, before_y = entities["x"].copy(), entities["y"].copy()
     heroes_walk(entities, commands, tick)
-    minions_walk(entities, rules)
+    minions_and_creatures_walk(entities, rules)
     resolve(entities, before_x, before_y, rules, tick)
 
     heroes_act(entities, projectiles, commands, hits, log, rules, tick)
-    others_act(entities, hits, log, tick)
-    fly(entities, projectiles, hits, log, rules)
+    others_act(entities, hits, log, rules, tick)
+    fly(entities, projectiles, hits, log, rules, tick)
     settle(entities, hits, log, rules, tick)
     share_experience(entities, log, rules)
     towers_defend(entities, log)
+    creatures_fight_back(entities, log, rules, tick)
     return outcome(entities, tick + 1 >= rules["time_limit"]), log[1][0]
 
 
@@ -101,18 +104,18 @@ def heroes_act(
     for slot in range(len(commands)):
         command = commands[slot]
         if command["action"] == Action.ATTACK:
-            if attack(entities, hits, log, slot, command["target"], tick):
+            if attack(entities, hits, log, rules, tick, slot, command["target"]):
                 entities[slot]["locked_until"] = tick + 1 + rules["attack_lock"]
         elif command["action"] != Action.NONE:
             cast(entities, projectiles, log, rules, tick, slot, command)
 
 
 @njit
-def others_act(entities: Records, hits: Hits, log: Log, tick: int) -> None:
+def others_act(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int) -> None:
     for slot in range(len(entities)):
         unit = entities[slot]
         if unit["kind"] != Kind.HERO and unit["target"] >= 0:
-            attack(entities, hits, log, slot, unit["target"], tick)
+            attack(entities, hits, log, rules, tick, slot, unit["target"])
 
 
 @njit

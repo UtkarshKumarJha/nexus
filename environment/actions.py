@@ -65,7 +65,7 @@ def find_masks(
         enemy = entities[other]
         targets[Action.ATTACK, row] = can_attack(entities, slot, other)
         targets[Action.ABILITY_1, row] = (
-            enemy["kind"] in (Kind.HERO, Kind.MINION)
+            enemy["kind"] not in (Kind.TOWER, Kind.BASE)
             and gap(me, enemy) + me["radius"] <= rules["lance_range"] + rules["lance_radius"]
         )
     actions[Action.ATTACK] = me["attack_ready"] < deadline and targets[Action.ATTACK].any()

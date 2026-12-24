@@ -10,6 +10,7 @@ from simulation.contracts import (
     COMMAND,
     ENTITY,
     EVENT,
+    NEUTRAL,
     PROJECTILE,
     Kind,
     Outcome,
@@ -54,10 +55,12 @@ def new_match(config: MatchConfig, seed: int) -> MatchState:
     buildings_and_heroes = len(red_layout) * len(Team)
     wave_size = config.melee_per_wave + config.ranged_per_wave
     minions = config.waves_at_once * wave_size * config.lanes * len(Team)
-    entities = np.zeros(buildings_and_heroes + minions, ENTITY)
+    creatures = _creatures(config)
+    entities = np.zeros(buildings_and_heroes + minions + len(creatures), ENTITY)
     entities["target"] = -1
     entities["kind"][buildings_and_heroes:] = Kind.MINION  # free slots until a wave spawns
-    entities["team"][buildings_and_heroes:] = np.arange(minions) % len(Team)
+    entities["team"][buildings_and_heroes:] = np.arange(minions + len(creatures)) % len(Team)
+    entities[buildings_and_heroes + minions :] = creatures
     for i, (kind, stats, x, y) in enumerate(red_layout):
         for team, side in ((Team.BLUE, -1.0), (Team.RED, 1.0)):
             _place(entities[i * len(Team) + team], kind, team, stats, side * x, side * y)
@@ -85,13 +88,32 @@ def _wave(config: MatchConfig) -> Records:
     return wave
 
 
+def _creatures(config: MatchConfig) -> Records:
+    """Creatures in pairs of mirror images: in slot order, one at (x, y) and one at (-x, -y)."""
+    between = config.lane_gap / 2
+    homes = [
+        (Kind.CAMP, config.camp, config.camp_x, between),
+        (Kind.CAMP, config.camp, config.camp_x, -between),
+        (Kind.WARDEN, config.warden, 0.0, between),
+    ]
+    creatures = np.zeros(len(homes) * 2 * config.jungle, ENTITY)
+    for i, unit in enumerate(creatures):
+        kind, stats, x, y = homes[i // 2]
+        flip = -1.0 if i % 2 == 0 else 1.0
+        _place(unit, kind, NEUTRAL, stats, flip * x, flip * y)
+        unit["home_x"], unit["home_y"], unit["target"] = flip * x, flip * y, -1
+        if kind == Kind.WARDEN:
+            unit["hp"], unit["respawn_at"] = 0.0, to_ticks(config.warden_first)
+    return creatures
+
+
 def lane_centres(config: MatchConfig) -> list[float]:
     """The middle of each lane, in red's order."""
     rules = rules_record(config)
     return [lane_centre(number, 1.0, rules) for number in range(config.lanes)]
 
 
-def _place(unit: np.void, kind: Kind, team: Team, stats: UnitStats, x: float, y: float) -> None:
+def _place(unit: np.void, kind: Kind, team: int, stats: UnitStats, x: float, y: float) -> None:
     unit["kind"], unit["team"], unit["x"], unit["y"] = kind, team, x, y
     unit["hp"] = unit["max_hp"] = stats.max_hp
     unit["mana"] = unit["max_mana"] = stats.max_mana

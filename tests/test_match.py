@@ -83,7 +83,7 @@ def test_only_heroes_walk(match: MatchState) -> None:
     assert moved.tolist() == [True, True, False, False, False, False]
 
 
-MIRRORED = ("x", "y", "vx", "vy", "dash_x", "dash_y", "lane", "lane_y")
+MIRRORED = ("x", "y", "vx", "vy", "dash_x", "dash_y", "home_x", "home_y", "lane", "lane_y")
 
 
 def assert_exact_mirror(units: Records) -> None:

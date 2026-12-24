@@ -47,7 +47,9 @@ def cast(
 
 
 @njit
-def fly(entities: Records, projectiles: Records, hits: Hits, log: Log, rules: np.void) -> None:
+def fly(
+    entities: Records, projectiles: Records, hits: Hits, log: Log, rules: np.void, tick: int
+) -> None:
     """Move every Lance and stop it at the first enemy on its path. Buildings do not stop it."""
     for owner in range(len(projectiles)):
         lance = projectiles[owner]
@@ -75,4 +77,5 @@ def fly(entities: Records, projectiles: Records, hits: Hits, log: Log, rules: np
         if struck >= 0:
             lance["left"] = 0.0
             extra = (entities[owner]["level"] - 1) * rules["lance_per_level"]
-            hit(hits, log, owner, struck, rules["lance_damage"] + extra)
+            amount = rules["lance_damage"] + extra
+            hit(entities, hits, log, rules, tick, owner, struck, amount)

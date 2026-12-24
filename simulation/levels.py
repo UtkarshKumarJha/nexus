@@ -4,7 +4,7 @@ import numpy as np
 from numba import njit
 
 from simulation.combat import Log, emit, gap
-from simulation.contracts import EventKind, Kind, Records
+from simulation.contracts import NEUTRAL, EventKind, Kind, Records
 
 
 @njit
@@ -20,11 +20,14 @@ def share_experience(entities: Records, log: Log, rules: np.void) -> None:
     for i in range(used[0]):  # level-ups added below are not deaths
         if events[i]["kind"] != EventKind.DEATH:
             continue
-        fallen, sharers = entities[events[i]["target"]], 0
+        fallen, sharers, source = entities[events[i]["target"]], 0, events[i]["source"]
+        if fallen["team"] == NEUTRAL and source < 0:
+            continue  # both teams defeated it at once
+        winners = entities[source]["team"] if fallen["team"] == NEUTRAL else 1 - fallen["team"]
         for hero in entities:
-            sharers += earns(hero, fallen, rules)
+            sharers += earns(hero, winners, fallen, rules)
         for slot in range(len(entities)):
-            if earns(entities[slot], fallen, rules):
+            if earns(entities[slot], winners, fallen, rules):
                 entities[slot]["experience"] += fallen["bounty"] / sharers
     for slot in range(len(entities)):
         hero = entities[slot]
@@ -41,10 +44,10 @@ def share_experience(entities: Records, log: Log, rules: np.void) -> None:
 
 
 @njit
-def earns(hero: np.void, fallen: np.void, rules: np.void) -> bool:
+def earns(hero: np.void, winners: int, fallen: np.void, rules: np.void) -> bool:
     return bool(
         hero["kind"] == Kind.HERO
         and hero["hp"] > 0.0
-        and hero["team"] != fallen["team"]
+        and hero["team"] == winners
         and gap(hero, fallen) <= rules["experience_range"]
     )

@@ -11,7 +11,7 @@ import numpy.typing as npt
 from numba import njit
 
 from simulation.config import DT
-from simulation.contracts import Kind, Records, Team
+from simulation.contracts import NEUTRAL, Kind, Records, Team
 
 
 @njit
@@ -64,11 +64,11 @@ def heroes_walk(entities: Records, commands: Records, tick: int) -> None:
 def pushes(entities: Records, tick: int) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
     """How far each walking unit has to give way. Both units of a pair give way by half.
 
-    Dashing units pass through others. Pushes by a unit's own team and by the enemy are summed
-    apart: floating-point sums depend on order, and this keeps the two sides exact mirrors.
+    Dashing units pass through others. Pushes by the own team, by the enemy and by creatures are
+    summed apart: floating-point sums depend on order, and this keeps the two sides exact mirrors.
     """
     n = len(entities)
-    push = np.zeros((n, 2, 2))  # unit, by enemies or by allies, x and y
+    push = np.zeros((n, 3, 2))  # unit, by enemies, allies or creatures, x and y
     for i in range(n):
         a = entities[i]
         if a["hp"] <= 0.0 or a["move_speed"] == 0.0 or tick < a["dash_until"]:
@@ -90,11 +90,24 @@ def pushes(entities: Records, tick: int) -> tuple[npt.NDArray[np.float64], npt.N
                 dx, dy = 0.0, 0.5 * reach * side(a)
             else:
                 dx, dy = 0.5 * reach * side(a), 0.0
-            push[i, allies, 0] += dx
-            push[i, allies, 1] += dy
-            push[j, allies, 0] -= dx
-            push[j, allies, 1] -= dy
-    return push[:, 0, 0] + push[:, 1, 0], push[:, 0, 1] + push[:, 1, 1]
+            by_b, by_a = group(a["team"], b["team"]), group(b["team"], a["team"])
+            push[i, by_b, 0] += dx
+            push[i, by_b, 1] += dy
+            push[j, by_a, 0] -= dx
+            push[j, by_a, 1] -= dy
+    # Swapping blue and red swaps the first two groups at most, which leaves this sum the same.
+    return (
+        push[:, 0, 0] + push[:, 1, 0] + push[:, 2, 0],
+        push[:, 0, 1] + push[:, 1, 1] + push[:, 2, 1],
+    )
+
+
+@njit
+def group(team: int, other: int) -> int:
+    """0 for an enemy, 1 for an ally, 2 for a creature. A creature counts blue as 0, red as 1."""
+    if other == NEUTRAL:
+        return 2
+    return int(other) if team == NEUTRAL else int(team == other)
 
 
 @njit

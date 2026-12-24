@@ -6,13 +6,14 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit
 
-from simulation.contracts import Action, EventKind, Kind, Records
+from simulation.contracts import NEUTRAL, Action, EventKind, Kind, Records
 from simulation.movement import side
 
 STATS = (
     "hero_damage",
     "minion_damage",
     "building_damage",
+    "creature_damage",
     "lances",
     "lances_that_hit_the_hero",
     "slipsteps",
@@ -28,6 +29,7 @@ STATS = (
     HERO,
     MINION,
     BUILDING,
+    CREATURE,
     LANCES,
     HITS,
     SLIPSTEPS,
@@ -59,6 +61,8 @@ def record(
         elif event["kind"] == EventKind.DAMAGE and source < seats:
             kind = entities[target]["kind"]
             column = HERO if kind == Kind.HERO else MINION if kind == Kind.MINION else BUILDING
+            if entities[target]["team"] == NEUTRAL:
+                column = CREATURE
             stats[source, column] += event["amount"]
             if kind == Kind.HERO and event["amount"] >= rules["lance_damage"]:
                 stats[source, HITS] += 1.0

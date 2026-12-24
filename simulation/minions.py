@@ -7,7 +7,8 @@ from numba import njit
 
 from simulation.combat import gap, is_protected
 from simulation.config import DT
-from simulation.contracts import Kind, Records, Team
+from simulation.contracts import NEUTRAL, Kind, Records, Team
+from simulation.creatures import is_creature
 from simulation.lanes import lane_y
 from simulation.movement import side
 
@@ -44,7 +45,7 @@ def minions_choose(entities: Records, rules: np.void) -> None:
         minion["target"], nearest = -1, rules["minion_sight"]
         for other in range(len(entities)):
             enemy = entities[other]
-            if enemy["team"] == minion["team"] or enemy["hp"] <= 0.0:
+            if enemy["team"] in (minion["team"], NEUTRAL) or enemy["hp"] <= 0.0:
                 continue
             distance = gap(minion, enemy)
             if distance < nearest and not is_protected(entities, enemy):
@@ -52,8 +53,8 @@ def minions_choose(entities: Records, rules: np.void) -> None:
 
 
 @njit
-def minions_walk(entities: Records, rules: np.void) -> None:
-    """Close in on the target until it is in reach, or march along the lane.
+def minions_and_creatures_walk(entities: Records, rules: np.void) -> None:
+    """Close in on the target until it is in reach. Otherwise march along the lane, or go home.
 
     All steps are chosen before anyone moves. Otherwise the second of two minions that walk
     towards each other would react to where the first one has just gone.
@@ -61,10 +62,12 @@ def minions_walk(entities: Records, rules: np.void) -> None:
     steps = np.zeros((len(entities), 2))
     for slot in range(len(entities)):
         minion = entities[slot]
-        if minion["kind"] != Kind.MINION or minion["hp"] <= 0.0:
+        if minion["hp"] <= 0.0 or not (minion["kind"] == Kind.MINION or is_creature(minion)):
             continue
         to_x = -side(minion) * LOOK_AHEAD
         to_y = lane_y(minion["lane"], minion["x"] + to_x, rules) + minion["lane_y"] - minion["y"]
+        if is_creature(minion):
+            to_x, to_y = minion["home_x"] - minion["x"], minion["home_y"] - minion["y"]
         if minion["target"] >= 0:
             target = entities[minion["target"]]
             if gap(minion, target) <= minion["attack_range"]:
@@ -73,6 +76,8 @@ def minions_walk(entities: Records, rules: np.void) -> None:
         distance = math.sqrt(to_x * to_x + to_y * to_y)
         if distance > 0.0:
             step = minion["move_speed"] * DT / distance
+            if is_creature(minion):
+                step = min(step, 1.0)  # stop at home
             steps[slot, 0], steps[slot, 1] = to_x * step, to_y * step
     for slot in range(len(entities)):
         entities[slot]["x"] += steps[slot, 0]

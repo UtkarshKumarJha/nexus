@@ -16,11 +16,16 @@ class Team(IntEnum):
     RED = 1
 
 
+NEUTRAL = 2  # the team of creatures, which play for nobody
+
+
 class Kind(IntEnum):
     HERO = 0
     TOWER = 1
     BASE = 2
     MINION = 3
+    CAMP = 4  # a creature of the jungle
+    WARDEN = 5  # the strong one in the middle
 
 
 class Outcome(IntEnum):
@@ -65,6 +70,9 @@ ENTITY = np.dtype(
         ("kind", "i8"),
         ("team", "i8"),
         ("target", "i8"),  # whom a tower or minion goes for: an entity slot, or -1
+        ("home_x", "f8"),  # where a creature lives
+        ("home_y", "f8"),
+        ("strong_until", "i8"),  # a hero deals more damage before this tick
         ("lane", "f8"),  # the y of the middle of a minion's lane
         ("lane_y", "f8"),  # its own place beside that middle
         ("spawned_at", "i8"),  # tells apart minions that use the same slot one after another

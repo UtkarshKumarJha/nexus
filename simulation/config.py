@@ -55,6 +55,7 @@ class MatchConfig:
     """
 
     heroes_per_team: int = 1
+    jungle: int = 0  # 1 puts creatures between the lanes; needs 3 lanes
     lanes: int = 1  # or 3, which needs a map as wide as `three_lanes` makes it
     lane_gap: float = 14.0  # between the middles of neighbouring lanes
 
@@ -140,6 +141,34 @@ class MatchConfig:
         )
     )
 
+    camp: UnitStats = field(
+        default=UnitStats(
+            max_hp=700.0,
+            radius=0.6,
+            move_speed=3.0,
+            attack_damage=35.0,
+            attack_range=0.5,
+            bounty=80.0,
+        )
+    )
+    warden: UnitStats = field(
+        default=UnitStats(
+            max_hp=2500.0,
+            radius=1.0,
+            move_speed=3.0,
+            attack_damage=90.0,
+            attack_range=1.0,
+            bounty=200.0,
+        )
+    )
+    camp_x: float = 11.0  # the Wardens live at x = 0; everyone halfway between two lanes
+    camp_respawn: float = 60.0
+    warden_first: float = 120.0  # when the Wardens appear
+    warden_respawn: float = 120.0
+    leash: float = 6.0  # a creature chased further than this from home gives up
+    blessing: float = 0.25  # extra damage for a team that defeated a Warden
+    blessing_time: float = 60.0
+
     def __post_init__(self) -> None:
         _require_sensible_numbers(self, RULES.names or ())
         for name in DURATIONS:
@@ -160,6 +189,8 @@ class MatchConfig:
             raise ValueError("heroes_per_team must be at least 1")
         if self.lanes not in (1, 3):
             raise ValueError("lanes must be 1 or 3")
+        if self.jungle not in (0, 1) or self.jungle > self.lanes // 3:
+            raise ValueError("jungle must be 0, or 1 on a map with 3 lanes")
         spawn_reach = self.spawn_jitter + self.hero.radius
         spawn_width = spawn_reach + 2.0 * self.hero.radius * (self.heroes_per_team - 1)
         if not (
@@ -183,6 +214,7 @@ def three_lanes(heroes_per_team: int = 5) -> MatchConfig:
     return MatchConfig(
         heroes_per_team=heroes_per_team,
         lanes=3,
+        jungle=1,
         half_length=40.0,
         half_width=22.0,
         base_x=37.0,
@@ -200,6 +232,10 @@ DURATIONS = frozenset(
         "respawn_per_level",
         "attack_lock",
         "wave_interval",
+        "camp_respawn",
+        "warden_first",
+        "warden_respawn",
+        "blessing_time",
         "lance_cooldown",
         "slipstep_time",
         "slipstep_cooldown",

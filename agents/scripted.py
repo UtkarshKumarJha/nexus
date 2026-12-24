@@ -11,7 +11,7 @@ import numpy as np
 from numba import njit
 
 from simulation.combat import can_attack, gap
-from simulation.contracts import Action, Kind, Records
+from simulation.contracts import NEUTRAL, Action, Kind, Records
 from simulation.lanes import lane_centre, lane_y
 from simulation.movement import side
 
@@ -191,6 +191,8 @@ def best_target(entities: Records, slot: int) -> int:
         if not can_attack(entities, slot, other):
             continue
         unit = entities[other]
+        if unit["team"] == NEUTRAL:
+            continue
         if unit["kind"] in (Kind.TOWER, Kind.BASE):
             return other
         if unit["hp"] < lowest:

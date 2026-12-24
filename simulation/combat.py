@@ -10,9 +10,9 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit
 
-from simulation.contracts import EventKind, Kind, Records
+from simulation.contracts import NEUTRAL, EventKind, Kind, Records, Team
 
-# (events, how many are used), and (damage per slot, first unit to hit each slot or -1).
+# (events, how many are used), and for each slot and team: (damage, first unit that hit or -1).
 type Log = tuple[Records, npt.NDArray[np.int64]]
 type Hits = tuple[npt.NDArray[np.float64], npt.NDArray[np.int64]]
 
@@ -57,22 +57,36 @@ def can_attack(entities: Records, source: int, target: int) -> bool:
 
 
 @njit
-def hit(hits: Hits, log: Log, source: int, target: int, amount: float) -> None:
+def hit(
+    entities: Records,
+    hits: Hits,
+    log: Log,
+    rules: np.void,
+    tick: int,
+    source: int,
+    target: int,
+    amount: float,
+) -> None:
+    if tick < entities[source]["strong_until"]:
+        amount *= 1.0 + rules["blessing"]
     damage, first = hits
-    damage[target] += amount
-    if first[target] < 0:
-        first[target] = source
+    team = entities[source]["team"]
+    damage[target, team] += amount
+    if first[target, team] < 0:
+        first[target, team] = source
     emit(log, EventKind.DAMAGE, source, target, amount)
 
 
 @njit
-def attack(entities: Records, hits: Hits, log: Log, source: int, target: int, tick: int) -> bool:
+def attack(
+    entities: Records, hits: Hits, log: Log, rules: np.void, tick: int, source: int, target: int
+) -> bool:
     """Basic attack, if it is ready and the target is in reach."""
     attacker = entities[source]
     if tick < attacker["attack_ready"] or not can_attack(entities, source, target):
         return False
     attacker["attack_ready"] = tick + attacker["attack_period"]
-    hit(hits, log, source, target, attacker["attack_damage"])
+    hit(entities, hits, log, rules, tick, source, target, attacker["attack_damage"])
     return True
 
 
@@ -82,14 +96,29 @@ def settle(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int) -
     damage, first = hits
     for slot in range(len(entities)):
         unit = entities[slot]
-        if unit["hp"] <= 0.0 or damage[slot] == 0.0:
+        total = damage[slot, Team.BLUE] + damage[slot, Team.RED] + damage[slot, NEUTRAL]
+        if unit["hp"] <= 0.0 or total == 0.0:
             continue
-        unit["hp"] = max(unit["hp"] - damage[slot], 0.0)
+        unit["hp"] = max(unit["hp"] - total, 0.0)
         if unit["hp"] == 0.0:
-            emit(log, EventKind.DEATH, first[slot], slot, 0.0)
+            killer = who_killed(damage[slot], first[slot])
+            emit(log, EventKind.DEATH, killer, slot, 0.0)
             if unit["kind"] == Kind.HERO:
                 extra = (unit["level"] - 1) * rules["respawn_per_level"]
                 unit["respawn_at"] = tick + rules["respawn_time"] + extra
                 unit["deaths"] += 1
-                if entities[first[slot]]["kind"] == Kind.HERO:
-                    entities[first[slot]]["kills"] += 1
+                if entities[killer]["kind"] == Kind.HERO:
+                    entities[killer]["kills"] += 1
+
+
+@njit
+def who_killed(damage: npt.NDArray[np.float64], first: npt.NDArray[np.int64]) -> int:
+    """The first to hit, from the team that did more damage this tick, or -1 for a tie.
+
+    Only a creature can be hit by both teams at once. A tie must not go to the lower slot, which
+    would always be blue.
+    """
+    blue, red = damage[Team.BLUE], damage[Team.RED]
+    if blue == red:
+        return int(first[NEUTRAL])  # -1, unless a creature did it
+    return int(first[Team.BLUE] if blue > red else first[Team.RED])

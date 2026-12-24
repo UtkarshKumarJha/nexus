@@ -9,7 +9,7 @@ import numpy.typing as npt
 from numba import njit
 
 from simulation.combat import can_attack, gap
-from simulation.contracts import Kind, Records
+from simulation.contracts import NEUTRAL, Kind, Records
 from simulation.levels import experience_for
 from simulation.movement import side
 
@@ -17,9 +17,10 @@ type Floats = npt.NDArray[np.float32]
 type Slots = npt.NDArray[np.int64]
 
 MINION_ROWS = 5
+CREATURE_ROWS = 2  # only on maps with a jungle, among the enemies
 OFFSET_SCALE = 15.0  # about the width of a screen
 SPEED_SCALE = 10.0  # walking is 0.35, a dash 1.75
-LIMIT = 5.0  # no value lies outside -LIMIT to LIMIT
+LIMIT = 7.0  # no value lies outside -LIMIT to LIMIT, even from corner to corner
 
 MATCH = ("time_left", "next_wave", "own_base_exposed", "enemy_base_exposed")
 SELF = (
@@ -33,14 +34,20 @@ ALLY = ("present", "hp", "dx", "dy", "gap")
 
 
 def row_names(entities: Records, slot: int, team: int) -> list[str]:
-    """What each row of `find_rows` stands for."""
+    """What each row of `find_rows` stands for. Creatures are listed with the enemies."""
     names = []
     for kind, label in ((Kind.HERO, "hero"), (Kind.TOWER, "tower"), (Kind.BASE, "base")):
         slots = np.flatnonzero((entities["kind"] == kind) & (entities["team"] == team))
         names += [f"{label}_{i}" for i, other in enumerate(slots) if other != slot]
         if kind == Kind.HERO:
             names += [f"minion_{i}" for i in range(MINION_ROWS)]
+    if team != entities["team"][slot] and has_jungle(entities):
+        names += [f"creature_{i}" for i in range(CREATURE_ROWS)]
     return names
+
+
+def has_jungle(entities: Records) -> bool:
+    return bool((entities["team"] == NEUTRAL).any())
 
 
 def feature_names(entities: Records, slot: int = 0) -> list[str]:
@@ -58,6 +65,18 @@ def feature_names(entities: Records, slot: int = 0) -> list[str]:
             for name in ENEMY_HERO
         ),
         *(f"ally.{row}.{name}" for row in row_names(entities, slot, team) for name in ALLY),
+        *(_strong_names(entities, slot) if has_jungle(entities) else []),
+    ]
+
+
+def _strong_names(entities: Records, slot: int) -> list[str]:
+    """How long each hero stays stronger after a Warden's death."""
+    team = int(entities["team"][slot])
+    enemies, allies = row_names(entities, slot, 1 - team), row_names(entities, slot, team)
+    return [
+        "self.strong",
+        *(f"enemy.{row}.strong" for row in enemies if row.startswith("hero")),
+        *(f"ally.{row}.strong" for row in allies if row.startswith("hero")),
     ]
 
 
@@ -65,7 +84,8 @@ def feature_names(entities: Records, slot: int = 0) -> list[str]:
 def find_rows(entities: Records, slot: int, team: int, rows: Slots) -> None:
     """The slots of a team's units in a fixed order, or -1 for those missing or dead.
 
-    Heroes, then the nearest minions, then towers and the base. `slot` itself is left out.
+    Heroes, then the nearest minions, then towers and the base, then the nearest creatures if
+    there is room for them. `slot` itself is left out.
     """
     me, row = entities[slot], 0
     for other in range(len(entities)):
@@ -73,24 +93,34 @@ def find_rows(entities: Records, slot: int, team: int, rows: Slots) -> None:
         if unit["kind"] == Kind.HERO and unit["team"] == team and other != slot:
             rows[row] = other if unit["hp"] > 0.0 else -1
             row += 1
-    first, distances = row, np.full(MINION_ROWS, np.inf)
-    rows[first : first + MINION_ROWS] = -1
-    for other in range(len(entities)):
-        unit = entities[other]
-        if unit["kind"] != Kind.MINION or unit["team"] != team or unit["hp"] <= 0.0:
-            continue
-        distance, new = gap(me, unit), other
-        for place in range(MINION_ROWS):
-            if distance < distances[place]:
-                distance, distances[place] = distances[place], distance
-                new, rows[first + place] = rows[first + place], new
-    row = first + MINION_ROWS
+    nearest(entities, me, team, rows[row : row + MINION_ROWS])
+    row += MINION_ROWS
     for kind in (Kind.TOWER, Kind.BASE):
         for other in range(len(entities)):
             unit = entities[other]
             if unit["kind"] == kind and unit["team"] == team:
                 rows[row] = other if unit["hp"] > 0.0 else -1
                 row += 1
+    if row < len(rows):
+        nearest(entities, me, NEUTRAL, rows[row:])
+
+
+@njit
+def nearest(entities: Records, me: np.void, team: int, rows: Slots) -> None:
+    """The slots of a team's living minions, or of creatures, nearest first."""
+    distances = np.full(len(rows), np.inf)
+    rows[:] = -1
+    for other in range(len(entities)):
+        unit = entities[other]
+        if unit["team"] != team or unit["hp"] <= 0.0:
+            continue
+        if team != NEUTRAL and unit["kind"] != Kind.MINION:
+            continue
+        distance, new = gap(me, unit), other
+        for place in range(len(rows)):
+            if distance < distances[place]:
+                distance, distances[place] = distances[place], distance
+                new, rows[place] = rows[place], new
 
 
 @njit
@@ -132,6 +162,15 @@ def observe(
         if other >= 0:
             _unit(me, entities[other], out[k:])
         k += len(ALLY)
+    if k == len(out):
+        return  # no jungle, so nothing makes a hero stronger
+    out[k] = _wait(me["strong_until"], tick, rules["blessing_time"])
+    for allies_turn in (False, True):
+        for other in range(len(projectiles)):
+            hero = entities[other]
+            if other != slot and (hero["team"] == me["team"]) == allies_turn:
+                k += 1
+                out[k] = _wait(hero["strong_until"], tick, rules["blessing_time"])
 
 
 @njit

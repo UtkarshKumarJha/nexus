@@ -5,7 +5,7 @@ import numpy.typing as npt
 from numba import njit
 
 from simulation.combat import Log, can_attack
-from simulation.contracts import EventKind, Kind, Records
+from simulation.contracts import NEUTRAL, EventKind, Kind, Records
 
 
 @njit
@@ -22,6 +22,8 @@ def towers_choose(entities: Records) -> None:
             if not can_attack(entities, slot, other):
                 continue
             unit = entities[other]
+            if unit["team"] == NEUTRAL:
+                continue
             is_minion = unit["kind"] == Kind.MINION
             squared = (unit["x"] - tower["x"]) ** 2 + (unit["y"] - tower["y"]) ** 2
             if (is_minion and not best_is_minion) or (
