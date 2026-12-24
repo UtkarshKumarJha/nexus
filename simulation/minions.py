@@ -5,7 +5,7 @@ import math
 import numpy as np
 from numba import njit
 
-from simulation.combat import gap
+from simulation.combat import gap, is_protected
 from simulation.config import DT
 from simulation.contracts import Kind, Records, Team
 from simulation.movement import side
@@ -45,7 +45,7 @@ def minions_choose(entities: Records, rules: np.void) -> None:
             if enemy["team"] == minion["team"] or enemy["hp"] <= 0.0:
                 continue
             distance = gap(minion, enemy)
-            if distance < nearest:
+            if distance < nearest and not is_protected(entities, enemy):
                 minion["target"], nearest = other, distance
 
 

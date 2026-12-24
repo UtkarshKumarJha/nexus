@@ -34,12 +34,25 @@ def gap(a: np.void, b: np.void) -> float:
 
 
 @njit
-def can_attack(attacker: np.void, target: np.void) -> bool:
+def is_protected(entities: Records, unit: np.void) -> bool:
+    """A base cannot be hurt while a tower of its team stands."""
+    if unit["kind"] != Kind.BASE:
+        return False
+    for other in entities:
+        if other["kind"] == Kind.TOWER and other["team"] == unit["team"] and other["hp"] > 0.0:
+            return True
+    return False
+
+
+@njit
+def can_attack(entities: Records, source: int, target: int) -> bool:
+    attacker, victim = entities[source], entities[target]
     return (
         attacker["hp"] > 0.0
-        and target["hp"] > 0.0
-        and attacker["team"] != target["team"]
-        and gap(attacker, target) <= attacker["attack_range"]
+        and victim["hp"] > 0.0
+        and attacker["team"] != victim["team"]
+        and gap(attacker, victim) <= attacker["attack_range"]
+        and not is_protected(entities, victim)
     )
 
 
@@ -56,7 +69,7 @@ def hit(hits: Hits, log: Log, source: int, target: int, amount: float) -> None:
 def attack(entities: Records, hits: Hits, log: Log, source: int, target: int, tick: int) -> bool:
     """Basic attack, if it is ready and the target is in reach."""
     attacker = entities[source]
-    if tick < attacker["attack_ready"] or not can_attack(attacker, entities[target]):
+    if tick < attacker["attack_ready"] or not can_attack(entities, source, target):
         return False
     attacker["attack_ready"] = tick + attacker["attack_period"]
     hit(hits, log, source, target, attacker["attack_damage"])

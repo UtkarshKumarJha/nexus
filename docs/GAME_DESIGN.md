@@ -16,13 +16,13 @@ Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. A tow
 
 **Winning:** destroy the enemy base. If both fall on the same tick, or 5 minutes pass, it is a draw.
 
-**Built so far:** walking, basic attacks, both abilities, minion waves, death and respawn, the fountain, mana, winning and draws. Bodies are solid. Towers do not shoot yet.
+**Built so far:** walking, basic attacks, both abilities, minion waves, death and respawn, the fountain, mana, winning and draws. Bodies are solid, towers shoot, and a base is safe while its tower stands. All rules of the 1v1 lane are in place.
 
 ## Combat
 
 - **Basic attack:** hits instantly, then the hero stands still for 0.25 s. Without that cost, running while shooting would beat everything else.
-- **Tower targeting [M1]:** the nearest minion first. It switches to a hero who damages the enemy hero within its range.
-- **Protected base [M1]:** takes no damage while its tower stands.
+- **Tower targeting:** the nearest minion, or a hero if there is none, until the target dies or leaves. A tower switches at once to a hero in its reach who hurts its own hero.
+- **Protected base:** takes no damage while its tower stands.
 - **Death:** respawn at the start point after 8 s.
 - **Fountain:** within 4 units of the start point, a hero recovers 10% of maximum hp and mana per second. Retreating has to be worth something.
 - **Mana:** 4 per second everywhere.

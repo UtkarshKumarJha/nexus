@@ -43,9 +43,9 @@ def test_an_unopposed_wave_walks_past_its_own_tower_and_attacks_the_enemy_tower(
     lane = new_match(MatchConfig(), seed=0)
     play(lane, 1)
     lane.entities["hp"][FIRST + 1 :: 2] = 0.0  # remove red's wave
-    play(lane, seconds(20))
+    play(lane, seconds(14))  # the tower has started on them but not finished
     wave = alive(lane, 0)
-    assert len(wave) == 4
+    assert len(wave) > 0
     assert (wave["target"] == RED_TOWER).all()
     assert lane.entities["hp"][RED_TOWER] < lane.config.tower.max_hp
 

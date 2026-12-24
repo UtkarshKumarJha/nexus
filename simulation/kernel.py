@@ -16,6 +16,7 @@ from simulation.config import DT
 from simulation.contracts import Action, EventKind, Kind, Outcome, Records, Team
 from simulation.minions import minions_choose, minions_walk, spawn_wave
 from simulation.movement import heroes_walk, resolve, side
+from simulation.towers import towers_choose, towers_defend
 
 
 @njit
@@ -36,6 +37,7 @@ def advance(
     revive_and_recover(entities, len(commands), log, rules, tick)
     spawn_wave(entities, wave, rules, tick)
     minions_choose(entities, rules)
+    towers_choose(entities)
 
     before_x, before_y = entities["x"].copy(), entities["y"].copy()
     heroes_walk(entities, commands, tick)
@@ -46,6 +48,7 @@ def advance(
     others_act(entities, hits, log, tick)
     fly(entities, projectiles, hits, log, rules)
     settle(entities, hits, log, rules, tick)
+    towers_defend(entities, log)
     return outcome(entities), log[1][0]
 
 

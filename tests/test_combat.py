@@ -117,6 +117,7 @@ def test_mana_returns_slowly_everywhere_but_not_to_the_dead(duel: MatchState) ->
 
 
 def test_a_hero_can_win_by_shooting_the_base(match: MatchState) -> None:
+    match.entities["hp"][RED_TOWER] = 0.0
     place(match, BLUE_HERO, 21.0, 0.0)
     place(match, RED_HERO, -20.0, 5.0)
     while match.outcome == Outcome.ONGOING:

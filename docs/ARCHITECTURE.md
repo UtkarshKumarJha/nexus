@@ -25,6 +25,7 @@ Inside `simulation/`:
 | `contracts.py` | Record layouts and enums shared with other packages |
 | `kernel.py` | One compiled tick: the order of phases, recovery, outcome |
 | `minions.py` | Waves, whom minions go for, how they march |
+| `towers.py` | Whom towers shoot, and defending their hero |
 | `movement.py` | Walking, dashing, solid bodies |
 | `combat.py` | Reach, attacks, collecting and settling damage |
 | `abilities.py` | Casting, and projectiles in flight |
@@ -95,15 +96,13 @@ A full buffer raises, because losing an event would silently corrupt rewards.
 
 ## Order of a tick
 
-Now: check commands, revive and recover, spawn waves, minions choose, everyone moves, heroes act, minions attack, move projectiles, settle damage, check bases, check the clock. Milestone 1 completes it:
-
 1. Check commands.
-2. Respawn heroes and spawn waves that are due.
-3. Towers and minions choose targets.
+2. Heroes respawn or recover, and a wave that is due appears.
+3. Minions and towers choose targets.
 4. Everyone moves. Overlaps are then worked out for all units from the same positions and corrected together.
 5. Attacks and casts add to a damage buffer.
 6. Projectiles move and add to the damage buffer.
-7. All damage lands at once, then deaths, events and the outcome are settled.
+7. All damage lands at once and deaths are settled. Towers turn on heroes who hurt their hero. Then the outcome is decided.
 
 Because damage lands at once, two heroes can kill each other on the same tick and nobody wins by being updated first.
 

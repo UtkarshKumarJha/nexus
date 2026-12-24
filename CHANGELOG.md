@@ -16,6 +16,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.1.x: game rules
 
+### 0.1.5 - 2026-12-25: towers and protected bases
+
+- Towers shoot the nearest minion in reach, or a hero if there is no minion. They stay on a target until it dies or leaves.
+- Hurting a hero near their tower, with an attack or a Lance, makes the tower turn on you.
+- A base cannot be hurt while its tower stands, and minions leave it alone until then.
+
 ### 0.1.4 - 2026-12-25: minion waves
 
 - Every 30 seconds each team sends three melee minions and one ranged. They march in their own lines past their own tower and go for the nearest enemy they notice.
