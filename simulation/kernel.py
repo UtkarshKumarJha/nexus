@@ -49,7 +49,7 @@ def advance(
     fly(entities, projectiles, hits, log, rules)
     settle(entities, hits, log, rules, tick)
     towers_defend(entities, log)
-    return outcome(entities), log[1][0]
+    return outcome(entities, tick + 1 >= rules["time_limit"]), log[1][0]
 
 
 @njit
@@ -114,18 +114,29 @@ def others_act(entities: Records, hits: Hits, log: Log, tick: int) -> None:
 
 
 @njit
-def outcome(entities: Records) -> Outcome:
+def outcome(entities: Records, time_is_up: bool) -> Outcome:
+    """A fallen base decides the match. After that, time: the healthier buildings win."""
     blue_lost = red_lost = False
+    blue_health = red_health = 0.0
     for unit in entities:
         if unit["kind"] == Kind.BASE and unit["hp"] <= 0.0:
             if unit["team"] == Team.BLUE:
                 blue_lost = True
             else:
                 red_lost = True
+        if unit["kind"] in (Kind.TOWER, Kind.BASE):
+            if unit["team"] == Team.BLUE:
+                blue_health += unit["hp"]
+            else:
+                red_health += unit["hp"]
     if blue_lost and red_lost:
         return Outcome.DRAW
     if blue_lost:
         return Outcome.RED_WIN
     if red_lost:
         return Outcome.BLUE_WIN
-    return Outcome.ONGOING
+    if not time_is_up:
+        return Outcome.ONGOING
+    if blue_health == red_health:
+        return Outcome.DRAW
+    return Outcome.BLUE_WIN if blue_health > red_health else Outcome.RED_WIN

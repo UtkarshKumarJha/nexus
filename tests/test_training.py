@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -40,18 +41,19 @@ def numbers(folder: Path) -> list[dict[str, float]]:
     return [{name: row[name] for name in row if name not in TIMINGS} for row in rows]
 
 
-def test_a_resumed_run_ends_exactly_like_one_that_never_stopped(tmp_path: Path) -> None:
+@pytest.mark.parametrize("opponents", [("pusher", "random"), ("self", "past")])
+def test_a_resumed_run_ends_exactly_like_one_that_never_stopped(
+    tmp_path: Path, opponents: tuple[str, ...]
+) -> None:
     through, stopped = tmp_path / "through", tmp_path / "stopped"
-    train(through, SMALL)
-    train(stopped, SMALL, stop_after=2)
+    config = replace(SMALL, opponents=opponents)
+    train(through, config)
+    train(stopped, config, stop_after=2)
     with (stopped / "metrics.jsonl").open("a") as log:
         log.write('{"update": 3}\n')  # an update that ran after the checkpoint and was lost
     train(stopped)
     assert numbers(through) == numbers(stopped)
-    assert [path.name for path in checkpoints(through)] == [
-        "checkpoint_000002.pt",
-        "checkpoint_000004.pt",
-    ]
+    assert [int(path.stem[-6:]) for path in checkpoints(through)] == [0, 2, 4]
     one, two = (load_policy(checkpoints(f)[-1]).state_dict() for f in (through, stopped))
     assert all(torch.equal(one[name], two[name]) for name in one)
 

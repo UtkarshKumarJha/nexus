@@ -1,8 +1,10 @@
 """The learner's side of the matches: PyTorch tensors for its seats, and a tally of results."""
 
 from collections import Counter
+from collections.abc import Iterator, Sequence
 
 import numpy as np
+import numpy.typing as npt
 import torch
 from torch import Tensor
 
@@ -12,10 +14,14 @@ from training.vector import Matches, Player
 
 
 class Lane:
-    """Every seat held by the learner is one decision maker."""
+    """Every seat held by the learner is one decision maker.
 
-    def __init__(self, matches: Matches) -> None:
+    `rivals` are the policies that play the PAST seats. They share those matches equally.
+    """
+
+    def __init__(self, matches: Matches, rivals: Sequence[Policy] = ()) -> None:
         self.matches = matches
+        self.rivals = rivals
         self.seats = matches.players == Player.LEARNER
         self.results: Counter[tuple[Player, str]] = Counter()  # since it was last cleared
 
@@ -26,19 +32,32 @@ class Lane:
         return Policy(views.observations.shape[1], views.moves.shape[1], actions, targets, hidden)
 
     def views(self) -> Views:
-        m, seats = self.matches, self.seats
+        return self._views(self.seats)
+
+    def _views(self, seats: npt.NDArray[np.bool_]) -> Views:
+        m = self.matches
         seen = (m.observations, m.move_masks, m.action_masks, m.target_masks)
         return Views(*(torch.from_numpy(part[seats]) for part in seen))  # picking seats copies
 
     def step(self, decisions: Tensor) -> tuple[Tensor, Tensor]:
         everyone = np.zeros((*self.seats.shape, 3), np.int64)
         everyone[self.seats] = decisions.numpy()
+        for rival, seats in self._rival_seats():
+            everyone[seats] = rival.act(self._views(seats))[0].numpy()
         over = self.matches.step(everyone)
         for match in np.flatnonzero(over):
             self._count(int(match))
         rewards = self.matches.reward_parts.sum(axis=2)[self.seats]
         ended = np.broadcast_to(over[:, None], self.seats.shape)[self.seats]
         return torch.from_numpy(rewards).float(), torch.from_numpy(ended)
+
+    def _rival_seats(self) -> Iterator[tuple[Policy, npt.NDArray[np.bool_]]]:
+        past = self.matches.players == Player.PAST
+        pair = np.cumsum(past.any(axis=1)) - 1  # neighbours have the rival on opposite sides
+        for i, rival in enumerate(self.rivals):
+            seats = past & (pair // 2 % len(self.rivals) == i)[:, None]
+            if seats.any():
+                yield rival, seats
 
     def _count(self, match: int) -> None:
         outcome = self.matches.outcomes[match]

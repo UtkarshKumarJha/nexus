@@ -16,6 +16,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.3.x: learning
 
+### 0.3.4 - 2026-12-25: time decides
+
+- After five minutes, the team whose tower and base have more hp left wins. Before, it was a draw, and agents trained against the pusher learned to draw every match.
+- Agents can train against themselves (`self`) and earlier versions of themselves (`past`).
+- Two agents can be evaluated against each other. Reports show how many wins came from destroying the base.
+
 ### 0.3.3 - 2026-12-25: runs that can be stopped, continued and judged
 
 - `python -m training.run` trains an agent against scripted bots. It saves its settings, code version, numbers per update and checkpoints in `runs/<name>/`.

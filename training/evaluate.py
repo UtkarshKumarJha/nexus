@@ -11,7 +11,6 @@ start, so always taking the best choice would replay nearly the same match.
 import argparse
 import json
 import math
-from pathlib import Path
 from typing import Any
 
 import numba
@@ -20,32 +19,34 @@ import torch
 
 from agents.policy import Policy
 from simulation import Outcome
-from simulation.config import TICKS_PER_SECOND
+from simulation.config import TICKS_PER_SECOND, to_ticks
 from training.lane import Lane
 from training.run import RUNS, THREADS, checkpoints, load_policy
-from training.telemetry import STATS
+from training.telemetry import STATS, TICKS
 from training.vector import Matches, Player
 
+type Contestant = Policy | Player
+
 SEED = 10**9  # training seeds are far below
-OPPONENTS = (Player.IDLE, Player.RANDOM, Player.PUSHER, Player.HUNTER)
+BOTS = (Player.IDLE, Player.RANDOM, Player.PUSHER, Player.HUNTER)
 
 
 @torch.no_grad()
 def evaluate(
-    who: Policy | Player,
-    opponents: tuple[Player, ...] = OPPONENTS,
-    matches: int = 200,
-    seed: int = SEED,
-) -> dict[str, dict[str, float]]:
-    """Results and habits of `who` against each opponent, over `matches` matches each."""
+    who: Contestant, opponent: Contestant, matches: int = 200, seed: int = SEED
+) -> dict[str, float]:
+    """Results and habits of `who` over whole matches against `opponent`."""
     me = Player.LEARNER if isinstance(who, Policy) else who
-    pairs = [(me, o) if i % 2 == 0 else (o, me) for o in opponents for i in range(matches)]
-    seats = np.arange(len(pairs)) % 2
-    lane = Lane(Matches(pairs, seed))
+    other = Player.PAST if isinstance(opponent, Policy) else opponent
+    seats = np.arange(matches) % 2
+    lane = Lane(
+        Matches([(me, other) if seat == 0 else (other, me) for seat in seats], seed),
+        rivals=[opponent] if isinstance(opponent, Policy) else [],
+    )
     torch.manual_seed(seed)
     decisions = torch.zeros((int(lane.seats.sum()), 3), dtype=torch.long)
-    outcomes = np.full(len(pairs), Outcome.ONGOING)
-    stats = np.zeros((len(pairs), len(STATS)))
+    outcomes = np.full(matches, Outcome.ONGOING)
+    stats = np.zeros((matches, len(STATS)))
     while (outcomes == Outcome.ONGOING).any():
         if isinstance(who, Policy):
             decisions, _ = who.act(lane.views())
@@ -54,15 +55,11 @@ def evaluate(
         outcomes[ended] = lane.matches.outcomes[ended]  # only the first match of each row counts
         stats[ended] = lane.matches.final_stats[ended, seats[ended]]
     won = outcomes == np.where(seats == 0, Outcome.BLUE_WIN, Outcome.RED_WIN)
-    drawn = outcomes == Outcome.DRAW
-    report = {}
-    for i, opponent in enumerate(opponents):
-        rows = slice(i * matches, (i + 1) * matches)
-        report[opponent.name.lower()] = summary(won[rows], drawn[rows], stats[rows])
-    return report
+    in_time = stats[:, TICKS] < to_ticks(lane.matches.config.time_limit)
+    return summary(won, outcomes == Outcome.DRAW, in_time, stats)
 
 
-def summary(won: Any, drawn: Any, stats: Any) -> dict[str, float]:
+def summary(won: Any, drawn: Any, in_time: Any, stats: Any) -> dict[str, float]:
     """Averages over matches. A draw does not count as a win."""
     total = dict(zip(STATS, stats.sum(axis=0).tolist(), strict=True))
     low, high = wilson(int(won.sum()), len(won))
@@ -71,6 +68,7 @@ def summary(won: Any, drawn: Any, stats: Any) -> dict[str, float]:
         "win": float(won.mean()),
         "win_low": low,
         "win_high": high,
+        "win_by_destroying_the_base": float((won & in_time).mean()),
         "draw": float(drawn.mean()),
         "loss": float(1.0 - won.mean() - drawn.mean()),
         "win_as_blue": float(won[::2].mean()),
@@ -116,14 +114,18 @@ def main() -> None:
     given = parser.parse_args()
     torch.set_num_threads(THREADS)
     numba.set_num_threads(min(THREADS, numba.get_num_threads()))
+    checkpoint = None
     if given.name.upper() in Player.__members__:
-        print(table(evaluate(Player[given.name.upper()], matches=given.matches)))
-        return
-    checkpoint: Path = checkpoints(RUNS / given.name)[-1]
-    report = evaluate(load_policy(checkpoint), matches=given.matches)
-    written = checkpoint.with_name(checkpoint.stem.replace("checkpoint", "evaluation") + ".json")
-    written.write_text(json.dumps({"seed": SEED, "matches": given.matches, **report}, indent=2))
-    print(f"{checkpoint}\n{table(report)}")
+        who: Contestant = Player[given.name.upper()]
+    else:
+        checkpoint = checkpoints(RUNS / given.name)[-1]
+        who = load_policy(checkpoint)
+    report = {bot.name.lower(): evaluate(who, bot, given.matches) for bot in BOTS}
+    print(f"{checkpoint or given.name}\n{table(report)}")
+    if checkpoint:
+        written = checkpoint.with_name(checkpoint.stem.replace("checkpoint", "evaluation"))
+        kept = {"seed": SEED, "matches": given.matches} | report
+        written.with_suffix(".json").write_text(json.dumps(kept, indent=2) + "\n")
 
 
 if __name__ == "__main__":

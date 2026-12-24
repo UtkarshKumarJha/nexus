@@ -75,7 +75,7 @@ Training reward is never evidence. Each claim needs:
 - **Fixed opponents:** idle, random, scripted pusher, and one scripted bot never used in training.
 - **200 matches per opponent,** half on each side, on seeds not used in training.
 - **At least 3 training runs** with different seeds, all reported.
-- **A win rate with a 95% confidence interval,** with draws counted as not winning.
+- **A win rate with a 95% confidence interval,** with draws counted as not winning, and wins on time shown apart from destroyed bases.
 
 One trap: the simulation has no randomness after the start. A policy that always picks its top action, against a scripted bot, will replay nearly the same match 200 times. Evaluation therefore samples from the policy, and reports how many distinct final states occurred.
 

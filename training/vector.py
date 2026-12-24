@@ -38,13 +38,14 @@ STATE = ("entities", "projectiles", "ticks", "seeds", "outcomes", "stats")
 
 
 class Player(IntEnum):
-    """Who sits in a seat. Everyone but the learner is a scripted bot."""
+    """Who sits in a seat. Networks play for LEARNER and PAST, scripted bots for the others."""
 
     LEARNER = 0
     IDLE = 1
     RANDOM = 2
     PUSHER = 3
     HUNTER = 4
+    PAST = 5  # an earlier version of the learner
 
 
 HELD_OUT = Player.HUNTER  # only for evaluation: training against it would spoil the evidence
@@ -222,8 +223,6 @@ def _play_one(
         outcome, used = advance(units, projectiles, wave, commands, events, rules, tick)
         record(units, commands, events, used, rules, stats)
         tick += 1
-        if outcome == Outcome.ONGOING and tick >= rules["time_limit"]:
-            outcome = Outcome.DRAW
         if outcome != Outcome.ONGOING:
             break
     for seat in range(SEATS):
@@ -244,7 +243,7 @@ def _choose(
     rows: Array,
     command: np.void,
 ) -> None:
-    if player == Player.LEARNER:
+    if player in (Player.LEARNER, Player.PAST):
         give_order(units, seat, rows, decision[0], decision[1], decision[2], command)
     elif player == Player.IDLE:
         idle(units, rules, tick, seat, seed, command)

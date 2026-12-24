@@ -20,8 +20,10 @@ from simulation import (
 from tests.helpers import (
     BLUE_BASE,
     BLUE_HERO,
+    BLUE_TOWER,
     RED_BASE,
     RED_HERO,
+    RED_TOWER,
     Records,
     order,
     orders,
@@ -114,12 +116,26 @@ def test_neither_side_has_an_advantage(seed: int) -> None:
     assert lane.outcome is Outcome.DRAW
 
 
-def test_time_limit_is_a_draw_on_the_exact_tick() -> None:
+@pytest.mark.parametrize(
+    ("damage", "outcome"),
+    [
+        ({}, Outcome.DRAW),
+        ({BLUE_TOWER: 1.0}, Outcome.RED_WIN),
+        ({BLUE_TOWER: 300.0, RED_TOWER: 301.0}, Outcome.BLUE_WIN),
+        ({BLUE_TOWER: 300.0, RED_TOWER: 1000.0, RED_BASE: 5.0}, Outcome.BLUE_WIN),
+        ({0: 100.0}, Outcome.DRAW),  # only buildings count
+    ],
+)
+def test_when_time_runs_out_the_healthier_buildings_win(
+    damage: dict[int, float], outcome: Outcome
+) -> None:
     match = new_match(MatchConfig(time_limit=0.5), seed=0)
+    for slot, amount in damage.items():
+        match.entities["hp"][slot] -= amount
     play(match, 9)
     assert match.outcome == Outcome.ONGOING
     play(match, 1)
-    assert (match.tick, match.outcome) == (10, Outcome.DRAW)
+    assert (match.tick, match.outcome) == (10, outcome)
 
 
 @pytest.mark.parametrize(

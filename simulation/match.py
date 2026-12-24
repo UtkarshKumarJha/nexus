@@ -104,8 +104,6 @@ def step(state: MatchState, commands: Records) -> None:
     )
     state.events = events[:used]
     state.tick += 1
-    if outcome == Outcome.ONGOING and state.tick >= state.rules["time_limit"]:
-        outcome = Outcome.DRAW
     state.outcome = Outcome(outcome)
 
 

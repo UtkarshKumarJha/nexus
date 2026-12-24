@@ -85,10 +85,18 @@ Numba's `cache=True` watches only the file containing the function. Tested here:
 
 Movement is a joystick vector. Click-to-move and pathfinding produce that vector outside the rules. Humans and AI therefore play by the same rules, and replays need only one format.
 
-## D-010 Planned: our own small PPO
+## D-010 Our own small PPO
 
-*To be confirmed at M3.* Stable-Baselines3 is the best ready-made option, but its masked PPO masks each choice independently. Here the valid targets depend on the chosen action. It also has no built-in opponent pool. RLlib brings a distributed system we do not need. A focused PPO is a few hundred lines and will be checked on a small known problem before it touches NEXUS.
+*Confirmed in 0.3.2.* Stable-Baselines3 is the best ready-made option, but its masked PPO masks each choice independently. Here the valid targets depend on the chosen action. It also has no built-in opponent pool. RLlib brings a distributed system we do not need. Ours is about 250 lines with the network, and a test makes it solve a puzzle with a known best score.
 
 ## D-011 PettingZoo at the edge, arrays in the training loop
 
 *Confirmed in 0.2.4.* `environment/parallel.py` implements PettingZoo's `ParallelEnv` and passes its API and seeding tests. That interface builds dictionaries for every agent on every step, which works against sharing network calls between matches (D-006). Observations, masks and rewards are therefore compiled functions on arrays, and PettingZoo is a thin wrapper around them.
+
+## D-012 When time runs out, the healthier buildings win
+
+Until 0.3.3, a match that reached five minutes was a draw. Three trial runs of over 4 million decisions each, against the pusher alone, all ended the same way: from about update 200, every match was a draw. Attacking risked a loss worth -1, and waiting was free.
+
+Now the team with more hp left in its tower and base wins on time. It is a common tie-breaker, both players can see it coming, and mirrored matches still end in a draw. Evaluation reports wins by destroying the base separately, so a win on time cannot pass for one.
+
+**Alternative kept in reserve:** later waves that grow stronger, if agents learn to take a small lead and hide.

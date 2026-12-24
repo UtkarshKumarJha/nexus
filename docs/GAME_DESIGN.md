@@ -14,7 +14,7 @@ A 60 x 16 lane along the x axis. Distances from the centre are the same for both
 
 Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. A tower reaches a hero whose centre is within 8 units, which leaves 14 units of neutral ground between the towers. Ranges are measured between the edges of bodies.
 
-**Winning:** destroy the enemy base. If both fall on the same tick, or 5 minutes pass, it is a draw.
+**Winning:** destroy the enemy base. After 5 minutes, the team whose tower and base have more hp left in total wins. It is a draw if they are equal, or if both bases fall on the same tick.
 
 **Built so far:** walking, basic attacks, both abilities, minion waves, death and respawn, the fountain, mana, winning and draws. Bodies are solid, towers shoot, and a base is safe while its tower stands. All rules of the 1v1 lane are in place.
 
@@ -75,4 +75,4 @@ The first guess expected 550 tower damage per wave. A wave really gives about 34
 ## Open design questions
 
 1. **Progression.** Milestone 1 has no gold or experience, so killing minions only helps push the lane. Recommendation: add experience and levels after self-play works (M4), and leave out item shops until 5v5.
-2. **Stalling.** Two careful agents may draw every game. Recommendation: measure the draw rate in M3 before adding a rule such as stronger late waves.
+2. **Stalling.** Answered in 0.3.4: agents trained against the pusher learned to draw every match, so time now decides on building hp (D-012). If agents learn to take a small lead and hide, add stronger late waves.
