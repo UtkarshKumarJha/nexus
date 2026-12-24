@@ -1,6 +1,28 @@
 # Changelog
 
-Newest first. Versions are `0.<milestone>.<step>`.
+The project is built in lines, one per milestone, and each line finishes before the next begins. Every step inside a line is a version of its own, tagged in git. Newest first.
+
+| Line | About | State |
+|---|---|---|
+| 1.0.0 | The finished game: 5v5, playable by people and AI | Planned |
+| 0.7.x | Full MOBA: teams, three lanes, jungle, more heroes, fog of war | Planned |
+| 0.6.x | Playing it yourself: human controls, spectator, replays | Planned |
+| 0.5.x | Seeing it: the Godot client | Planned |
+| 0.4.x | Self-play: agents that improve against each other | Planned |
+| 0.3.x | Learning: the first trained agent | Planned |
+| 0.2.x | Environment: what agents see, do and are rewarded for | Planned |
+| [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | **In progress** |
+| [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
+
+## 0.1.x: game rules
+
+### 0.1.1 - 2026-12-25: heroes can fight
+
+- Basic attacks, with a quarter second of standing still after each one.
+- Damage lands at the end of the tick, all at once, so two heroes can kill each other.
+- Death, respawn at home after 8 seconds, a healing fountain, and slow mana recovery everywhere.
+- Every tick reports what happened as events: damage, deaths, respawns.
+- Attack range is measured between the edges of bodies. The tower's range went from 7.5 to 6.5 to keep its reach about the same.
 
 ## 0.0.x: foundation
 

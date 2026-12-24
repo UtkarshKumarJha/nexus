@@ -1,15 +1,17 @@
 """The authoritative NEXUS game. Imports nothing from rendering, networking or learning code."""
 
 from simulation.config import DT, TICKS_PER_SECOND, MatchConfig, UnitStats, to_ticks
-from simulation.contracts import COMMAND, ENTITY, Action, Kind, Outcome, Team
+from simulation.contracts import COMMAND, ENTITY, EVENT, Action, EventKind, Kind, Outcome, Team
 from simulation.match import MatchState, new_match, state_hash, step
 
 __all__ = [
     "COMMAND",
     "DT",
     "ENTITY",
+    "EVENT",
     "TICKS_PER_SECOND",
     "Action",
+    "EventKind",
     "Kind",
     "MatchConfig",
     "MatchState",

@@ -1,6 +1,6 @@
 # Roadmap
 
-A milestone is finished when its checks pass, not when its files exist.
+A milestone is finished when its checks pass, not when its files exist. Milestone N is version line 0.N.x, and each step in it is one version with its own commit, tag and entry in the [changelog](../CHANGELOG.md).
 
 | | Milestone | Finished when |
 |---|---|---|
@@ -19,7 +19,7 @@ Rules and numbers are in [GAME_DESIGN](GAME_DESIGN.md), records and tick order i
 
 | # | Step | Must be shown by tests |
 |---|---|---|
-| 1 | **Attacks, damage, death.** Timer fields, event buffer, damage buffer, attack lock, respawn, fountain, mana regeneration | Exact damage and cooldown ticks; out-of-range and dead targets do nothing; two heroes can kill each other on one tick; respawn on the exact tick |
+| 1 (done, 0.1.1) | **Attacks, damage, death.** Timer fields, event buffer, damage buffer, attack lock, respawn, fountain, mana regeneration | Exact damage and cooldown ticks; out-of-range and dead targets do nothing; two heroes can kill each other on one tick; respawn on the exact tick |
 | 2 | **Lance and Slipstep.** Mana, cooldowns, one projectile per hero, dash | Mana is spent only on success; Lance hits the first unit in its path and never skips one; a dash stops at the map edge |
 | 3 | **Bodies.** Units push apart; towers and bases are solid | No lasting overlap; nobody passes through a tower, even while dashing |
 | 4 | **Minions.** Waves, slots, marching, targeting | Waves on schedule; reused slots carry nothing over; opposing waves meet in the middle |
@@ -40,7 +40,7 @@ M1 is finished when:
 ## Known limits today
 
 - Heroes walk through towers and bases.
-- Attacks and abilities raise `NotImplementedError`.
+- Abilities raise `NotImplementedError`.
 - Identical results are only promised on the same machine with the same lock file.
 - No CI, because the repository has no remote yet. The four commands in the README are the full check.
 - Godot is not installed. Fedora offers 4.7.2 (`sudo dnf install godot`). It is not needed before M5.

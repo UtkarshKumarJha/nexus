@@ -3,6 +3,8 @@
 import math
 from dataclasses import dataclass, field, fields
 
+import numpy as np
+
 TICKS_PER_SECOND = 20
 DT = 1.0 / TICKS_PER_SECOND
 
@@ -15,6 +17,13 @@ def to_ticks(seconds: float) -> int:
     return ticks
 
 
+def _require_sensible_numbers(config: object, fields_: tuple[str, ...]) -> None:
+    for name in fields_:
+        value = getattr(config, name)
+        if not (math.isfinite(value) and value >= 0.0):
+            raise ValueError(f"{name} must be finite and not negative, got {value}")
+
+
 @dataclass(frozen=True, slots=True)
 class UnitStats:
     """Starting statistics of one kind of unit."""
@@ -24,14 +33,11 @@ class UnitStats:
     move_speed: float = 0.0
     max_mana: float = 0.0
     attack_damage: float = 0.0
-    attack_range: float = 0.0
+    attack_range: float = 0.0  # between the edges of the two bodies
     attack_period: float = 1.0
 
     def __post_init__(self) -> None:
-        for f in fields(self):
-            value = getattr(self, f.name)
-            if not (math.isfinite(value) and value >= 0.0):
-                raise ValueError(f"{f.name} must be finite and not negative, got {value}")
+        _require_sensible_numbers(self, tuple(f.name for f in fields(self)))
         if self.max_hp == 0.0 or self.radius == 0.0:
             raise ValueError("max_hp and radius must be positive")
         if to_ticks(self.attack_period) < 1:
@@ -54,6 +60,12 @@ class MatchConfig:
     spawn_jitter: float = 1.0
     time_limit: float = 300.0
 
+    respawn_time: float = 8.0
+    attack_lock: float = 0.25  # a hero stands still this long after an attack
+    mana_regen: float = 4.0  # per second
+    fountain_radius: float = 4.0  # around the hero spawn
+    fountain_rate: float = 0.1  # share of maximum hp and mana per second
+
     hero: UnitStats = field(
         default=UnitStats(
             max_hp=600.0,
@@ -67,27 +79,47 @@ class MatchConfig:
     )
     tower: UnitStats = field(
         default=UnitStats(
-            max_hp=1500.0, radius=1.0, attack_damage=120.0, attack_range=7.5, attack_period=1.0
+            max_hp=1500.0, radius=1.0, attack_damage=120.0, attack_range=6.5, attack_period=1.0
         )
     )
     base: UnitStats = field(default=UnitStats(max_hp=2000.0, radius=1.5))
 
     def __post_init__(self) -> None:
-        if to_ticks(self.time_limit) < 1:
+        _require_sensible_numbers(self, RULES.names or ())
+        for name in DURATIONS:
+            to_ticks(getattr(self, name))
+        if self.time_limit == 0.0:
             raise ValueError("time_limit must be at least one tick")
-        if self.spawn_jitter < 0.0:
-            raise ValueError("spawn_jitter must not be negative")
         spawn_reach = self.spawn_jitter + self.hero.radius
         if not (
             0.0 < self.tower_x - self.tower.radius
             and self.tower_x + self.tower.radius <= self.hero_spawn_x - spawn_reach
             and self.hero_spawn_x + spawn_reach <= self.base_x - self.base.radius
-            and self.base_x + self.base.radius <= self.half_length < math.inf
+            and self.base_x + self.base.radius <= self.half_length
         ):
             raise ValueError(
                 "tower, hero spawn and base must lie in that order between the centre "
                 "and the edge of the map without overlapping"
             )
-        widest = max(self.tower.radius, self.base.radius, spawn_reach)
-        if not widest <= self.half_width < math.inf:
+        if max(self.tower.radius, self.base.radius, spawn_reach) > self.half_width:
             raise ValueError("half_width is too narrow for the units in the lane")
+
+
+DURATIONS = frozenset({"time_limit", "respawn_time", "attack_lock"})
+
+# The plain numbers of MatchConfig as one record for the compiled loop, durations in ticks.
+RULES = np.dtype(
+    [
+        (f.name, "i8" if f.name in DURATIONS else "f8")
+        for f in fields(MatchConfig)
+        if f.type is float
+    ]
+)
+
+
+def rules_record(config: MatchConfig) -> np.void:
+    rules: np.void = np.zeros(1, RULES)[0]
+    for name in RULES.names or ():
+        value = getattr(config, name)
+        rules[name] = to_ticks(value) if name in DURATIONS else value
+    return rules

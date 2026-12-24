@@ -30,12 +30,18 @@ class Outcome(IntEnum):
 
 
 class Action(IntEnum):
-    """What a hero does this tick besides moving. Only NONE is implemented before Milestone 1."""
+    """What a hero does this tick besides moving. An action that is not available does nothing."""
 
     NONE = 0
     ATTACK = 1
     ABILITY_1 = 2
     ABILITY_2 = 3
+
+
+class EventKind(IntEnum):
+    DAMAGE = 0
+    DEATH = 1
+    RESPAWN = 2
 
 
 ENTITY = np.dtype(
@@ -53,6 +59,10 @@ ENTITY = np.dtype(
         ("attack_period", "i8"),  # ticks
         ("kind", "i8"),
         ("team", "i8"),
+        # Ticks at which something becomes possible again.
+        ("attack_ready", "i8"),
+        ("locked_until", "i8"),  # may walk again
+        ("respawn_at", "i8"),
     ]
 )
 
@@ -65,5 +75,15 @@ COMMAND = np.dtype(
         ("aim_y", "f8"),
         ("action", "i8"),
         ("target", "i8"),  # entity slot, read only by targeted actions
+    ]
+)
+
+# What happened during the last tick, in order.
+EVENT = np.dtype(
+    [
+        ("kind", "i8"),
+        ("source", "i8"),  # entity slot, or -1; for a death, who gets the credit
+        ("target", "i8"),
+        ("amount", "f8"),  # damage before it is limited by the hp that was left
     ]
 )

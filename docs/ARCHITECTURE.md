@@ -23,7 +23,8 @@ Inside `simulation/`:
 |---|---|
 | `config.py` | Every tunable number, validated when created |
 | `contracts.py` | Record layouts and enums shared with other packages |
-| `kernel.py` | The compiled per-tick loop |
+| `kernel.py` | One compiled tick: the order of phases, movement, recovery, outcome |
+| `combat.py` | Reach, attacks, collecting and settling damage |
 | `match.py` | `new_match`, `step`, `state_hash` |
 
 ## The simulation contract
@@ -34,10 +35,10 @@ step(state, commands)   -> None      # one tick, in place
 state_hash(state)       -> str
 ```
 
-- `MatchState` holds the config, the entity array, the tick and the outcome. Nothing else affects the future of a match.
+- `MatchState` holds the config, its numbers as one record for the compiled loop, the entity array, the tick, the outcome, and the events of the last tick. Nothing else affects the future of a match.
 - `commands` is one `COMMAND` record per hero, and `commands[i]` drives `entities[i]`.
 - A malformed command (wrong shape, a non-finite move) raises, and the state is unchanged.
-- **[M1]** A well-formed command that is unavailable, such as an ability on cooldown, does nothing. People press buttons early, and so do policies. Until M1, any action other than `NONE` raises `NotImplementedError`.
+- A well-formed command that is unavailable, such as an attack on cooldown, does nothing. People press buttons early, and so do policies. Abilities raise `NotImplementedError` until they are built.
 - Stepping a finished match raises.
 
 ### Units and coordinates
@@ -56,8 +57,8 @@ One row per unit in a NumPy structured array. Every field is 8 bytes.
 | `hp`, `max_hp`, `mana`, `max_mana` | Vitals. A unit with no hp is dead |
 | `attack_damage`, `attack_range`, `attack_period` | Basic attack. The period is in ticks |
 | `kind`, `team` | `HERO`, `TOWER` or `BASE`; `BLUE` or `RED` |
-| `attack_ready`, `ability_1_ready`, `ability_2_ready` **[M1]** | Tick at which each is usable again |
-| `locked_until`, `respawn_at`, `spawned_at` **[M1]** | Ticks for attack recovery, respawn, and telling apart minions that reuse a slot |
+| `attack_ready`, `locked_until`, `respawn_at` | Ticks at which a unit may attack, walk, or live again |
+| `ability_1_ready`, `ability_2_ready`, `spawned_at` **[M1]** | The same for abilities, and telling apart minions that reuse a slot |
 
 Timers store the tick when something becomes ready, not a countdown, so idle timers cost nothing to update.
 
@@ -69,28 +70,26 @@ Timers store the tick when something becomes ready, not a countdown, so idle tim
 |---|---|---|
 | `move_x`, `move_y` | Joystick vector. Length above 1 counts as 1 | M0 |
 | `action` | `NONE`, `ATTACK`, `ABILITY_1`, `ABILITY_2` | M1 |
-| `target` | Entity slot, for targeted actions | M1 |
+| `target` | Entity slot, for `ATTACK` | M1 |
 | `aim_x`, `aim_y` | World direction, for aimed abilities | M1 |
 
 AI, scripts and humans all use this record. Click-to-move turns a clicked point into `move` each tick, outside the rules, so there is only one kind of movement to get right.
 
-### Event record [M1]
+### Event record
 
-`MatchState` gains a buffer that is cleared at the start of each tick. Rewards, statistics, the HUD and sounds all read it, so none of them have to guess what happened by comparing states.
+`MatchState.events` lists what happened during the last tick. Rewards, statistics, the HUD and sounds all read it, so none of them have to guess what happened by comparing states.
 
 | Field | Meaning |
 |---|---|
-| `kind` | `DAMAGE`, `DEATH`, `CAST`, `SPAWN`, `RESPAWN` |
-| `source`, `target` | Entity slots, or -1 |
-| `amount` | Damage dealt, or the ability number |
+| `kind` | `DAMAGE`, `DEATH`, `RESPAWN`, and **[M1]** `CAST` |
+| `source`, `target` | Entity slots, or -1. A death is credited to the first unit that hit on that tick, and heroes act first |
+| `amount` | Damage dealt |
 
 A full buffer raises, because losing an event would silently corrupt rewards.
 
 ## Order of a tick
 
-Now: check commands, move heroes, check bases, check the clock.
-
-**[M1]**
+Now: check commands, revive and recover, move heroes, heroes attack, settle damage, check bases, check the clock. Milestone 1 completes it:
 
 1. Check commands.
 2. Respawn heroes and spawn waves that are due.

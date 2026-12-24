@@ -9,9 +9,11 @@ import numpy as np
 from simulation import COMMAND, MatchConfig, new_match, state_hash, step
 match = new_match(MatchConfig(), seed=7)
 rng = np.random.default_rng(7)
-for _ in range(1000):
+for _ in range(3000):
     commands = np.zeros(2, COMMAND)
-    commands["move_x"], commands["move_y"] = rng.uniform(-1.5, 1.5, (2, 2))
+    commands["move_x"] = rng.uniform(-1.0, 1.5, 2) * (1, -1)  # a pull towards the middle
+    commands["move_y"] = rng.uniform(-1.5, 1.5, 2)
+    commands["action"], commands["target"] = rng.integers(0, 2, 2), (1, 0)
     step(match, commands)
 print(state_hash(match))
 """

@@ -5,11 +5,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from simulation.config import MatchConfig, UnitStats, to_ticks
-from simulation.contracts import COMMAND, ENTITY, Kind, Outcome, Records, Team
+from simulation.config import MatchConfig, UnitStats, rules_record, to_ticks
+from simulation.contracts import COMMAND, ENTITY, EVENT, Kind, Outcome, Records, Team
 from simulation.kernel import advance
 
 HEROES = len(Team)  # one hero per team
+MAX_EVENTS = 128  # in one tick; far more than every unit attacking and dying at once
 
 
 @dataclass(slots=True)
@@ -17,7 +18,9 @@ class MatchState:
     """The complete game state. Heroes come first: commands[i] drives entities[i]."""
 
     config: MatchConfig
+    rules: np.void
     entities: Records
+    events: Records  # what happened during the last tick
     tick: int = 0
     outcome: Outcome = Outcome.ONGOING
 
@@ -34,7 +37,7 @@ def new_match(config: MatchConfig, seed: int) -> MatchState:
     for i, (kind, stats, x, y) in enumerate(red_layout):
         for team, side in ((Team.BLUE, -1.0), (Team.RED, 1.0)):
             _place(entities[i * len(Team) + team], kind, team, stats, side * x, side * y)
-    return MatchState(config, entities)
+    return MatchState(config, rules_record(config), entities, np.zeros(0, EVENT))
 
 
 def _place(unit: np.void, kind: Kind, team: Team, stats: UnitStats, x: float, y: float) -> None:
@@ -54,10 +57,11 @@ def step(state: MatchState, commands: Records) -> None:
         raise ValueError(
             f"expected {HEROES} COMMAND records, got {commands.shape} {commands.dtype}"
         )
-    config = state.config
-    outcome = advance(state.entities, commands, config.half_length, config.half_width)
+    events = np.zeros(MAX_EVENTS, EVENT)
+    outcome, used = advance(state.entities, commands, events, state.rules, state.tick)
+    state.events = events[:used]
     state.tick += 1
-    if outcome == Outcome.ONGOING and state.tick >= to_ticks(config.time_limit):
+    if outcome == Outcome.ONGOING and state.tick >= state.rules["time_limit"]:
         outcome = Outcome.DRAW
     state.outcome = Outcome(outcome)
 

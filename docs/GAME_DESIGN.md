@@ -8,21 +8,21 @@ A 60 x 16 lane along the x axis. Distances from the centre are the same for both
 
 | Thing | Distance from centre | HP | Radius | Damage | Range | Attack every |
 |---|---|---|---|---|---|---|
-| Tower | 15 | 1500 | 1.0 | 120 | 7.5 | 1 s |
+| Tower | 15 | 1500 | 1.0 | 120 | 6.5 | 1 s |
 | Hero start | 23, moved up to 1 in x and y by the seed | 600 (300 mana) | 0.5 | 55 | 5.0 | 1 s |
 | Base | 27 | 2000 | 1.5 | - | - | - |
 
-Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. The two towers leave 15 units of neutral ground between their ranges.
+Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. A tower reaches a hero whose centre is within 8 units, which leaves 14 units of neutral ground between the towers. Ranges are measured between the edges of bodies.
 
 **Winning:** destroy the enemy base. If both fall on the same tick, or 5 minutes pass, it is a draw.
 
-**Built so far:** walking, map edges, winning, draws. Heroes still pass through towers and bases, and nothing can deal damage.
+**Built so far:** walking, basic attacks, death and respawn, the fountain, mana, winning and draws. Heroes still pass through towers and bases, and towers do not shoot yet.
 
-## Combat [M1]
+## Combat
 
 - **Basic attack:** hits instantly, then the hero stands still for 0.25 s. Without that cost, running while shooting would beat everything else.
-- **Tower targeting:** the nearest minion first. It switches to a hero who damages the enemy hero within its range.
-- **Protected base:** takes no damage while its tower stands.
+- **Tower targeting [M1]:** the nearest minion first. It switches to a hero who damages the enemy hero within its range.
+- **Protected base [M1]:** takes no damage while its tower stands.
 - **Death:** respawn at the start point after 8 s.
 - **Fountain:** within 4 units of the start point, a hero recovers 10% of maximum hp and mana per second. Retreating has to be worth something.
 - **Mana:** 4 per second everywhere.
