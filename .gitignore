@@ -6,10 +6,27 @@ __pycache__/
 
 # Training output: checkpoints, TensorBoard logs, replays
 runs/
+*.pt
+*.pth
+*.ckpt
+*.onnx
 
-# Godot editor cache
+# Godot editor cache and exported builds
 .godot/
+builds/
 
 .env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
 .claude/settings.local.json
 .claude/*.lock
+CLAUDE.local.md
+
+# Editors and desktops
+.idea/
+.DS_Store
+Thumbs.db
+*.swp

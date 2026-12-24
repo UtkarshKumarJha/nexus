@@ -21,7 +21,7 @@ This pack configures Claude Code to work effectively on NEXUS. It contains conci
 ## First prompt
 
 ```text
-Read CLAUDE.md, START_HERE.md, docs/NEXUS_TECHNICAL_NORTH_STAR.md, and docs/DECISION_LOG.md. Inspect the repository and report its current state. Do not implement features yet. Identify conflicts between the repository and these instructions, verify the installed toolchain on Fedora, propose any necessary changes to the architecture, and produce a Milestone 0 plan with testable acceptance criteria. Preserve all existing work.
+Read CLAUDE.md, START_HERE.md, docs/NEXUS_TECHNICAL_NORTH_STAR.md, and docs/DECISIONS.md. Inspect the repository and report its current state. Do not implement features yet. Identify conflicts between the repository and these instructions, verify the installed toolchain on Fedora, propose any necessary changes to the architecture, and produce a Milestone 0 plan with testable acceptance criteria. Preserve all existing work.
 ```
 
 ## Recommended workflows

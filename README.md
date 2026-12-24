@@ -40,3 +40,5 @@ To debug inside the compiled loop, set `NUMBA_DISABLE_JIT=1`. It then runs as or
 | [RL_DESIGN](docs/RL_DESIGN.md) | What do agents see, do and get rewarded for? How do we know they learned? |
 | [EXECUTION_ROADMAP](docs/EXECUTION_ROADMAP.md) | What is done, what is next, and when is it finished? |
 | [DECISIONS](docs/DECISIONS.md) | Why was it done this way, and on what evidence? |
+| [DEVELOPMENT_WORKFLOW](docs/DEVELOPMENT_WORKFLOW.md) | How is work done and committed here? |
+| [CHANGELOG](CHANGELOG.md) | What changed, version by version? |

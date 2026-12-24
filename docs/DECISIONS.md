@@ -4,6 +4,18 @@ What was decided, why, and what would change it. Add new entries at the end; mar
 
 All measurements are from one laptop: Intel i7-1360P (4 fast and 8 slow cores), 15 GB RAM, no GPU, Fedora 43. Tables show the range over two runs on a quiet machine. With other programs busy, the same benchmarks ran up to 3.5 times slower, so check the load before comparing numbers.
 
+## Given from the start
+
+These came with the project and are not up for debate in day-to-day work:
+
+- The Python simulation is the only authority on game rules. Godot draws and sends input.
+- Training runs headless on a CPU.
+- The client is Godot 4, isometric 2.5D.
+- The first complete match is 1v1 on one lane.
+- The environment follows PettingZoo and Gymnasium.
+- PPO first. MAPPO only when teamwork needs it.
+- All content is original or properly licensed.
+
 ## D-001 Packages live at the repository root and appear when needed
 
 `simulation/`, `environment/`, `agents/`, `training/`, `backend/` and `godot_client/` sit at the root, as `CLAUDE.md` describes. Only `simulation/` exists. Empty placeholder folders would suggest progress that has not happened.

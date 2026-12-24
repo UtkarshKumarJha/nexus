@@ -24,7 +24,7 @@ Build NEXUS: a CPU-first, multi-agent MOBA simulator with a Python-authoritative
 - Do not invent APIs, dependency behavior, commands, benchmark results, or test results. Inspect installed versions and current official documentation when details may have changed.
 - Avoid speculative abstractions, premature distributed systems, unnecessary dependencies, and overengineering. Optimize only after profiling.
 - Never silently discard user changes, rewrite unrelated files, or perform destructive Git operations. Inspect `git status` and diffs before changes that could affect existing work.
-- Do not commit, push, publish, delete data, alter system packages, or run privileged commands unless explicitly requested.
+- Commit each finished step once its checks pass, in the style of `docs/DEVELOPMENT_WORKFLOW.md`. Do not push, publish, delete data, alter system packages, or run privileged commands unless explicitly requested.
 
 ## CPU-first and simulation correctness
 - Assume no CUDA/GPU is available for RL training. Use normalized numerical observations and compact policies; never require rendered frames for training.
