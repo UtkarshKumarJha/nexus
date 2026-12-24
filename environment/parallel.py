@@ -29,7 +29,10 @@ type Observation = dict[str, Any]
 
 
 class NexusLane(ParallelEnv):  # type: ignore[misc] # PettingZoo ships no types
-    """Agents `blue` and `red` decide 5 times per second until a base falls or time runs out.
+    """Every hero is an agent and decides 5 times per second until a base falls or time runs out.
+
+    Agents are called `blue` and `red`, or `blue_0`, `red_0`, `blue_1` and so on in larger teams.
+    Teammates always get the same reward.
 
     An action is `[direction, action, target]`. An observation holds `observation`, `action_mask`
     in the form that `action_space.sample` takes, and `target_mask` with the possible targets for
@@ -41,12 +44,16 @@ class NexusLane(ParallelEnv):  # type: ignore[misc] # PettingZoo ships no types
     def __init__(self, config: MatchConfig | None = None, discount: float = 0.995) -> None:
         self.config = config or MatchConfig()
         self.discount = discount  # must equal the learner's, or the hints no longer cancel out
-        self.possible_agents = [team.name.lower() for team in Team]
+        teams = [team.name.lower() for team in Team]
+        size = self.config.heroes_per_team
+        self.possible_agents = (
+            teams if size == 1 else [f"{team}_{i}" for i in range(size) for team in teams]
+        )
         self.agents: list[str] = []
         self.match = new_match(self.config, seed=0)
         self._seeds = np.random.default_rng()
 
-        self._seats = [Seat(self.match, slot) for slot in Team]
+        self._seats = [Seat(self.match, slot) for slot in range(len(self.possible_agents))]
         choices = [len(MOVES), len(Action), len(self._seats[0].enemies)]
         self.action_spaces = {a: spaces.MultiDiscrete(choices) for a in self.possible_agents}
         self.observation_spaces = {
@@ -89,14 +96,15 @@ class NexusLane(ParallelEnv):  # type: ignore[misc] # PettingZoo ships no types
         match, agents = self.match, self.agents
         if not agents:
             raise RuntimeError("the match is over: call reset first")
-        commands = np.zeros(len(Team), COMMAND)
+        commands = np.zeros(len(agents), COMMAND)
         before, after = np.zeros((2, len(HINTS))), np.zeros((2, len(HINTS)))
-        for team, agent in enumerate(agents):
+        for team in Team:
+            standing(match.entities, team, before[team])
+        for slot, agent in enumerate(agents):
             choice = np.asarray(actions[agent], np.int64)
             if not self.action_spaces[agent].contains(choice):
                 raise ValueError(f"{agent}: {actions[agent]} is not in {self.action_spaces[agent]}")
-            self._seats[team].order(match, choice.tolist(), commands[team])
-            standing(match.entities, team, before[team])
+            self._seats[slot].order(match, choice.tolist(), commands[slot])
         for _ in range(DECISION_TICKS):
             step(match, commands)
             if match.outcome is not Outcome.ONGOING:
@@ -106,14 +114,15 @@ class NexusLane(ParallelEnv):  # type: ignore[misc] # PettingZoo ships no types
         for team in Team:
             standing(match.entities, team, after[team])
             reward(before[team], after[team], match.outcome, team, self.discount, parts[team])
+        gains = {agent: parts[seat.team] for agent, seat in zip(agents, self._seats, strict=True)}
         over = match.outcome is not Outcome.ONGOING
         self.agents = [] if over else agents
         return (
             {agent: self._look(agent) for agent in agents},
-            {agent: float(parts[team].sum()) for team, agent in enumerate(agents)},
+            {agent: float(gain.sum()) for agent, gain in gains.items()},
             dict.fromkeys(agents, over),
             dict.fromkeys(agents, False),
-            {a: dict(zip(PARTS, parts[t].tolist(), strict=True)) for t, a in enumerate(agents)},
+            {a: dict(zip(PARTS, gain.tolist(), strict=True)) for a, gain in gains.items()},
         )
 
     def _look(self, agent: str) -> Observation:

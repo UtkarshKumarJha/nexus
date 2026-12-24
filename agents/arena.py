@@ -1,4 +1,4 @@
-"""Let two bots play a match."""
+"""Let bots play a match."""
 
 import numpy as np
 
@@ -15,9 +15,9 @@ from simulation import (
 
 
 def play_match(blue: Bot, red: Bot, seed: int, config: MatchConfig | None = None) -> MatchState:
-    """Play to the end and return the final state."""
+    """Play to the end and return the final state. A bot plays every hero of its team."""
     state = new_match(config or MatchConfig(), seed)
-    players = (blue, red)
+    players = (blue, red) * state.config.heroes_per_team
     commands = np.zeros(len(players), COMMAND)
     while state.outcome == Outcome.ONGOING:
         if state.tick % DECISION_TICKS == 0:

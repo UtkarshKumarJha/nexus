@@ -48,11 +48,13 @@ class UnitStats:
 
 @dataclass(frozen=True, slots=True)
 class MatchConfig:
-    """A 1v1 lane along the x axis, centred on the origin. Blue holds negative x, red positive.
+    """A lane along the x axis, centred on the origin. Blue holds negative x, red positive.
 
     Positions are given for red. Blue's are their exact negation, which is what makes the two
     sides provably equal (docs/DECISIONS.md D-004).
     """
+
+    heroes_per_team: int = 1
 
     half_length: float = 30.0
     half_width: float = 8.0
@@ -152,7 +154,10 @@ class MatchConfig:
             raise ValueError("wave_interval must be at least one tick")
         if min(self.waves_at_once, self.melee_per_wave, self.ranged_per_wave) < 0:
             raise ValueError("minion counts must not be negative")
+        if self.heroes_per_team < 1:
+            raise ValueError("heroes_per_team must be at least 1")
         spawn_reach = self.spawn_jitter + self.hero.radius
+        spawn_width = spawn_reach + 2.0 * self.hero.radius * (self.heroes_per_team - 1)
         if not (
             0.0 < self.tower_x - self.tower.radius
             and self.tower_x + self.tower.radius <= self.hero_spawn_x - spawn_reach
@@ -163,7 +168,7 @@ class MatchConfig:
                 "tower, hero spawn and base must lie in that order between the centre "
                 "and the edge of the map without overlapping"
             )
-        if max(self.tower.radius, self.base.radius, spawn_reach) > self.half_width:
+        if max(self.tower.radius, self.base.radius, spawn_width) > self.half_width:
             raise ValueError("half_width is too narrow for the units in the lane")
 
 

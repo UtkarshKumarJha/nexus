@@ -34,6 +34,9 @@ def test_pettingzoo_accepts_the_environment() -> None:
         warnings.simplefilter("error")
         parallel_api_test(NexusLane(SHORT), num_cycles=250)  # past the end of a match
         parallel_seed_test(lambda: NexusLane(SHORT), num_cycles=120)
+        parallel_api_test(
+            NexusLane(MatchConfig(time_limit=20.0, heroes_per_team=2)), num_cycles=120
+        )
 
 
 def test_observations_always_fit_their_space() -> None:

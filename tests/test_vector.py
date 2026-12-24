@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numba
 import numpy as np
 import pytest
@@ -45,23 +47,26 @@ def test_scripted_matches_end_exactly_as_when_played_one_by_one() -> None:
         assert 0 < alone.tick - last_decision <= 4
 
 
-def test_learners_see_and_earn_exactly_what_the_pettingzoo_environment_gives() -> None:
-    matches = Matches([(Player.LEARNER, Player.LEARNER)] * 3, seed=2, config=SHORT)
+@pytest.mark.parametrize("size", [1, 2])
+def test_learners_see_and_earn_exactly_what_the_pettingzoo_environment_gives(size: int) -> None:
+    config = replace(SHORT, heroes_per_team=size)
+    matches = Matches([(Player.LEARNER, Player.LEARNER)] * 3, seed=2, config=config)
     rng = np.random.default_rng(0)
     environments = []
     for seed in matches.seeds:
-        env = NexusLane(SHORT)
+        env = NexusLane(config)
         env.reset(seed=0)
-        env.match = new_match(SHORT, int(seed))
+        env.match = new_match(config, int(seed))
         environments.append(env)
     for _ in range(149):
         decisions = random_decisions(matches, rng)
         over = matches.step(decisions)
         assert not over.any()
         for match, env in enumerate(environments):
-            views, rewards, *_ = env.step({"blue": decisions[match, 0], "red": decisions[match, 1]})
+            orders = dict(zip(env.agents, decisions[match], strict=True))
+            views, rewards, *_ = env.step(orders)
             assert (env.match.entities == matches.entities[match]).all()
-            for seat, agent in enumerate(("blue", "red")):
+            for seat, agent in enumerate(env.possible_agents):
                 assert (views[agent]["observation"] == matches.observations[match, seat]).all()
                 assert (views[agent]["target_mask"] == matches.target_masks[match, seat]).all()
                 assert (views[agent]["action_mask"][1] == matches.action_masks[match, seat]).all()

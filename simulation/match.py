@@ -18,13 +18,16 @@ from simulation.contracts import (
 )
 from simulation.kernel import advance
 
-HEROES = len(Team)  # one hero per team
 MAX_EVENTS = 128  # in one tick; far more than every unit attacking and dying at once
 
 
 @dataclass(slots=True)
 class MatchState:
-    """The complete game state. Heroes come first: commands[i] drives entities[i]."""
+    """The complete game state.
+
+    Heroes come first: commands[i] drives entities[i]. Even slots are blue and odd slots red, for
+    all units, and slot ^ 1 is a unit's mirror image.
+    """
 
     config: MatchConfig
     rules: np.void
@@ -39,8 +42,11 @@ class MatchState:
 def new_match(config: MatchConfig, seed: int) -> MatchState:
     """Set up a match. The seed only places the heroes; no later tick uses randomness."""
     jitter_x, jitter_y = np.random.default_rng(seed).uniform(-1.0, 1.0, 2) * config.spawn_jitter
+    # Teammates start side by side, two body widths apart.
+    rows = 4.0 * config.hero.radius * (np.arange(config.heroes_per_team) + 0.5)
+    rows -= rows.mean()
     red_layout = [
-        (Kind.HERO, config.hero, config.hero_spawn_x + jitter_x, jitter_y),
+        *((Kind.HERO, config.hero, config.hero_spawn_x + jitter_x, jitter_y + y) for y in rows),
         (Kind.TOWER, config.tower, config.tower_x, 0.0),
         (Kind.BASE, config.base, config.base_x, 0.0),
     ]
@@ -58,7 +64,7 @@ def new_match(config: MatchConfig, seed: int) -> MatchState:
         config,
         rules_record(config),
         entities,
-        np.zeros(HEROES, PROJECTILE),
+        np.zeros(config.heroes_per_team * len(Team), PROJECTILE),
         _wave(config),
         np.zeros(0, EVENT),
     )
@@ -89,9 +95,10 @@ def step(state: MatchState, commands: Records) -> None:
     """Advance the match by one tick in place. Bad commands raise and leave it unchanged."""
     if state.outcome != Outcome.ONGOING:
         raise RuntimeError(f"the match is over: {state.outcome.name}")
-    if commands.dtype != COMMAND or commands.shape != (HEROES,):
+    heroes = len(state.projectiles)
+    if commands.dtype != COMMAND or commands.shape != (heroes,):
         raise ValueError(
-            f"expected {HEROES} COMMAND records, got {commands.shape} {commands.dtype}"
+            f"expected {heroes} COMMAND records, got {commands.shape} {commands.dtype}"
         )
     events = np.zeros(MAX_EVENTS, EVENT)
     outcome, used = advance(

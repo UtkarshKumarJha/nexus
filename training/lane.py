@@ -68,9 +68,9 @@ class Lane:
     def _count(self, match: int) -> None:
         outcome = self.matches.outcomes[match]
         for seat in np.flatnonzero(self.seats[match]):
-            won = Outcome.BLUE_WIN if seat == 0 else Outcome.RED_WIN
+            won = Outcome.BLUE_WIN if seat % 2 == 0 else Outcome.RED_WIN
             result = "draw" if outcome == Outcome.DRAW else "win" if outcome == won else "loss"
-            opponent = Player(self.matches.players[match, 1 - seat])
+            opponent = Player(self.matches.players[match, seat ^ 1])
             self.results[opponent, result] += 1
             if opponent == Player.PAST:
                 self.against[int(self._versions()[match]), result] += 1

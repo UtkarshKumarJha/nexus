@@ -50,7 +50,7 @@ def record(
     rules: np.void,
     stats: npt.NDArray[np.float64],
 ) -> None:
-    """Add one tick to the stats of both seats, shape (seat, len(STATS))."""
+    """Add one tick to the stats of every seat, shape (seat, len(STATS))."""
     seats = len(stats)
     for event in events[:used]:
         source, target = event["source"], event["target"]

@@ -20,7 +20,7 @@ import torch
 
 from agents.checkpoints import find_checkpoint, load_policy
 from agents.policy import Policy
-from simulation import Outcome
+from simulation import MatchConfig, Outcome, Team
 from simulation.config import TICKS_PER_SECOND, to_ticks
 from training.lane import Lane
 from training.run import THREADS
@@ -35,14 +35,18 @@ BOTS = (Player.IDLE, Player.RANDOM, Player.PUSHER, Player.HUNTER)
 
 @torch.no_grad()
 def evaluate(
-    who: Contestant, opponent: Contestant, matches: int = 200, seed: int = SEED
+    who: Contestant,
+    opponent: Contestant,
+    matches: int = 200,
+    seed: int = SEED,
+    game: MatchConfig | None = None,
 ) -> dict[str, float]:
-    """Results and habits of `who` over whole matches against `opponent`."""
+    """Results of `who` over whole matches against `opponent`, and the habits of its heroes."""
     me = Player.LEARNER if isinstance(who, Policy) else who
     other = Player.PAST if isinstance(opponent, Policy) else opponent
-    seats = np.arange(matches) % 2
+    teams = np.arange(matches) % 2
     lane = Lane(
-        Matches([(me, other) if seat == 0 else (other, me) for seat in seats], seed),
+        Matches([(me, other) if team == 0 else (other, me) for team in teams], seed, game),
         rivals={0: opponent} if isinstance(opponent, Policy) else {},
     )
     torch.manual_seed(seed)
@@ -55,8 +59,9 @@ def evaluate(
         lane.step(decisions)
         ended = (outcomes == Outcome.ONGOING) & (lane.matches.outcomes != Outcome.ONGOING)
         outcomes[ended] = lane.matches.outcomes[ended]  # only the first match of each row counts
-        stats[ended] = lane.matches.final_stats[ended, seats[ended]]
-    won = outcomes == np.where(seats == 0, Outcome.BLUE_WIN, Outcome.RED_WIN)
+        by_team = lane.matches.final_stats.reshape(matches, -1, len(Team), len(STATS)).mean(axis=1)
+        stats[ended] = by_team[ended, teams[ended]]
+    won = outcomes == np.where(teams == 0, Outcome.BLUE_WIN, Outcome.RED_WIN)
     in_time = stats[:, TICKS] < to_ticks(lane.matches.config.time_limit)
     return summary(won, outcomes == Outcome.DRAW, in_time, stats)
 

@@ -33,7 +33,7 @@ from training.telemetry import STATS, record
 
 type Array = npt.NDArray[np.generic]
 
-SEATS = len(Team)
+TEAMS = len(Team)
 STATE = ("entities", "projectiles", "ticks", "seeds", "outcomes", "stats")
 
 
@@ -54,9 +54,10 @@ HELD_OUT = Player.HUNTER  # only for evaluation: training against it would spoil
 class Matches:
     """`count` matches that start again as soon as they end.
 
-    Arrays are indexed by match and seat. After `step`, the views describe the moment of the next
-    decision, `over` marks matches that ended during the step, `outcomes` tells how, and
-    `final_stats` what both heroes did in them.
+    `players` names who plays the blue and who the red heroes of each match. Arrays are indexed by
+    match and seat. Seat i drives entity i, so even seats are blue and odd seats red. After `step`,
+    the views describe the moment of the next decision, `over` marks matches that ended during the
+    step, `outcomes` tells how, and `final_stats` what every hero did in them.
     """
 
     def __init__(
@@ -68,29 +69,30 @@ class Matches:
     ) -> None:
         self.config = config or MatchConfig()
         self.discount = discount
-        self.players = np.array(players, np.int64)
+        self.players = np.tile(np.array(players, np.int64), self.config.heroes_per_team)
         self._seeds = np.random.default_rng(seed)
 
         count, example = len(players), new_match(self.config, 0)
+        seats = len(example.projectiles)
         units = example.entities
         targets, allies = len(row_names(units, 0, 1)), len(row_names(units, 0, 0))
         self.wave = example.wave
         # One record in an array: numba cannot pass a bare record into a parallel loop.
         self._rules = np.array([example.rules])
         self.entities = np.zeros((count, len(units)), units.dtype)
-        self.projectiles = np.zeros((count, SEATS), example.projectiles.dtype)
+        self.projectiles = np.zeros((count, seats), example.projectiles.dtype)
         self.ticks = np.zeros(count, np.int64)
         self.seeds = np.zeros(count, np.int64)
         self.outcomes = np.zeros(count, np.int64)
-        self.stats = np.zeros((count, SEATS, len(STATS)))
+        self.stats = np.zeros((count, seats, len(STATS)))
         self.final_stats = np.zeros_like(self.stats)
 
-        self.observations = np.zeros((count, SEATS, len(feature_names(units))), np.float32)
-        self.move_masks = np.zeros((count, SEATS, len(MOVES)), np.bool_)
-        self.action_masks = np.zeros((count, SEATS, len(Action)), np.bool_)
-        self.target_masks = np.zeros((count, SEATS, len(Action), targets), np.bool_)
-        self.reward_parts = np.zeros((count, SEATS, len(PARTS)))
-        self._rows = np.zeros((count, SEATS, targets + allies), np.int64)
+        self.observations = np.zeros((count, seats, len(feature_names(units))), np.float32)
+        self.move_masks = np.zeros((count, seats, len(MOVES)), np.bool_)
+        self.action_masks = np.zeros((count, seats, len(Action)), np.bool_)
+        self.target_masks = np.zeros((count, seats, len(Action), targets), np.bool_)
+        self.reward_parts = np.zeros((count, seats, len(PARTS)))
+        self._rows = np.zeros((count, seats, targets + allies), np.int64)
         for match in range(count):
             self._restart(match)
         self._look()
@@ -136,7 +138,7 @@ class Matches:
         seed = int(self._seeds.integers(2**63))
         self.seeds[match], self.ticks[match], self.stats[match] = seed, 0, 0.0
         self.entities[match] = new_match(self.config, seed).entities
-        self.projectiles[match] = np.zeros(SEATS, self.projectiles.dtype)
+        self.projectiles[match] = np.zeros(self.projectiles.shape[1], self.projectiles.dtype)
 
     def _look(self) -> None:
         _look(
@@ -202,10 +204,13 @@ def _play_one(
     parts: Array,
     stats: Array,
 ) -> tuple[Outcome, int]:
-    """One decision of both seats, held for DECISION_TICKS. Returns the outcome and the tick."""
-    commands, events = np.zeros(SEATS, COMMAND), np.zeros(MAX_EVENTS, EVENT)
-    before, after = np.zeros((SEATS, len(HINTS))), np.zeros((SEATS, len(HINTS)))
-    for seat in range(SEATS):
+    """One decision of every seat, held for DECISION_TICKS. Returns the outcome and the tick."""
+    seats = len(players)
+    commands, events = np.zeros(seats, COMMAND), np.zeros(MAX_EVENTS, EVENT)
+    before, after = np.zeros((TEAMS, len(HINTS))), np.zeros((TEAMS, len(HINTS)))
+    for team in range(TEAMS):
+        standing(units, team, before[team])
+    for seat in range(seats):
         _choose(
             units,
             rules,
@@ -217,7 +222,6 @@ def _play_one(
             rows[seat],
             commands[seat],
         )
-        standing(units, seat, before[seat])
     outcome = Outcome.ONGOING
     for _ in range(DECISION_TICKS):
         outcome, used = advance(units, projectiles, wave, commands, events, rules, tick)
@@ -225,9 +229,11 @@ def _play_one(
         tick += 1
         if outcome != Outcome.ONGOING:
             break
-    for seat in range(SEATS):
-        standing(units, seat, after[seat])
-        reward(before[seat], after[seat], outcome, seat, discount, parts[seat])
+    for team in range(TEAMS):
+        standing(units, team, after[team])
+    for seat in range(seats):
+        team = units[seat]["team"]
+        reward(before[team], after[team], outcome, team, discount, parts[seat])
     return outcome, tick
 
 
@@ -294,9 +300,9 @@ def _look_one(
     targets: Array,
 ) -> None:
     enemies = targets.shape[2]
-    for seat in range(SEATS):
-        foes, friends = rows[seat, :enemies], rows[seat, enemies:]
-        find_rows(units, seat, 1 - seat, foes)
-        find_rows(units, seat, seat, friends)
+    for seat in range(len(rows)):
+        foes, friends, team = rows[seat, :enemies], rows[seat, enemies:], units[seat]["team"]
+        find_rows(units, seat, 1 - team, foes)
+        find_rows(units, seat, team, friends)
         observe(units, projectiles, rules, tick, seat, foes, friends, observations[seat])
         find_masks(units, rules, tick, seat, foes, moves[seat], actions[seat], targets[seat])
