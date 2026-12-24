@@ -75,6 +75,17 @@ def test_two_heroes_can_kill_each_other_on_the_same_tick(duel: MatchState) -> No
     assert deaths[["source", "target"]].tolist() == [(RED_HERO, BLUE_HERO), (BLUE_HERO, RED_HERO)]
 
 
+def test_kills_and_deaths_are_counted(duel: MatchState) -> None:
+    duel.entities["hp"][RED_HERO] = 1.0
+    play(duel, 1, blue=attack(RED_HERO))
+    play(duel, 200)
+    duel.entities["hp"][RED_HERO] = 1.0
+    place(duel, RED_HERO, -9.0, 0.0)  # the blue tower gets this one
+    play(duel, 1)
+    assert duel.entities["deaths"][:2].tolist() == [0, 2]
+    assert duel.entities["kills"][:4].tolist() == [1, 0, 0, 0]
+
+
 def test_a_dead_hero_returns_home_at_full_strength_after_the_respawn_time(duel: MatchState) -> None:
     duel.entities["hp"][RED_HERO] = 1.0
     duel.entities["mana"][RED_HERO] = 0.0

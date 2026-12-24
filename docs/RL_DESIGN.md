@@ -47,11 +47,11 @@ Hints use *potential-based shaping* (Ng, Harada and Russell, 1999). Score a stat
 | Base hp fraction, own minus enemy | 0.30 |
 | Tower hp fraction, own minus enemy | 0.20 |
 | Hero hp fraction, own minus enemy | 0.05 |
-| Kills minus deaths, each | 0.02 |
+| Enemy deaths minus own deaths, each | 0.02 |
 
 Two properties make this resistant to exploitation. Going back and forth earns nothing, because gains are repaid on the way back. And one side's reward is exactly the other's loss, so agents cannot cooperate to farm.
 
-Each part is a separate function with its own test, and each is logged separately. Ability use and damage per mana are **measured but not rewarded**: paying for casting teaches casting, not winning.
+Each part is reported separately, so it can be tested and logged on its own. Ability use and damage per mana are **measured but not rewarded**: paying for casting teaches casting, not winning.
 
 The time limit is a rule of the game and the clock is visible, so a timeout is a real ending (`terminated`), not an interrupted episode (`truncated`).
 

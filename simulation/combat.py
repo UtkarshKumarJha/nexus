@@ -89,3 +89,6 @@ def settle(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int) -
             emit(log, EventKind.DEATH, first[slot], slot, 0.0)
             if unit["kind"] == Kind.HERO:
                 unit["respawn_at"] = tick + rules["respawn_time"]
+                unit["deaths"] += 1
+                if entities[first[slot]]["kind"] == Kind.HERO:
+                    entities[first[slot]]["kills"] += 1

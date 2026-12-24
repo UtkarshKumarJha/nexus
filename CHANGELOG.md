@@ -16,6 +16,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.2.x: environment
 
+### 0.2.3 - 2026-12-25: what an agent is rewarded for
+
+- A win is worth 1 and a loss -1. Small hints reward getting ahead in base, tower and hero health, and in deaths.
+- Hints only pay for changes, so running in circles earns nothing. Over a whole match they cancel out exactly, which a test proves on real matches.
+- One team's reward is always the other's loss.
+- Heroes count their kills and deaths.
+
 ### 0.2.2 - 2026-12-25: what an agent can do
 
 - A decision is one of 9 directions, one of 4 actions, and one of 8 targets, 5 times per second.

@@ -75,6 +75,8 @@ ENTITY = np.dtype(
         ("dash_until", "i8"),
         ("dash_x", "f8"),  # units per tick
         ("dash_y", "f8"),
+        ("kills", "i8"),  # enemy heroes killed, and own deaths, during the match
+        ("deaths", "i8"),
     ]
 )
 

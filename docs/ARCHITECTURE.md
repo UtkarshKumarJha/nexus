@@ -17,7 +17,7 @@ A test enforces the first row.
 
 Training calls the simulation directly in the same process. It never goes through the backend or a socket.
 
-`environment/observation.py` turns the state into what one hero sees. `environment/actions.py` turns a decision into a command and masks what cannot work.
+`environment/observation.py` turns the state into what one hero sees. `environment/actions.py` turns a decision into a command and masks what cannot work. `environment/rewards.py` scores who is ahead.
 
 Inside `simulation/`:
 
@@ -63,6 +63,7 @@ One row per unit in a NumPy structured array. Every field is 8 bytes.
 | `vx`, `vy` | How it really moved during the last tick, in units per second |
 | `hp`, `max_hp`, `mana`, `max_mana` | Vitals. A unit with no hp is dead |
 | `attack_damage`, `attack_range`, `attack_period` | Basic attack. The period is in ticks |
+| `kills`, `deaths` | Of a hero, during this match |
 | `kind`, `team` | `HERO`, `TOWER`, `BASE` or `MINION`; `BLUE` or `RED` |
 | `attack_ready`, `ability_1_ready`, `ability_2_ready`, `locked_until`, `respawn_at` | Ticks at which a unit may attack, cast, walk, or live again |
 | `dash_until`, `dash_x`, `dash_y` | A dash in progress |
