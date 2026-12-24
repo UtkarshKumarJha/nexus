@@ -5,35 +5,36 @@ A milestone is finished when its checks pass, not when its files exist. Mileston
 | | Milestone | Finished when |
 |---|---|---|
 | Built | **M0 Foundation** | Contracts, tests and evidence for the main technical choices exist |
-| Next | **M1 1v1 lane** | A full match plays headless from first wave to destroyed base |
-| | **M2 Environment** | PettingZoo's own API test passes; rewards and masks are tested |
+| Built | **M1 1v1 lane** | A full match plays headless from first wave to destroyed base |
+| Next | **M2 Environment** | PettingZoo's own API test passes; rewards and masks are tested |
 | | **M3 First agent** | It beats the scripted pusher across 3 training seeds, with confidence intervals |
 | | **M4 Self-play** | New generations beat older ones without forgetting the fixed opponents |
 | | **M5 Godot client** | A live AI match can be watched |
 | | **M6 Human and spectator** | A person can play a full match; replays reproduce it exactly |
 | | **M7 Full MOBA** | 2v2, then three lanes and jungle, then 5v5, each measured before the next |
 
-## Milestone 1: a complete 1v1 lane (next)
+## Milestone 1: a complete 1v1 lane (built)
 
-Rules and numbers are in [GAME_DESIGN](GAME_DESIGN.md), records and tick order in [ARCHITECTURE](ARCHITECTURE.md). Do the steps in order; each leaves a working game and passing tests.
+Seven steps, 0.1.1 to 0.1.7: attacks and death, abilities, solid bodies, minions, towers, scripted bots, speed. What had to hold, and what was measured:
+
+| Condition | Result |
+|---|---|
+| The pusher beats the idle bot in all of 50 seeds, before the time limit | 50 of 50, from both sides |
+| Two pushers stay an exact mirror to the last tick | Yes, and it ends in a draw |
+| 200 random matches finish with every value within limits on every tick | Yes |
+| Replays are identical, also without the compiler | Yes, over a complete match (one minute without the compiler) |
+| 100,000 ticks/s on one core | 137,000 |
+
+## Milestone 2: the environment (next)
+
+Agents get eyes, hands and goals. The design is in [RL_DESIGN](RL_DESIGN.md).
 
 | # | Step | Must be shown by tests |
 |---|---|---|
-| 1 (done, 0.1.1) | **Attacks, damage, death.** Timer fields, event buffer, damage buffer, attack lock, respawn, fountain, mana regeneration | Exact damage and cooldown ticks; out-of-range and dead targets do nothing; two heroes can kill each other on one tick; respawn on the exact tick |
-| 2 (done, 0.1.2) | **Lance and Slipstep.** Mana, cooldowns, one projectile per hero, dash | Mana is spent only on success; Lance hits the first unit in its path and never skips one; a dash stops at the map edge |
-| 3 (done, 0.1.3) | **Bodies.** Units push apart; towers and bases are solid | No lasting overlap; nobody passes through a tower, even while dashing |
-| 4 (done, 0.1.4) | **Minions.** Waves, slots, marching, targeting | Waves on schedule; reused slots carry nothing over; opposing waves meet in the middle |
-| 5 (done, 0.1.5) | **Towers.** Targeting, switching to an attacking hero, base protection | Minions first; the switch happens and ends; base takes no damage while its tower stands |
-| 6 (done, 0.1.6) | **Scripted bots** in `agents/`: idle, random, pusher | See below |
-| 7 | **Benchmark** the real game through `step` | See below |
-
-M1 is finished when:
-
-- The pusher beats the idle bot in every one of 50 seeds, before the time limit.
-- Pusher against pusher stays an exact mirror to the last tick, so it ends in a draw.
-- 200 random-against-random matches run to an outcome with no errors, and hp, mana and positions stay within limits on every tick.
-- The replay and uncompiled-equality tests cover a complete match with all of these systems.
-- A full lane runs at 100,000 ticks/s or more on one core of a quiet machine.
+| 1 | **Observations** | Every number correct in a known situation and within bounds in random play; both teams see exactly the same in mirrored matches |
+| 2 | **Actions and masks** | A masked choice never has an effect the rules forbid; every allowed ability or attack really happens |
+| 3 | **Rewards** | Each part alone; both sides always sum to zero; walking in circles earns nothing |
+| 4 | **PettingZoo environment** | PettingZoo's own API and seed tests |
 
 ## Known limits today
 

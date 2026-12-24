@@ -15,7 +15,7 @@ uv run pytest -m slow        # hundreds of matches, before finishing a milestone
 uv run ruff check .          # lint
 uv run ruff format .         # format
 uv run mypy                  # types
-uv run python -m benchmarks.state_layout   # about 20 s
+uv run python -m benchmarks.simulation     # speed of the game, about 15 s
 ```
 
 Let two bots play a match:

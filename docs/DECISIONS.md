@@ -69,13 +69,15 @@ Three consequences:
 2. Many matches must share each network call. Asking for 2 decisions at a time is at least 5 times slower per decision than asking for 32.
 3. Start with many matches in one process. Add worker processes only if M3 profiling shows the simulation holding training back.
 
+**Checked in 0.1.7:** the finished 1v1 lane runs at 137,000 ticks/s through `step`, measured with `benchmarks/simulation.py`.
+
 ## D-007 No randomness once a match has started
 
 The seed only sets the starting positions. A replay is therefore the config, the seed and the commands. If a rule ever needs chance, such as critical hits, its generator state must be stored in `MatchState`.
 
 ## D-008 Compiled code is not cached on disk
 
-Numba's `cache=True` watches only the file containing the function. Tested here: after changing the tick rate in `config.py`, the cached kernel kept moving heroes at the old rate, with no warning. Compiling fresh takes 0.3-0.5 s per process, which is a fair price for never training on outdated rules.
+Numba's `cache=True` watches only the file containing the function. Tested here: after changing the tick rate in `config.py`, the cached kernel kept moving heroes at the old rate, with no warning. Compiling fresh took 0.3-0.5 s per process then and takes 3.8 s in 0.1.7, which is a fair price for never training on outdated rules.
 
 **Revisit if** compilation passes about 5 s. The cache would then need to be keyed on the whole `simulation/` package.
 

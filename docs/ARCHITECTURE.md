@@ -124,7 +124,7 @@ Determinism is promised on one machine with one lock file. Another CPU or librar
 
 The game has to keep up with the learner. PPO on this laptop consumes 41,000-47,000 samples/s, which takes 82,000-94,000 ticks/s when both heroes learn and act every 4 ticks. The M1 target is therefore **at least 100,000 ticks/s on one core** for a full lane with minions, measured through `step` on a quiet machine. See [D-003](DECISIONS.md) and [D-006](DECISIONS.md).
 
-An M0 `step` call takes about 1.3 µs. That only shows the cost of crossing into compiled code is small, because the tick itself does very little yet.
+The finished 1v1 lane reaches 137,000 ticks/s (`benchmarks/simulation.py`), or 7.3 µs per tick.
 
 ## Live matches [M5]
 

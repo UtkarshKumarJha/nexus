@@ -10,11 +10,16 @@ The project is built in lines, one per milestone, and each line finishes before 
 | 0.5.x | Seeing it: the Godot client | Planned |
 | 0.4.x | Self-play: agents that improve against each other | Planned |
 | 0.3.x | Learning: the first trained agent | Planned |
-| 0.2.x | Environment: what agents see, do and are rewarded for | Planned |
-| [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | **In progress** |
+| 0.2.x | Environment: what agents see, do and are rewarded for | **Next** |
+| [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | Finished, `0.1.7` |
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
 
 ## 0.1.x: game rules
+
+### 0.1.7 - 2026-12-25: fast enough to train on
+
+- A benchmark replays whole recorded matches: 137,000 ticks per second on one core with other programs running, above the target of 100,000. That is 23 five-minute matches per second.
+- Milestone 1 is complete. A full match plays without graphics, from the first wave to the fall of a base.
 
 ### 0.1.6 - 2026-12-25: bots that play whole matches
 
