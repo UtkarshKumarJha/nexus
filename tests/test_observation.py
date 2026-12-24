@@ -1,10 +1,9 @@
 import numpy as np
 import pytest
 
-from agents.arena import HOLD
 from agents.scripted import pusher, random
 from environment.observation import LIMIT, feature_names, observation
-from simulation import COMMAND, MatchConfig, MatchState, Outcome, new_match, step
+from simulation import COMMAND, DECISION_TICKS, MatchConfig, MatchState, Outcome, new_match, step
 from tests.helpers import (
     BLUE_HERO,
     RED_HERO,
@@ -116,7 +115,7 @@ def test_both_teams_see_the_same_in_a_mirrored_match_and_values_stay_bounded(bot
     state = new_match(MatchConfig(), seed=1)
     commands, rng = np.zeros(2, COMMAND), np.random.default_rng(1)
     while state.outcome is Outcome.ONGOING:
-        if state.tick % HOLD == 0:
+        if state.tick % DECISION_TICKS == 0:
             views = [
                 observation(state.entities, state.projectiles, state.rules, state.tick, slot)
                 for slot in range(2)

@@ -4,9 +4,9 @@ import numpy as np
 import pytest
 from numba import njit
 
-from agents.arena import HOLD, play_match
+from agents.arena import play_match
 from agents.scripted import idle, pusher, random
-from simulation import COMMAND, Kind, MatchConfig, Outcome, new_match, step
+from simulation import COMMAND, DECISION_TICKS, Kind, MatchConfig, Outcome, new_match, step
 from tests.helpers import Records
 from tests.test_match import assert_exact_mirror
 
@@ -27,7 +27,7 @@ def test_two_pushers_stay_exact_mirrors_to_the_end() -> None:
     state = new_match(MatchConfig(), seed=0)
     commands, rng = np.zeros(2, COMMAND), np.random.default_rng(0)
     while state.outcome is Outcome.ONGOING:
-        if state.tick % HOLD == 0:
+        if state.tick % DECISION_TICKS == 0:
             for slot in range(2):
                 pusher(state.entities, state.rules, state.tick, slot, rng, commands[slot])
         step(state, commands)
@@ -69,7 +69,7 @@ def play_and_check(seed: int) -> None:
     state = new_match(MatchConfig(), seed)
     commands, rng = np.zeros(2, COMMAND), np.random.default_rng(seed)
     while state.outcome is Outcome.ONGOING:
-        if state.tick % HOLD == 0:
+        if state.tick % DECISION_TICKS == 0:
             for slot in range(2):
                 random(state.entities, state.rules, state.tick, slot, rng, commands[slot])
         step(state, commands)

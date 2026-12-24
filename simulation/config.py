@@ -7,6 +7,7 @@ import numpy as np
 
 TICKS_PER_SECOND = 20
 DT = 1.0 / TICKS_PER_SECOND
+DECISION_TICKS = 4  # bots and policies decide this often, and their order is held in between
 
 
 def to_ticks(seconds: float) -> int:

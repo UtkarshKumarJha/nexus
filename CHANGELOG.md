@@ -16,6 +16,11 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.2.x: environment
 
+### 0.2.2 - 2026-12-25: what an agent can do
+
+- A decision is one of 9 directions, one of 4 actions, and one of 8 targets, 5 times per second.
+- Masks remove choices that cannot work, separately for each action. They were checked against the game itself in every decision of whole matches: masked choices change nothing, allowed ones really happen.
+
 ### 0.2.1 - 2026-12-25: what an agent sees
 
 - 108 numbers per hero: the clock, itself, the enemy hero, the five nearest minions of each side, buildings, and an enemy Lance in flight. Each number has a name for debugging.

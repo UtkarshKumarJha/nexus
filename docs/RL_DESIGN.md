@@ -32,7 +32,7 @@ Enemy cooldowns are left out because a player would not see them. Observations a
 
 That is 21 outputs instead of 288 combinations. The action is chosen first. The target choice is then masked for that action, because Lance reaches further than an attack. Lance aims at the target's position; aiming ahead can be added if agents never learn to hit with it.
 
-Masks remove only what the rules forbid: cooldown, mana, range, missing target. They never remove merely bad ideas.
+Slipstep goes in the walking direction. Masks remove only what cannot work: cooldown, mana, range, missing target. They never remove merely bad ideas. A choice that becomes ready within the 4 ticks an order is held is allowed.
 
 ## Rewards
 

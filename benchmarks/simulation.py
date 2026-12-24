@@ -10,9 +10,8 @@ import time
 
 import numpy as np
 
-from agents.arena import HOLD
 from agents.scripted import pusher
-from simulation import COMMAND, MatchConfig, Outcome, new_match, step
+from simulation import COMMAND, DECISION_TICKS, MatchConfig, Outcome, new_match, step
 
 MATCHES, REPEATS = 4, 7
 
@@ -22,7 +21,7 @@ def record(seed: int) -> list[np.ndarray]:
     state = new_match(MatchConfig(), seed)
     commands, rng, log = np.zeros(2, COMMAND), np.random.default_rng(seed), []
     while state.outcome == Outcome.ONGOING:
-        if state.tick % HOLD == 0:
+        if state.tick % DECISION_TICKS == 0:
             for slot in range(2):
                 pusher(state.entities, state.rules, state.tick, slot, rng, commands[slot])
         log.append(commands.copy())
