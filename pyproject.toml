@@ -11,7 +11,8 @@ dependencies = [
     "pettingzoo>=1.28",
     "tensorboard>=2.22",
     "torch>=2.16",
-    "uvicorn[standard]>=0.38",
+    "uvicorn>=0.38",
+    "websockets>=14",
 ]
 
 [dependency-groups]
