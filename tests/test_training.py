@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 import torch
 
+from agents.checkpoints import checkpoints, load_policy
 from agents.scripted import pusher, random
 from simulation import (
     COMMAND,
@@ -21,7 +22,7 @@ from simulation import (
 from training.lane import Lane
 from training.past import RIVALS, Past
 from training.ppo import PPOConfig
-from training.run import RunConfig, checkpoints, load_policy, read_config, train
+from training.run import RunConfig, read_config, train
 from training.telemetry import STATS
 from training.vector import Matches, Player
 

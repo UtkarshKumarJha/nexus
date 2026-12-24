@@ -10,9 +10,10 @@ import numpy as np
 from gymnasium import spaces
 from pettingzoo import ParallelEnv
 
-from environment.actions import MOVES, find_masks, give_order
-from environment.observation import LIMIT, feature_names, find_rows, observe, row_names
+from environment.actions import MOVES
+from environment.observation import LIMIT
 from environment.rewards import HINTS, PARTS, reward, standing
+from environment.seat import Seat
 from simulation import (
     COMMAND,
     DECISION_TICKS,
@@ -45,16 +46,13 @@ class NexusLane(ParallelEnv):  # type: ignore[misc] # PettingZoo ships no types
         self.match = new_match(self.config, seed=0)
         self._seeds = np.random.default_rng()
 
-        units = self.match.entities
-        self._enemies = [np.zeros(len(row_names(units, t, 1 - t)), np.int64) for t in Team]
-        self._allies = [np.zeros(len(row_names(units, t, t)), np.int64) for t in Team]
-        choices = [len(MOVES), len(Action), len(self._enemies[0])]
-        self._features = len(feature_names(units))
+        self._seats = [Seat(self.match, slot) for slot in Team]
+        choices = [len(MOVES), len(Action), len(self._seats[0].enemies)]
         self.action_spaces = {a: spaces.MultiDiscrete(choices) for a in self.possible_agents}
         self.observation_spaces = {
             agent: spaces.Dict(
                 {
-                    "observation": spaces.Box(-LIMIT, LIMIT, (self._features,)),
+                    "observation": spaces.Box(-LIMIT, LIMIT, (self._seats[0].features,)),
                     "action_mask": spaces.Tuple([spaces.MultiBinary(n) for n in choices]),
                     "target_mask": spaces.MultiBinary([len(Action), choices[2]]),
                 }
@@ -97,8 +95,7 @@ class NexusLane(ParallelEnv):  # type: ignore[misc] # PettingZoo ships no types
             choice = np.asarray(actions[agent], np.int64)
             if not self.action_spaces[agent].contains(choice):
                 raise ValueError(f"{agent}: {actions[agent]} is not in {self.action_spaces[agent]}")
-            find_rows(match.entities, team, 1 - team, self._enemies[team])
-            give_order(match.entities, team, self._enemies[team], *choice, commands[team])
+            self._seats[team].order(match, choice.tolist(), commands[team])
             standing(match.entities, team, before[team])
         for _ in range(DECISION_TICKS):
             step(match, commands)
@@ -120,17 +117,8 @@ class NexusLane(ParallelEnv):  # type: ignore[misc] # PettingZoo ships no types
         )
 
     def _look(self, agent: str) -> Observation:
-        match, team = self.match, self.possible_agents.index(agent)
-        enemies, allies = self._enemies[team], self._allies[team]
-        find_rows(match.entities, team, 1 - team, enemies)
-        find_rows(match.entities, team, team, allies)
-        seen = np.zeros(self._features, np.float32)
-        observe(
-            match.entities, match.projectiles, match.rules, match.tick, team, enemies, allies, seen
-        )
-        moves, actions = np.zeros(len(MOVES), np.bool_), np.zeros(len(Action), np.bool_)
-        targets = np.zeros((len(Action), len(enemies)), np.bool_)
-        find_masks(match.entities, match.rules, match.tick, team, enemies, moves, actions, targets)
+        seat = self._seats[self.possible_agents.index(agent)]
+        seen, moves, actions, targets = seat.look(self.match)
         any_target = targets[actions].any(axis=0)
         return {
             "observation": seen,

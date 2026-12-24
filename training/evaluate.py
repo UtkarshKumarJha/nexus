@@ -12,18 +12,18 @@ start, so always taking the best choice would replay nearly the same match.
 import argparse
 import json
 import math
-from pathlib import Path
 from typing import Any
 
 import numba
 import numpy as np
 import torch
 
+from agents.checkpoints import find_checkpoint, load_policy
 from agents.policy import Policy
 from simulation import Outcome
 from simulation.config import TICKS_PER_SECOND, to_ticks
 from training.lane import Lane
-from training.run import RUNS, THREADS, checkpoint_path, checkpoints, load_policy
+from training.run import THREADS
 from training.telemetry import STATS, TICKS
 from training.vector import Matches, Player
 
@@ -66,11 +66,6 @@ def contestant(name: str) -> Contestant:
     if name.upper() in Player.__members__:
         return Player[name.upper()]
     return load_policy(find_checkpoint(name))
-
-
-def find_checkpoint(name: str) -> Path:
-    run, _, number = name.partition("@")
-    return checkpoint_path(RUNS / run, int(number)) if number else checkpoints(RUNS / run)[-1]
 
 
 def summary(won: Any, drawn: Any, in_time: Any, stats: Any) -> dict[str, float]:

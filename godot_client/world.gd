@@ -1,0 +1,141 @@
+extends Node2D
+## Draws the match between the two newest snapshots, so 20 updates per second look smooth.
+##
+## Keys: 1 follows blue, 2 follows red, 0 shows the whole lane.
+
+const CLOSE_UP := 2.0
+const JUMP := 3.0  ## a unit that moved further than this in one tick did not walk
+
+var map := {}
+var tick_seconds := 0.05
+var units := {}  ## id -> newest state
+var before := {}  ## id -> state one snapshot earlier
+var facing := {}  ## id -> direction on the screen
+var lances: Array = []
+var ruins: Array[Dictionary] = []
+var effects := Effects.new()
+var follow := -1
+var _age := 0.0  ## seconds since the newest snapshot
+var _time := 0.0
+
+
+func start(welcome: Dictionary) -> void:
+	map = welcome.map
+	tick_seconds = welcome.tick_seconds
+	units = {}
+	before = {}
+	facing = {}
+	lances = []
+	ruins = []
+	effects.clear()
+
+
+func show_snapshot(snapshot: Dictionary) -> void:
+	before = units
+	units = {}
+	for unit: Dictionary in snapshot.units:
+		units[int(unit.id)] = unit
+	lances = snapshot.lances
+	_age = 0.0
+	for id: int in units:
+		if before.has(id):
+			var step := Iso.of(units[id]) - Iso.of(before[id])
+			if step.length() > 0.5:
+				facing[id] = step.normalized()
+	for event: Dictionary in snapshot.events:
+		_react(event)
+
+
+func _react(event: Dictionary) -> void:
+	var source := _known(int(event.source))
+	var target := _known(int(event.target))
+	if event.kind == "damage" and not source.is_empty() and not target.is_empty():
+		facing[int(event.source)] = (Iso.of(target) - Iso.of(source)).normalized()
+	if event.kind == "death" and target.get("kind") in ["tower", "base"]:
+		ruins.append(target)
+	effects.add(event, source, target)
+
+
+func _known(id: int) -> Dictionary:
+	return units.get(id, before.get(id, {}))
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_pressed():
+		match event.keycode:
+			KEY_1: follow = 0
+			KEY_2: follow = 1
+			KEY_0, KEY_ESCAPE: follow = -1
+
+
+func _process(delta: float) -> void:
+	_age += delta
+	_time += delta
+	effects.advance(delta)
+	_move_camera(delta)
+	queue_redraw()
+
+
+func _move_camera(delta: float) -> void:
+	var zoom := 1.0
+	var focus := Vector2.ZERO
+	for unit: Dictionary in units.values():
+		if unit.kind == "hero" and int(unit.team) == follow:
+			zoom = CLOSE_UP
+			focus = _position_of(unit)
+	var middle := get_viewport_rect().size / 2.0
+	var glide := 1.0 - exp(-6.0 * delta)
+	scale = scale.lerp(Vector2.ONE * zoom, glide)
+	position = position.lerp(middle - focus * zoom, glide) if position != Vector2.ZERO else middle
+
+
+func _position_of(unit: Dictionary) -> Vector2:
+	var here := Vector2(unit.x, unit.y)
+	var old: Dictionary = before.get(int(unit.id), unit)
+	var there := Vector2(old.x, old.y)
+	if here.distance_to(there) > JUMP:
+		return Iso.of(unit)
+	return Iso.GROUND * there.lerp(here, clampf(_age / tick_seconds, 0.0, 1.0))
+
+
+func _draw() -> void:
+	if map.is_empty():
+		return
+	Scenery.draw(self, map)
+	var shown: Array = units.values().filter(
+		func(unit: Dictionary) -> bool: return unit.hp > 0.0
+	)
+	for unit: Dictionary in shown:
+		if unit.kind == "tower":
+			Scenery.draw_reach(self, unit)
+	for ruin in ruins:
+		Scenery.draw_ruin(self, ruin)
+	effects.draw_below(self)
+	shown.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool: return a.y - a.x < b.y - b.x
+	)
+	var guarded := [false, false]
+	for unit: Dictionary in shown:
+		if unit.kind == "tower":
+			guarded[int(unit.team)] = true
+	for unit: Dictionary in shown:
+		var id := int(unit.id)
+		var ahead := Vector2(0.87, -0.5) if int(unit.team) == 0 else Vector2(-0.87, 0.5)
+		var walking := before.has(id) and Vector2(
+			unit.x - before[id].x, unit.y - before[id].y
+		).length() > 0.02
+		var pose := {
+			"at": _position_of(unit),
+			"look": facing.get(id, ahead),
+			"time": _time + id * 0.37,
+			"walking": walking,
+			"flash": effects.flash_of(id),
+			"guarded": guarded[int(unit.team)],
+		}
+		UnitArt.draw(self, unit, pose)
+	for lance: Dictionary in lances:
+		var tip := Iso.at(
+			lance.x + lance.aim_x * _age * 14.0, lance.y + lance.aim_y * _age * 14.0
+		)
+		UnitArt.draw_lance(self, tip, Iso.at(lance.aim_x, lance.aim_y).normalized(), int(lance.team))
+	effects.draw_above(self)

@@ -1,0 +1,23 @@
+; Godot project settings. Edit in Project > Project Settings.
+config_version=5
+
+[application]
+
+config/name="NEXUS"
+config/description="Shows live NEXUS matches. The rules live in the Python simulation, never here."
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_2d=2
+environment/defaults/default_clear_color=Color(0.055, 0.075, 0.095, 1)

@@ -3,8 +3,9 @@ from pathlib import Path
 import pytest
 import torch
 
+from agents.checkpoints import find_checkpoint
 from agents.policy import Policy
-from training.evaluate import contestant, evaluate, find_checkpoint, table, wilson
+from training.evaluate import contestant, evaluate, table, wilson
 from training.ladder import ladder
 from training.lane import Lane
 from training.vector import Matches, Player
@@ -57,9 +58,11 @@ def test_the_ladder_shows_who_beats_whom() -> None:
 
 
 def test_contestants_are_found_by_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("training.evaluate.RUNS", tmp_path)
+    monkeypatch.setattr("agents.checkpoints.RUNS", tmp_path)
     for number in (0, 50, 100):
         torch.save({}, tmp_path / f"checkpoint_{number:06}.pt")
     assert contestant("pusher") is Player.PUSHER
     assert find_checkpoint(".").stem == "checkpoint_000100"
     assert find_checkpoint(".@50").stem == "checkpoint_000050"
+    with pytest.raises(FileNotFoundError, match="no checkpoints"):
+        contestant("nobody")

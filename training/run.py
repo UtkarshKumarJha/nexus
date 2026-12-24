@@ -22,13 +22,13 @@ import numba
 import torch
 from torch.utils.tensorboard import SummaryWriter
 
+from agents.checkpoints import RUNS, checkpoint_path, checkpoints, load_policy
 from agents.policy import Policy
 from training.lane import Lane
 from training.past import Past
 from training.ppo import PPOConfig, collect, update
 from training.vector import HELD_OUT, Matches, Player
 
-RUNS = Path("runs")
 THREADS = 4  # more are no faster on the development laptop (benchmarks/vector.py)
 
 
@@ -177,24 +177,6 @@ def restore(
     past.points = dict(state["points"])
     torch.set_rng_state(state["random"])
     return int(state["update"])
-
-
-def checkpoint_path(folder: Path, number: int) -> Path:
-    return folder / f"checkpoint_{number:06}.pt"
-
-
-def checkpoints(folder: Path) -> list[Path]:
-    """All checkpoints of a run, oldest first."""
-    return sorted(folder.glob("checkpoint_*.pt"))
-
-
-def load_policy(checkpoint: Path) -> Policy:
-    """The policy in a checkpoint."""
-    state = torch.load(checkpoint, weights_only=False)  # our own file
-    with torch.random.fork_rng(devices=[]):  # a run must not notice that a rival was loaded
-        policy = Policy(**state["sizes"])
-    policy.load_state_dict(state["policy"])
-    return policy
 
 
 def read_config(folder: Path) -> RunConfig:
