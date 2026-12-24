@@ -33,6 +33,7 @@ Inside `simulation/`:
 | `movement.py` | Walking, dashing, solid bodies |
 | `combat.py` | Reach, attacks, collecting and settling damage |
 | `abilities.py` | Casting, and projectiles in flight |
+| `levels.py` | Experience from deaths nearby, and what a level gives |
 | `match.py` | `new_match`, `step`, `state_hash` |
 
 ## The simulation contract
@@ -65,7 +66,8 @@ One row per unit in a NumPy structured array. Every field is 8 bytes.
 | `vx`, `vy` | How it really moved during the last tick, in units per second |
 | `hp`, `max_hp`, `mana`, `max_mana` | Vitals. A unit with no hp is dead |
 | `attack_damage`, `attack_range`, `attack_period` | Basic attack. The period is in ticks |
-| `kills`, `deaths` | Of a hero, during this match |
+| `kills`, `deaths`, `level`, `experience` | Of a hero, during this match |
+| `bounty` | Experience its death is worth |
 | `kind`, `team` | `HERO`, `TOWER`, `BASE` or `MINION`; `BLUE` or `RED` |
 | `attack_ready`, `ability_1_ready`, `ability_2_ready`, `locked_until`, `respawn_at` | Ticks at which a unit may attack, cast, walk, or live again |
 | `dash_until`, `dash_x`, `dash_y` | A dash in progress |
@@ -93,9 +95,9 @@ AI, scripts and humans all use this record. Click-to-move turns a clicked point 
 
 | Field | Meaning |
 |---|---|
-| `kind` | `DAMAGE`, `DEATH`, `RESPAWN`, `CAST` |
+| `kind` | `DAMAGE`, `DEATH`, `RESPAWN`, `CAST`, `LEVEL_UP` |
 | `source`, `target` | Entity slots, or -1. A death is credited to the first unit that hit on that tick, and heroes act first |
-| `amount` | Damage dealt, or which ability was cast |
+| `amount` | Damage dealt, which ability was cast, or the level reached |
 
 A full buffer raises, because losing an event would silently corrupt rewards.
 
@@ -107,7 +109,7 @@ A full buffer raises, because losing an event would silently corrupt rewards.
 4. Everyone moves. Overlaps are then worked out for all units from the same positions and corrected together.
 5. Attacks and casts add to a damage buffer.
 6. Projectiles move and add to the damage buffer.
-7. All damage lands at once and deaths are settled. Towers turn on heroes who hurt their hero. Then the outcome is decided.
+7. All damage lands at once and deaths are settled. Living heroes near a death gain experience. Towers turn on heroes who hurt their hero. Then the outcome is decided.
 
 Because damage lands at once, two heroes can kill each other on the same tick and nobody wins by being updated first.
 
