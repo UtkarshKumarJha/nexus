@@ -67,7 +67,7 @@ Three consequences:
 
 1. The M1 target is 100,000 ticks/s on one core of a quiet machine. The representative tick in D-003 runs about 4 times faster than that, so there is room for real rules and no case for rewriting the game in C++ or Rust.
 2. Many matches must share each network call. Asking for 2 decisions at a time is at least 5 times slower per decision than asking for 32.
-3. Start with many matches in one process. Add worker processes only if M3 profiling shows the simulation holding training back.
+3. Start with many matches in one process. Add worker processes only if M3 profiling shows the simulation holding training back. *Settled in 0.3.1:* threads inside one process reach 1.2 million ticks/s (`benchmarks/vector.py`), so no worker processes are needed. Eight threads are no faster than four on this laptop.
 
 **Checked in 0.1.7:** the finished 1v1 lane runs at 137,000 ticks/s through `step`, measured with `benchmarks/simulation.py`.
 

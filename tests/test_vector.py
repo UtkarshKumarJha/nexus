@@ -1,0 +1,102 @@
+import numba
+import numpy as np
+import pytest
+
+from agents.arena import play_match
+from agents.scripted import pusher, random
+from environment.parallel import NexusLane
+from environment.rewards import PARTS
+from simulation import MatchConfig, Outcome, new_match
+from training.vector import Matches, Player
+
+SHORT = MatchConfig(time_limit=30.0)
+
+
+def random_decisions(matches: Matches, rng: np.random.Generator) -> np.ndarray:
+    """Random choices among the possible ones."""
+    count, seats = matches.players.shape
+    decisions = np.zeros((count, seats, 3), np.int64)
+    for match in range(count):
+        for seat in range(seats):
+            action = rng.choice(np.flatnonzero(matches.action_masks[match, seat]))
+            decisions[match, seat] = (
+                rng.choice(np.flatnonzero(matches.move_masks[match, seat])),
+                action,
+                rng.choice(np.flatnonzero(matches.target_masks[match, seat, action])),
+            )
+    return decisions
+
+
+def test_scripted_matches_end_exactly_as_when_played_one_by_one() -> None:
+    players = [(Player.PUSHER, Player.RANDOM), (Player.RANDOM, Player.PUSHER)] * 3
+    matches = Matches(players, seed=1)
+    seeds, nothing = matches.seeds.copy(), np.zeros((len(players), 2, 3), np.int64)
+    finals: dict[int, tuple[int, int]] = {}
+    while len(finals) < len(players):
+        ticks = matches.ticks.tolist()
+        for match, over in enumerate(matches.step(nothing).tolist()):
+            if over:
+                finals.setdefault(match, (int(matches.outcomes[match]), ticks[match]))
+    for match, (blue, red) in enumerate(players):
+        bots = {Player.PUSHER: pusher, Player.RANDOM: random}
+        alone = play_match(bots[blue], bots[red], int(seeds[match]))
+        outcome, last_decision = finals[match]
+        assert alone.outcome == outcome
+        assert 0 < alone.tick - last_decision <= 4
+
+
+def test_learners_see_and_earn_exactly_what_the_pettingzoo_environment_gives() -> None:
+    matches = Matches([(Player.LEARNER, Player.LEARNER)] * 3, seed=2, config=SHORT)
+    rng = np.random.default_rng(0)
+    environments = []
+    for seed in matches.seeds:
+        env = NexusLane(SHORT)
+        env.reset(seed=0)
+        env.match = new_match(SHORT, int(seed))
+        environments.append(env)
+    for _ in range(149):
+        decisions = random_decisions(matches, rng)
+        over = matches.step(decisions)
+        assert not over.any()
+        for match, env in enumerate(environments):
+            views, rewards, *_ = env.step({"blue": decisions[match, 0], "red": decisions[match, 1]})
+            assert (env.match.entities == matches.entities[match]).all()
+            for seat, agent in enumerate(("blue", "red")):
+                assert (views[agent]["observation"] == matches.observations[match, seat]).all()
+                assert (views[agent]["target_mask"] == matches.target_masks[match, seat]).all()
+                assert (views[agent]["action_mask"][1] == matches.action_masks[match, seat]).all()
+                assert rewards[agent] == pytest.approx(matches.reward_parts[match, seat].sum())
+    assert matches.step(random_decisions(matches, rng)).all()
+    assert (matches.outcomes == Outcome.DRAW).all()
+
+
+def test_finished_matches_start_again_with_new_seeds() -> None:
+    matches = Matches([(Player.IDLE, Player.IDLE)] * 2, seed=3, config=SHORT)
+    first, nothing = matches.seeds.copy(), np.zeros((2, 2, 3), np.int64)
+    for _ in range(149):
+        assert not matches.step(nothing).any()
+    assert matches.step(nothing).all()
+    assert (matches.seeds != first).all()
+    assert (matches.ticks == 0).all()
+    assert (matches.observations[:, :, 0] == 1.0).all()  # all the time is left
+
+
+def test_the_number_of_threads_never_changes_a_result() -> None:
+    def play(threads: int) -> bytes:
+        numba.set_num_threads(threads)
+        matches = Matches([(Player.PUSHER, Player.LEARNER)] * 8, seed=4)
+        rng, log = np.random.default_rng(1), []
+        for _ in range(200):
+            matches.step(random_decisions(matches, rng))
+            log.append(matches.reward_parts.copy())
+        return np.array(log).tobytes() + matches.entities.tobytes()
+
+    before = numba.get_num_threads()
+    try:
+        assert play(1) == play(min(4, before))
+    finally:
+        numba.set_num_threads(before)
+
+
+def test_reward_parts_have_names() -> None:
+    assert Matches([(Player.IDLE, Player.IDLE)], seed=0).reward_parts.shape == (1, 2, len(PARTS))

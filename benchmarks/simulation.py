@@ -19,11 +19,11 @@ MATCHES, REPEATS = 4, 7
 def record(seed: int) -> list[np.ndarray]:
     """The commands of one match between two pushers, one entry per tick."""
     state = new_match(MatchConfig(), seed)
-    commands, rng, log = np.zeros(2, COMMAND), np.random.default_rng(seed), []
+    commands, log = np.zeros(2, COMMAND), []
     while state.outcome == Outcome.ONGOING:
         if state.tick % DECISION_TICKS == 0:
             for slot in range(2):
-                pusher(state.entities, state.rules, state.tick, slot, rng, commands[slot])
+                pusher(state.entities, state.rules, state.tick, slot, seed, commands[slot])
         log.append(commands.copy())
         step(state, commands)
     return log

@@ -9,10 +9,18 @@ The project is built in lines, one per milestone, and each line finishes before 
 | 0.6.x | Playing it yourself: human controls, spectator, replays | Planned |
 | 0.5.x | Seeing it: the Godot client | Planned |
 | 0.4.x | Self-play: agents that improve against each other | Planned |
-| 0.3.x | Learning: the first trained agent | **Next** |
+| [0.3.x](#03x-learning) | Learning: the first trained agent | **In progress** |
 | [0.2.x](#02x-environment) | Environment: what agents see, do and are rewarded for | Finished, `0.2.4` |
 | [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | Finished, `0.1.7` |
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
+
+## 0.3.x: learning
+
+### 0.3.1 - 2026-12-25: many matches at once
+
+- Matches run side by side in compiled code on several threads, against the learner itself or a scripted bot. Four threads play about 300,000 decisions per second, or 1.2 million ticks, with observations, masks and rewards included.
+- Results are identical to playing the matches one by one, whatever the number of threads.
+- The random bot no longer keeps a generator. Its choices follow from the match seed, the tick and the seat.
 
 ## 0.2.x: environment
 

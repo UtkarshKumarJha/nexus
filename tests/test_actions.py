@@ -62,12 +62,12 @@ def after(
 def situations(seed: int) -> Iterator[MatchState]:
     """Every decision moment of a match between a pusher and a random bot."""
     state = new_match(MatchConfig(), seed)
-    commands, rng = np.zeros(2, COMMAND), np.random.default_rng(seed)
+    commands = np.zeros(2, COMMAND)
     while state.outcome is Outcome.ONGOING:
         if state.tick % DECISION_TICKS == 0:
             yield state
             for slot, bot in enumerate((pusher, random)):
-                bot(state.entities, state.rules, state.tick, slot, rng, commands[slot])
+                bot(state.entities, state.rules, state.tick, slot, seed, commands[slot])
         step(state, commands)
 
 

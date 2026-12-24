@@ -14,15 +14,30 @@ from simulation.combat import can_attack, gap
 from simulation.contracts import Action, Kind, Records
 from simulation.movement import side
 
-# (entities, rules, tick, slot, random numbers, command to fill in)
-type Bot = Callable[[Records, np.void, int, int, np.random.Generator, np.void], None]
+# (entities, rules, tick, slot, seed of the match, command to fill in)
+type Bot = Callable[[Records, np.void, int, int, int, np.void], None]
 
 RETREAT_BELOW, RECOVERED_ABOVE = 0.35, 0.95  # share of maximum hp
 LANCE_FROM = 6.5  # throw only when the enemy is this near: beyond it, most are dodged
 TOWER_MARGIN = 0.5  # how far outside a tower's reach counts as safe
 WAIT_AHEAD = 3.0  # where to wait for a wave, in front of the own tower
 BEHIND_WAVE = 1.5
+ACTIONS = len(Action)
 LANE = 2.0  # walk beside the centre line, where no building is in the way
+
+
+@njit
+def noise(seed: int, tick: int, slot: int, draw: int) -> float:
+    """A random number from 0 up to 1 that depends only on its arguments.
+
+    Bots keep no generator, so matches can run side by side in any order with the same result.
+    """
+    prime = 2147483647
+    mixed = (seed % prime * 48271 + tick * 69621 + slot * 16807 + draw * 40692 + 1) % prime
+    for _ in range(3):
+        mixed = mixed * 48271 % prime
+        mixed ^= mixed >> 15
+    return mixed / 2147483648.0
 
 
 @njit
@@ -31,7 +46,7 @@ def idle(
     rules: np.void,
     tick: int,
     slot: int,
-    rng: np.random.Generator,
+    seed: int,
     command: np.void,
 ) -> None:
     """Stand still."""
@@ -44,7 +59,7 @@ def random(
     rules: np.void,
     tick: int,
     slot: int,
-    rng: np.random.Generator,
+    seed: int,
     command: np.void,
 ) -> None:
     """Any direction, any action, any living enemy."""
@@ -53,10 +68,11 @@ def random(
         for i in range(len(entities))
         if entities[i]["team"] != entities[slot]["team"] and entities[i]["hp"] > 0.0
     ]
-    target = enemies[rng.integers(0, len(enemies))]
-    move, aim = rng.uniform(0.0, 2.0 * math.pi), rng.uniform(0.0, 2.0 * math.pi)
-    order(command, math.cos(move), math.sin(move), rng.integers(0, 4), target, 0.0, 0.0)
-    command["aim_x"], command["aim_y"] = math.cos(aim), math.sin(aim)
+    target = enemies[int(noise(seed, tick, slot, 0) * len(enemies))]
+    action = int(noise(seed, tick, slot, 1) * ACTIONS)
+    move = noise(seed, tick, slot, 2) * 2.0 * math.pi
+    aim = noise(seed, tick, slot, 3) * 2.0 * math.pi
+    order(command, math.cos(move), math.sin(move), action, target, math.cos(aim), math.sin(aim))
 
 
 @njit
@@ -65,7 +81,7 @@ def pusher(
     rules: np.void,
     tick: int,
     slot: int,
-    rng: np.random.Generator,
+    seed: int,
     command: np.void,
 ) -> None:
     """Follow the wave, shoot what is in reach, stay out of tower fire, go home when hurt."""

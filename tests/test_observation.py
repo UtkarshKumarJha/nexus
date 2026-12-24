@@ -113,7 +113,7 @@ def test_the_five_nearest_minions_are_listed_nearest_first(lane: MatchState) -> 
 @pytest.mark.parametrize("bot", [pusher, random])
 def test_both_teams_see_the_same_in_a_mirrored_match_and_values_stay_bounded(bot: object) -> None:
     state = new_match(MatchConfig(), seed=1)
-    commands, rng = np.zeros(2, COMMAND), np.random.default_rng(1)
+    commands = np.zeros(2, COMMAND)
     while state.outcome is Outcome.ONGOING:
         if state.tick % DECISION_TICKS == 0:
             views = [
@@ -122,7 +122,7 @@ def test_both_teams_see_the_same_in_a_mirrored_match_and_values_stay_bounded(bot
             ]
             assert (views[0] == views[1]).all()
             assert (np.abs(views[0]) <= LIMIT).all()
-            bot(state.entities, state.rules, state.tick, 0, rng, commands[0])  # type: ignore[operator]
+            bot(state.entities, state.rules, state.tick, 0, 1, commands[0])  # type: ignore[operator]
             commands[1] = commands[0]
             for name in ("move_x", "move_y", "aim_x", "aim_y"):
                 commands[name][1] = -commands[name][0]

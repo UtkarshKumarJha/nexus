@@ -25,11 +25,11 @@ def test_the_pusher_beats_the_random_bot() -> None:
 
 def test_two_pushers_stay_exact_mirrors_to_the_end() -> None:
     state = new_match(MatchConfig(), seed=0)
-    commands, rng = np.zeros(2, COMMAND), np.random.default_rng(0)
+    commands, seed = np.zeros(2, COMMAND), 0
     while state.outcome is Outcome.ONGOING:
         if state.tick % DECISION_TICKS == 0:
             for slot in range(2):
-                pusher(state.entities, state.rules, state.tick, slot, rng, commands[slot])
+                pusher(state.entities, state.rules, state.tick, slot, seed, commands[slot])
         step(state, commands)
         assert_exact_mirror(state.entities)
     assert state.outcome is Outcome.DRAW
@@ -67,11 +67,11 @@ def broken_rule(units: Records, rules: np.void) -> int:
 
 def play_and_check(seed: int) -> None:
     state = new_match(MatchConfig(), seed)
-    commands, rng = np.zeros(2, COMMAND), np.random.default_rng(seed)
+    commands = np.zeros(2, COMMAND)
     while state.outcome is Outcome.ONGOING:
         if state.tick % DECISION_TICKS == 0:
             for slot in range(2):
-                random(state.entities, state.rules, state.tick, slot, rng, commands[slot])
+                random(state.entities, state.rules, state.tick, slot, seed, commands[slot])
         step(state, commands)
         assert broken_rule(state.entities, state.rules) == 0, (seed, state.tick)
 

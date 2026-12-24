@@ -64,11 +64,11 @@ def test_the_result_is_worth_one(outcome: Outcome, blue: float, red: float) -> N
 def rewards_of_a_match(blue: Bot, red: Bot, seed: int) -> tuple[Outcome, np.ndarray]:
     """Shape: decision, team, part."""
     state = new_match(MatchConfig(), seed)
-    commands, rng, log = np.zeros(2, COMMAND), np.random.default_rng(seed), []
+    commands, log = np.zeros(2, COMMAND), []
     before, after = np.zeros((2, len(HINTS))), np.zeros((2, len(HINTS)))
     while state.outcome is Outcome.ONGOING:
         for slot, bot in enumerate((blue, red)):
-            bot(state.entities, state.rules, state.tick, slot, rng, commands[slot])
+            bot(state.entities, state.rules, state.tick, slot, seed, commands[slot])
             standing(state.entities, slot, before[slot])
         for _ in range(DECISION_TICKS):
             if state.outcome is Outcome.ONGOING:

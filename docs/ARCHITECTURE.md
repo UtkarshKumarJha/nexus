@@ -19,6 +19,8 @@ Training calls the simulation directly in the same process. It never goes throug
 
 `environment/observation.py` turns the state into what one hero sees. `environment/actions.py` turns a decision into a command and masks what cannot work. `environment/rewards.py` scores who is ahead. `environment/parallel.py` wraps all of it for PettingZoo.
 
+`training/vector.py` plays many matches at once on several threads, on the same functions.
+
 Inside `simulation/`:
 
 | File | Contents |
