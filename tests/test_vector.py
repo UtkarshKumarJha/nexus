@@ -93,7 +93,7 @@ def test_the_number_of_threads_never_changes_a_result() -> None:
 
     before = numba.get_num_threads()
     try:
-        assert play(1) == play(min(4, before))
+        assert play(1) == play(min(4, numba.config.NUMBA_NUM_THREADS))
     finally:
         numba.set_num_threads(before)
 

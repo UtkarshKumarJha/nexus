@@ -1,0 +1,114 @@
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+import torch
+
+from agents.scripted import pusher, random
+from simulation import (
+    COMMAND,
+    DECISION_TICKS,
+    EventKind,
+    Kind,
+    MatchConfig,
+    Outcome,
+    new_match,
+    step,
+)
+from training.lane import Lane
+from training.ppo import PPOConfig
+from training.run import RunConfig, checkpoints, load_policy, read_config, train
+from training.telemetry import STATS
+from training.vector import Matches, Player
+
+torch.set_num_threads(1)
+
+SMALL = RunConfig(
+    seed=1,
+    matches=4,
+    updates=4,
+    save_every=2,
+    hidden=16,
+    ppo=PPOConfig(steps=16, minibatch=32, epochs=1),
+)
+TIMINGS = ("decisions_per_second", "share_of_time_playing")
+
+
+def numbers(folder: Path) -> list[dict[str, float]]:
+    rows = [json.loads(line) for line in (folder / "metrics.jsonl").read_text().splitlines()]
+    return [{name: row[name] for name in row if name not in TIMINGS} for row in rows]
+
+
+def test_a_resumed_run_ends_exactly_like_one_that_never_stopped(tmp_path: Path) -> None:
+    through, stopped = tmp_path / "through", tmp_path / "stopped"
+    train(through, SMALL)
+    train(stopped, SMALL, stop_after=2)
+    with (stopped / "metrics.jsonl").open("a") as log:
+        log.write('{"update": 3}\n')  # an update that ran after the checkpoint and was lost
+    train(stopped)
+    assert numbers(through) == numbers(stopped)
+    assert [path.name for path in checkpoints(through)] == [
+        "checkpoint_000002.pt",
+        "checkpoint_000004.pt",
+    ]
+    one, two = (load_policy(checkpoints(f)[-1]).state_dict() for f in (through, stopped))
+    assert all(torch.equal(one[name], two[name]) for name in one)
+
+
+def test_a_run_remembers_its_settings_and_is_never_overwritten(tmp_path: Path) -> None:
+    folder = tmp_path / "run"
+    train(folder, SMALL, stop_after=1)
+    assert read_config(folder) == SMALL
+    assert json.loads((folder / "config.json").read_text())["code"]
+    with pytest.raises(FileExistsError):
+        train(folder, SMALL)
+
+
+def test_the_held_out_bot_cannot_be_trained_against(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="only for evaluation"):
+        train(tmp_path / "run", RunConfig(seed=0, opponents=("pusher", "hunter")))
+
+
+def test_a_learner_on_either_side_gets_its_own_reward_and_result() -> None:
+    lane = Lane(
+        Matches([(Player.LEARNER, Player.PUSHER), (Player.PUSHER, Player.LEARNER)] * 2, seed=5)
+    )
+    stay, last, over = torch.zeros((4, 3), dtype=torch.long), torch.zeros(4), torch.zeros(4) > 1
+    while not over.all():
+        rewards, ended = lane.step(stay)
+        last[ended & ~over] = rewards[ended & ~over]
+        over |= ended
+    assert (last < -0.3).all()  # losing costs 1, minus the hints that were already paid
+    assert lane.results == {(Player.PUSHER, "loss"): 4}
+
+
+def test_stats_agree_with_the_events_of_the_same_match() -> None:
+    config = MatchConfig(time_limit=120.0)
+    matches = Matches([(Player.PUSHER, Player.RANDOM)], seed=6, config=config)
+    match = new_match(config, seed := int(matches.seeds[0]))
+    commands, bots = np.zeros(2, COMMAND), (pusher, random)
+    expected = dict.fromkeys(STATS, 0.0)
+    kinds = {Kind.HERO: "hero_damage", Kind.MINION: "minion_damage"}
+    while match.outcome is Outcome.ONGOING:
+        if match.tick % DECISION_TICKS == 0:
+            for slot, bot in enumerate(bots):
+                bot(match.entities, match.rules, match.tick, slot, seed, commands[slot])
+        step(match, commands)
+        for event in match.events:
+            if event["source"] == 0 and event["kind"] == EventKind.DAMAGE:
+                kind = Kind(int(match.entities["kind"][event["target"]]))
+                expected[kinds.get(kind, "building_damage")] += float(event["amount"])
+            if event["source"] == 0 and event["kind"] == EventKind.CAST:
+                expected["lances" if event["amount"] == 2.0 else "slipsteps"] += 1.0
+    while not matches.step(np.zeros((1, 2, 3), np.int64)).any():
+        pass
+    counted = dict(zip(STATS, matches.final_stats[0, 0].tolist(), strict=True))
+    for name in ("hero_damage", "minion_damage", "building_damage", "lances", "slipsteps"):
+        assert counted[name] == expected[name], name
+    assert counted["minion_damage"] > 0.0
+    assert counted["lances"] > 0.0
+    assert counted["kills"] == match.entities["kills"][0]
+    assert counted["deaths"] == match.entities["deaths"][0]
+    assert counted["ticks"] == match.tick
+    assert (matches.stats == 0.0).all()  # the next match starts from zero

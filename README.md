@@ -18,6 +18,14 @@ uv run mypy                  # types
 uv run python -m benchmarks.simulation     # speed of the game, about 15 s
 ```
 
+Train an agent, watch it, and see how well it really plays:
+
+```bash
+uv run python -m training.run first --seed 1     # --resume continues after an interruption
+uv run tensorboard --logdir runs
+uv run python -m training.evaluate first         # or the name of a bot, such as pusher
+```
+
 Let two bots play a match:
 
 ```python

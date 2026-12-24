@@ -18,7 +18,7 @@ These came with the project and are not up for debate in day-to-day work:
 
 ## D-001 Packages live at the repository root and appear when needed
 
-`simulation/`, `environment/`, `agents/`, `training/`, `backend/` and `godot_client/` sit at the root, as `CLAUDE.md` describes. Only `simulation/` exists. Empty placeholder folders would suggest progress that has not happened.
+`simulation/`, `environment/`, `agents/`, `training/`, `backend/` and `godot_client/` sit at the root, as `CLAUDE.md` describes. Each folder is created when its first real code is written. Empty placeholder folders would suggest progress that has not happened.
 
 **Revisit if** NEXUS is ever published as a library. `agents` is too common a name to install into other people's environments.
 

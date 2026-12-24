@@ -5,7 +5,7 @@ import pytest
 from numba import njit
 
 from agents.arena import play_match
-from agents.scripted import idle, pusher, random
+from agents.scripted import hunter, idle, pusher, random
 from simulation import COMMAND, DECISION_TICKS, Kind, MatchConfig, Outcome, new_match, step
 from tests.helpers import Records
 from tests.test_match import assert_exact_mirror
@@ -86,3 +86,13 @@ def test_random_play_never_breaks_a_rule() -> None:
 def test_random_play_never_breaks_a_rule_in_many_matches(part: int) -> None:
     for seed in range(10 + part, 210, 4):
         play_and_check(seed)
+
+
+def test_the_hunter_is_a_different_kind_of_opponent() -> None:
+    """It takes the first fight against the pusher, which never dies against itself."""
+    for blue, red, prey in ((hunter, pusher, 1), (pusher, hunter, 0)):
+        final = play_match(blue, red, seed=0)
+        assert final.entities["deaths"][prey] >= 1
+        assert final.entities["deaths"][1 - prey] == 0
+    wins = sum(play_match(hunter, idle, seed).outcome is Outcome.BLUE_WIN for seed in range(10))
+    assert wins >= 6

@@ -42,8 +42,8 @@ Four steps, 0.2.1 to 0.2.4: observations, actions and masks, rewards, the Pettin
 |---|---|---|
 | 1 (done, 0.3.1) | **Many matches at once** in compiled code, with scripted opponents | Identical to playing the matches one by one; decisions per second measured |
 | 2 (done, 0.3.2) | **PPO** with masks that depend on the chosen action | It solves a small problem with a known answer before it touches NEXUS |
-| 3 | **Training runs** with configs, logs, checkpoints and recovery | A resumed run continues exactly where it stopped |
-| 4 | **Evaluation** against fixed bots, one of them never used in training | Win rates with confidence intervals, and the metrics for bad habits |
+| 3 (done, 0.3.3) | **Training runs** with configs, logs, checkpoints and recovery | A resumed run continues exactly where it stopped |
+| 4 (done, 0.3.3) | **Evaluation** against fixed bots, one of them never used in training | Win rates with confidence intervals, and the metrics for bad habits |
 | 5 | **The first agent** | It beats the scripted pusher over 3 training seeds |
 
 **Most likely trouble:** exploration. Over 30 matches of random play, the first reward of any kind came after a median of 63 seconds, and blue hit the enemy hero in only one match.

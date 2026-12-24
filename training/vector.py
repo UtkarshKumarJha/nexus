@@ -6,12 +6,13 @@ not influence each other, so the number of threads never changes a result.
 
 from collections.abc import Sequence
 from enum import IntEnum
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
 from numba import njit, prange
 
-from agents.scripted import idle, pusher, random
+from agents.scripted import hunter, idle, pusher, random
 from environment.actions import MOVES, find_masks, give_order
 from environment.observation import feature_names, find_rows, observe, row_names
 from environment.rewards import HINTS, PARTS, reward, standing
@@ -28,10 +29,12 @@ from simulation import (
 from simulation.contracts import Records
 from simulation.kernel import advance
 from simulation.match import MAX_EVENTS
+from training.telemetry import STATS, record
 
 type Array = npt.NDArray[np.generic]
 
 SEATS = len(Team)
+STATE = ("entities", "projectiles", "ticks", "seeds", "outcomes", "stats")
 
 
 class Player(IntEnum):
@@ -41,13 +44,18 @@ class Player(IntEnum):
     IDLE = 1
     RANDOM = 2
     PUSHER = 3
+    HUNTER = 4
+
+
+HELD_OUT = Player.HUNTER  # only for evaluation: training against it would spoil the evidence
 
 
 class Matches:
     """`count` matches that start again as soon as they end.
 
     Arrays are indexed by match and seat. After `step`, the views describe the moment of the next
-    decision, `over` marks matches that ended during the step, and `outcomes` tells how.
+    decision, `over` marks matches that ended during the step, `outcomes` tells how, and
+    `final_stats` what both heroes did in them.
     """
 
     def __init__(
@@ -73,6 +81,8 @@ class Matches:
         self.ticks = np.zeros(count, np.int64)
         self.seeds = np.zeros(count, np.int64)
         self.outcomes = np.zeros(count, np.int64)
+        self.stats = np.zeros((count, SEATS, len(STATS)))
+        self.final_stats = np.zeros_like(self.stats)
 
         self.observations = np.zeros((count, SEATS, len(feature_names(units))), np.float32)
         self.move_masks = np.zeros((count, SEATS, len(MOVES)), np.bool_)
@@ -99,16 +109,31 @@ class Matches:
             self._rows,
             self.discount,
             self.reward_parts,
+            self.stats,
         )
         over: npt.NDArray[np.bool_] = self.outcomes != Outcome.ONGOING
         for match in np.flatnonzero(over):
+            self.final_stats[match] = self.stats[match]
             self._restart(int(match))
         self._look()
         return over
 
+    def state(self) -> dict[str, Any]:
+        """Everything needed to continue exactly here, as plain numbers and arrays."""
+        return {name: getattr(self, name).copy() for name in STATE} | {
+            "random": self._seeds.bit_generator.state
+        }
+
+    def restore(self, state: dict[str, Any]) -> None:
+        """Continue from what `state` returned, for matches made with the same settings."""
+        for name in STATE:
+            getattr(self, name)[:] = state[name]
+        self._seeds.bit_generator.state = state["random"]
+        self._look()
+
     def _restart(self, match: int) -> None:
         seed = int(self._seeds.integers(2**63))
-        self.seeds[match], self.ticks[match] = seed, 0
+        self.seeds[match], self.ticks[match], self.stats[match] = seed, 0, 0.0
         self.entities[match] = new_match(self.config, seed).entities
         self.projectiles[match] = np.zeros(SEATS, self.projectiles.dtype)
 
@@ -142,6 +167,7 @@ def _play(
     rows: Array,
     discount: float,
     parts: Array,
+    stats: Array,
 ) -> None:
     for i in prange(len(entities)):
         outcomes[i], ticks[i] = _play_one(
@@ -156,6 +182,7 @@ def _play(
             rows[i],
             discount,
             parts[i],
+            stats[i],
         )
 
 
@@ -172,6 +199,7 @@ def _play_one(
     rows: Array,
     discount: float,
     parts: Array,
+    stats: Array,
 ) -> tuple[Outcome, int]:
     """One decision of both seats, held for DECISION_TICKS. Returns the outcome and the tick."""
     commands, events = np.zeros(SEATS, COMMAND), np.zeros(MAX_EVENTS, EVENT)
@@ -191,7 +219,8 @@ def _play_one(
         standing(units, seat, before[seat])
     outcome = Outcome.ONGOING
     for _ in range(DECISION_TICKS):
-        outcome, _used = advance(units, projectiles, wave, commands, events, rules, tick)
+        outcome, used = advance(units, projectiles, wave, commands, events, rules, tick)
+        record(units, commands, events, used, rules, stats)
         tick += 1
         if outcome == Outcome.ONGOING and tick >= rules["time_limit"]:
             outcome = Outcome.DRAW
@@ -221,8 +250,10 @@ def _choose(
         idle(units, rules, tick, seat, seed, command)
     elif player == Player.RANDOM:
         random(units, rules, tick, seat, seed, command)
-    else:
+    elif player == Player.PUSHER:
         pusher(units, rules, tick, seat, seed, command)
+    else:
+        hunter(units, rules, tick, seat, seed, command)
 
 
 @njit(parallel=True)

@@ -16,6 +16,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.3.x: learning
 
+### 0.3.3 - 2026-12-25: runs that can be stopped, continued and judged
+
+- `python -m training.run` trains an agent against scripted bots. It saves its settings, code version, numbers per update and checkpoints in `runs/<name>/`.
+- A run that stopped continues from its last checkpoint and ends with exactly the same network as one that never stopped.
+- `python -m training.evaluate` plays 200 matches against each of four bots on seeds that training never uses. It reports win rates with 95% intervals, and habits such as idling, deaths, lance hits and time in the fountain.
+- New scripted bot, the hunter, who chases the enemy hero. Training refuses it, so it can show whether an agent only learned to beat the bots it practised on.
+
 ### 0.3.2 - 2026-12-25: a learner that can solve a puzzle
 
 - The policy network chooses a direction, then an action, then a target for that action. It never makes a choice the game forbids.

@@ -60,7 +60,7 @@ The time limit is a rule of the game and the clock is visible, so a timeout is a
 - **Algorithm:** PPO with one shared network, two hidden layers of 256.
 - **Implementation:** a small one of our own in PyTorch. We need masks that depend on the chosen action, plus opponents drawn from a pool, and both fight the design of ready-made libraries (D-010).
 - **Starting discount:** 0.995, which looks about 40 seconds ahead.
-- **Expected speed:** at 41,000-47,000 samples/s, 10 million samples take about 4 minutes of network updates, plus a few minutes each for simulation and choosing actions. This is an estimate until M3 measures the full loop, and a busy laptop will be 2 to 3 times slower.
+- **Speed:** the full loop runs 12,000-15,000 decisions/s on the busy laptop, 70% of it in network updates. 10 million decisions take about 12 minutes.
 
 | Stage | Opponent |
 |---|---|
@@ -88,5 +88,7 @@ Watched in every evaluation:
 | Kill farming | Kills after the enemy tower has fallen, and match length |
 | Hiding | Draw rate, share of time in the fountain |
 | Ability spam | Lance hit rate, casts per minute |
+
+The held-out bot is the *hunter*, which chases the enemy hero instead of pushing. `training/run.py` refuses to train against it.
 
 Every run saves its config, seed, code version, checkpoints and evaluation results together.

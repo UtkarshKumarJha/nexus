@@ -87,7 +87,7 @@ def pusher(
     """Follow the wave, shoot what is in reach, stay out of tower fire, go home when hurt."""
     me = entities[slot]
     home_x = rules["hero_spawn_x"] * side(me)
-    at_home = math.hypot(me["x"] - home_x, me["y"]) <= rules["fountain_radius"]
+    at_home = in_fountain(me, rules)
     health = me["hp"] / me["max_hp"]
     enemy = nearest_enemy_hero(entities, slot)
 
@@ -115,6 +115,47 @@ def pusher(
     target_slot = best_target(entities, slot)
     action = Action.ATTACK if target_slot >= 0 else Action.NONE
     order(command, to_x, to_y, action, target_slot, 0.0, 0.0)
+
+
+@njit
+def hunter(
+    entities: Records,
+    rules: np.void,
+    tick: int,
+    slot: int,
+    seed: int,
+    command: np.void,
+) -> None:
+    """Chase the enemy hero wherever no tower protects it. Otherwise, play like the pusher."""
+    me, enemy = entities[slot], nearest_enemy_hero(entities, slot)
+    healthy = me["hp"] / me["max_hp"] >= RETREAT_BELOW
+    pusher(entities, rules, tick, slot, seed, command)
+    recovering = command["action"] != Action.ATTACK and in_fountain(me, rules)
+    if enemy < 0 or not healthy or recovering:
+        return
+    target = entities[enemy]
+    home = side(me)
+    reach, _ = tower_limit(entities, slot)
+    if target["x"] * home < reach - me["attack_range"]:
+        return
+    distance = gap(me, target)
+    x, y = target["x"] - me["x"], target["y"] - me["y"]
+    if distance <= me["attack_range"] - 1.0:
+        command["move_x"], command["move_y"] = 0.0, 0.0
+    else:
+        command["move_x"], command["move_y"] = max(target["x"] * home, reach) * home - me["x"], y
+    if command["action"] == Action.ABILITY_1:
+        return
+    if can_attack(entities, slot, enemy):
+        command["action"], command["target"] = Action.ATTACK, enemy
+    elif distance <= me["attack_range"] + rules["slipstep_distance"]:
+        command["action"], command["aim_x"], command["aim_y"] = Action.ABILITY_2, x, y
+
+
+@njit
+def in_fountain(me: np.void, rules: np.void) -> bool:
+    home_x = rules["hero_spawn_x"] * side(me)
+    return bool(math.hypot(me["x"] - home_x, me["y"]) <= rules["fountain_radius"])
 
 
 @njit
@@ -164,8 +205,17 @@ def where_to_stand(entities: Records, rules: np.void, slot: int) -> tuple[float,
         if unit["kind"] == Kind.MINION and unit["team"] == me["team"] and unit["hp"] > 0.0:
             front, leader = min(front, unit["x"] * home), True
     stand = front + BEHIND_WAVE if leader else rules["tower_x"] - WAIT_AHEAD
+    limit, tower_stands = tower_limit(entities, slot)
+    stand = max(stand, limit) if tower_stands else -rules["base_x"] + me["attack_range"]
+    return stand * home, LANE * home
 
-    tower_stands = False
+
+@njit
+def tower_limit(entities: Records, slot: int) -> tuple[float, bool]:
+    """How far a hero can go before a tower would shoot it, and whether any enemy tower stands."""
+    me = entities[slot]
+    home = side(me)
+    limit, tower_stands = -np.inf, False
     for i in range(len(entities)):
         tower = entities[i]
         if tower["kind"] != Kind.TOWER or tower["team"] == me["team"] or tower["hp"] <= 0.0:
@@ -174,7 +224,5 @@ def where_to_stand(entities: Records, rules: np.void, slot: int) -> tuple[float,
         distracted = tower["target"] >= 0 and tower["target"] != slot
         if not distracted:
             reach = tower["radius"] + tower["attack_range"] + me["radius"] + TOWER_MARGIN
-            stand = max(stand, tower["x"] * home + reach)
-    if not tower_stands:
-        stand = -rules["base_x"] + me["attack_range"]
-    return stand * home, LANE * home
+            limit = max(limit, tower["x"] * home + reach)
+    return limit, tower_stands

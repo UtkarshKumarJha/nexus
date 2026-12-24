@@ -1,6 +1,9 @@
+import numba
 import pytest
 
 from simulation import MatchConfig, MatchState, new_match
+
+numba.set_num_threads(1)  # tests play few matches, where more threads only cost time
 
 
 @pytest.fixture
