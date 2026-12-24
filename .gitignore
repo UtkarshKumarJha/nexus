@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Training output: checkpoints, TensorBoard logs, replays
+runs/
+
+# Godot editor cache
+.godot/
+
+.env
+.claude/settings.local.json
+.claude/*.lock
