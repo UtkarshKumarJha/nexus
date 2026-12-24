@@ -22,10 +22,20 @@ class Views(NamedTuple):
 
 
 class Policy(nn.Module):
-    """Chooses a direction, then an action, then a target for that action."""
+    """Chooses a direction, then an action, then a target for that action.
+
+    The actor sees one hero's view. The critic is only needed in training and may see more: the
+    views of `team` heroes side by side.
+    """
 
     def __init__(
-        self, features: int, moves: int, actions: int, targets: int, hidden: int = 128
+        self,
+        features: int,
+        moves: int,
+        actions: int,
+        targets: int,
+        hidden: int = 128,
+        team: int = 1,
     ) -> None:
         super().__init__()
         self.sizes = {
@@ -34,9 +44,10 @@ class Policy(nn.Module):
             "actions": actions,
             "targets": targets,
             "hidden": hidden,
+            "team": team,
         }
         self.actor = _network(features, hidden, moves + actions + actions * targets)
-        self.critic = _network(features, hidden, 1)
+        self.critic = _network(features * team, hidden, 1)
 
     def act(self, views: Views, greedy: bool = False) -> tuple[Tensor, Tensor]:
         """Decisions (B, 3) and the logarithm of their probability (B)."""
@@ -54,9 +65,9 @@ class Policy(nn.Module):
         entropy = entropy + (actions.exp() * by_action).sum(1)
         return _log_probability(moves, actions, targets, decisions), entropy
 
-    def value(self, observations: Tensor) -> Tensor:
-        """The expected discounted reward from here, (B)."""
-        value: Tensor = self.critic(observations).squeeze(1)
+    def value(self, overview: Tensor) -> Tensor:
+        """The expected discounted reward (B) from what the team sees, (B, team * features)."""
+        value: Tensor = self.critic(overview).squeeze(1)
         return value
 
     def _choices(self, views: Views) -> tuple[Tensor, Tensor, Tensor]:

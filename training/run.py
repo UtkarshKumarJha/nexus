@@ -24,6 +24,7 @@ from torch.utils.tensorboard import SummaryWriter
 
 from agents.checkpoints import RUNS, checkpoint_path, checkpoints, load_policy
 from agents.policy import Policy
+from simulation import MatchConfig
 from training.lane import Lane
 from training.past import Past
 from training.ppo import PPOConfig, collect, update
@@ -36,6 +37,7 @@ THREADS = 4  # more are no faster on the development laptop (benchmarks/vector.p
 class RunConfig:
     seed: int
     opponents: tuple[str, ...] = ("idle", "random", "pusher")  # each gets an equal share
+    heroes: int = 1  # in each team
     matches: int = 64
     start: str | None = None  # begin with the agent of this run instead of an untrained one
     updates: int = 1000
@@ -53,7 +55,8 @@ def make_lane(config: RunConfig) -> Lane:
         name = config.opponents[i // 2 % len(config.opponents)]
         opponent = Player.LEARNER if name == "self" else Player[name.upper()]
         players.append((Player.LEARNER, opponent) if i % 2 == 0 else (opponent, Player.LEARNER))
-    return Lane(Matches(players, config.seed, discount=config.ppo.discount))
+    game = MatchConfig(heroes_per_team=config.heroes)
+    return Lane(Matches(players, config.seed, game, config.ppo.discount))
 
 
 def train(folder: Path, config: RunConfig | None = None, stop_after: int | None = None) -> Policy:
@@ -203,11 +206,18 @@ def main() -> None:
     bots = [p.name.lower() for p in Player if p not in (Player.LEARNER, HELD_OUT)]
     choices = ["self", *bots]
     parser.add_argument("--opponents", nargs="+", choices=choices, default=RunConfig(0).opponents)
+    parser.add_argument("--heroes", type=int, default=1, help="in each team")
     parser.add_argument("--threads", type=int, default=THREADS, help="2 each for several runs")
     given = parser.parse_args()
     torch.set_num_threads(given.threads)
     numba.set_num_threads(min(given.threads, numba.get_num_threads()))
-    config = RunConfig(given.seed, tuple(given.opponents), start=given.start, updates=given.updates)
+    config = RunConfig(
+        given.seed,
+        tuple(given.opponents),
+        given.heroes,
+        start=given.start,
+        updates=given.updates,
+    )
     train(RUNS / given.name, None if given.resume else config)
 
 

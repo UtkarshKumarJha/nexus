@@ -44,6 +44,9 @@ class Puzzle:
         targets[:, ATTACK] = True
         return Views(observations, self.moves, actions, targets)
 
+    def overview(self) -> Tensor:
+        return self.views().observations
+
     def step(self, decisions: Tensor) -> tuple[Tensor, Tensor]:
         move, action, target = decisions.unbind(1)
         assert self.moves[torch.arange(self.batch), move].all()

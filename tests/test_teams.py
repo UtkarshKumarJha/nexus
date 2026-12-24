@@ -1,5 +1,7 @@
 """The rules that only matter when a team has more than one hero."""
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -11,6 +13,10 @@ from simulation.replay import Player, Recorder
 from tests.helpers import order, place
 from tests.test_match import assert_exact_mirror
 from training.evaluate import evaluate
+from training.lane import Lane
+from training.ppo import PPOConfig
+from training.run import RunConfig, train
+from training.vector import Matches
 from training.vector import Player as Seat
 
 PAIRS = MatchConfig(heroes_per_team=2)
@@ -100,3 +106,21 @@ def test_evaluation_counts_whole_teams() -> None:
     report = evaluate(Seat.PUSHER, Seat.IDLE, matches=4, game=PAIRS)
     assert report["win"] == report["win_as_red"] == 1.0
     assert report["minutes"] < 5.0
+
+
+def test_the_critic_sees_the_whole_team_with_the_own_view_first() -> None:
+    lane = Lane(Matches([(Seat.LEARNER, Seat.IDLE), (Seat.IDLE, Seat.LEARNER)], 0, PAIRS))
+    seen, overview = lane.matches.observations, lane.overview().numpy()
+    expected = [(0, BLUE_A, BLUE_B), (0, BLUE_B, BLUE_A), (1, RED_A, RED_B), (1, RED_B, RED_A)]
+    for row, (match, me, ally) in zip(overview, expected, strict=True):
+        assert (row == np.concatenate((seen[match, me], seen[match, ally]))).all()
+
+
+def test_teams_can_be_trained_and_evaluated(tmp_path: Path) -> None:
+    ppo = PPOConfig(steps=8, epochs=1)
+    config = RunConfig(0, ("self", "past", "pusher"), 2, matches=6, updates=2, hidden=16, ppo=ppo)
+    policy = train(tmp_path / "pairs", config)
+    assert policy.sizes["team"] == 2
+    short = MatchConfig(time_limit=4.0, heroes_per_team=2)
+    report = evaluate(policy, Seat.IDLE, matches=2, game=short)
+    assert report["draw"] + report["win"] + report["loss"] == 1.0

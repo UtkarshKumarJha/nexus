@@ -13,16 +13,19 @@ import numpy as np
 import numpy.typing as npt
 import torch
 
+from simulation import MatchConfig
 from training.evaluate import Contestant, contestant, evaluate
 from training.run import THREADS
 
 
-def ladder(contestants: list[Contestant], matches: int) -> npt.NDArray[np.float64]:
+def ladder(
+    contestants: list[Contestant], matches: int, game: MatchConfig | None = None
+) -> npt.NDArray[np.float64]:
     """Share of points each row takes from each column. A draw is half a point for both."""
     points = np.full((len(contestants), len(contestants)), 0.5)
     for i, one in enumerate(contestants):
         for j in range(i):
-            result = evaluate(one, contestants[j], matches)
+            result = evaluate(one, contestants[j], matches, game=game)
             points[i, j] = result["win"] + result["draw"] / 2
             points[j, i] = 1.0 - points[i, j]
     return points
@@ -32,10 +35,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Let agents play each other.")
     parser.add_argument("names", nargs="+", help="run, run@update or the name of a scripted bot")
     parser.add_argument("--matches", type=int, default=100, help="for each pair")
+    parser.add_argument("--heroes", type=int, default=1, help="in each team")
     given = parser.parse_args()
     torch.set_num_threads(THREADS)
     numba.set_num_threads(min(THREADS, numba.get_num_threads()))
-    points = ladder([contestant(name) for name in given.names], given.matches)
+    game = MatchConfig(heroes_per_team=given.heroes)
+    points = ladder([contestant(name) for name in given.names], given.matches, game)
     width = max(map(len, given.names)) + 2
     print(" " * width + "".join(f"{name:>{width}}" for name in given.names) + "   average")
     for name, row in zip(given.names, points, strict=True):

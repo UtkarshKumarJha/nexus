@@ -126,11 +126,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate an agent.")
     parser.add_argument("name", help="run, run@update or the name of a scripted bot")
     parser.add_argument("--matches", type=int, default=200, help="against each opponent")
+    parser.add_argument("--heroes", type=int, default=1, help="in each team")
     given = parser.parse_args()
     torch.set_num_threads(THREADS)
     numba.set_num_threads(min(THREADS, numba.get_num_threads()))
     who = contestant(given.name)
-    report = {bot.name.lower(): evaluate(who, bot, given.matches) for bot in BOTS}
+    game = MatchConfig(heroes_per_team=given.heroes)
+    report = {bot.name.lower(): evaluate(who, bot, given.matches, game=game) for bot in BOTS}
     print(table(report))
     if isinstance(who, Policy):
         checkpoint = find_checkpoint(given.name)

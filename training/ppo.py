@@ -15,6 +15,9 @@ class Game(Protocol):
     def views(self) -> Views:
         """What each of them sees now."""
 
+    def overview(self) -> Tensor:
+        """What the critic may know about each of them now, (B, any)."""
+
     def step(self, decisions: Tensor) -> tuple[Tensor, Tensor]:
         """Play decisions (B, 3). Returns rewards (B) and whether each episode ended (B)."""
 
@@ -37,6 +40,7 @@ class Rollout:
     """What happened during `steps` decisions, flattened to (steps * B, ...)."""
 
     views: Views
+    overviews: Tensor
     decisions: Tensor
     log_probabilities: Tensor
     advantages: Tensor
@@ -61,9 +65,10 @@ def advantages(rewards: Tensor, values: Tensor, over: Tensor, config: PPOConfig)
 @torch.no_grad()
 def collect(policy: Policy, game: Game, config: PPOConfig) -> Rollout:
     """Let the policy play and remember everything the update needs."""
-    seen, decisions, log_probabilities, rewards, over = [], [], [], [], []
+    seen, overviews, decisions, log_probabilities, rewards, over = [], [], [], [], [], []
     for _ in range(config.steps):
         views = game.views()
+        overviews.append(game.overview())
         decision, log_probability = policy.act(views)
         reward, ended = game.step(decision)
         seen.append(views)
@@ -71,12 +76,12 @@ def collect(policy: Policy, game: Game, config: PPOConfig) -> Rollout:
         log_probabilities.append(log_probability)
         rewards.append(reward)
         over.append(ended)
-    observations = torch.stack([v.observations for v in seen] + [game.views().observations])
     steps, batch = config.steps, len(decisions[0])
-    values = policy.value(observations.flatten(0, 1)).view(steps + 1, batch)
+    values = policy.value(torch.cat([*overviews, game.overview()])).view(steps + 1, batch)
     advantage = advantages(torch.stack(rewards), values, torch.stack(over), config)
     return Rollout(
         Views(*(torch.cat(part) for part in zip(*seen, strict=True))),
+        torch.cat(overviews),
         torch.cat(decisions),
         torch.cat(log_probabilities),
         advantage.flatten(),
@@ -101,7 +106,8 @@ def update(
             advantage = (advantage - advantage.mean()) / (advantage.std() + 1e-8)
             clipped = ratio.clamp(1 - config.clip, 1 + config.clip)
             policy_loss = -torch.minimum(ratio * advantage, clipped * advantage).mean()
-            value_loss = (policy.value(views.observations) - rollout.returns[rows]).square().mean()
+            values = policy.value(rollout.overviews[rows])
+            value_loss = (values - rollout.returns[rows]).square().mean()
             loss = policy_loss + 0.5 * value_loss - config.entropy * entropy.mean()
 
             optimiser.zero_grad(set_to_none=True)

@@ -29,11 +29,20 @@ class Lane:
     def new_policy(self, hidden: int) -> Policy:
         """An untrained policy of the right shape."""
         views = self.views()
+        features, moves = views.observations.shape[1], views.moves.shape[1]
         actions, targets = views.targets.shape[1:]
-        return Policy(views.observations.shape[1], views.moves.shape[1], actions, targets, hidden)
+        team = self.matches.config.heroes_per_team
+        return Policy(features, moves, actions, targets, hidden, team)
 
     def views(self) -> Views:
         return self._views(self.seats)
+
+    def overview(self) -> Tensor:
+        """The views of each decision maker's whole team, its own first."""
+        seen, size = self.matches.observations, self.matches.config.heroes_per_team
+        # Teammates sit two seats apart, so moving everyone by 2 puts the next one in front.
+        team = [np.roll(seen, -2 * step, axis=1) for step in range(size)]
+        return torch.from_numpy(np.concatenate(team, axis=2)[self.seats])
 
     def _views(self, seats: npt.NDArray[np.bool_]) -> Views:
         m = self.matches
