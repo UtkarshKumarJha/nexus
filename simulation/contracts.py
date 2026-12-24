@@ -49,6 +49,8 @@ ENTITY = np.dtype(
     [
         ("x", "f8"),
         ("y", "f8"),
+        ("vx", "f8"),  # how it moved during the last tick, in units per second
+        ("vy", "f8"),
         ("hp", "f8"),
         ("max_hp", "f8"),
         ("mana", "f8"),

@@ -16,6 +16,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.1.x: game rules
 
+### 0.1.3 - 2026-12-25: solid bodies
+
+- Heroes push each other apart instead of overlapping. Each gives way by half.
+- Towers and bases are solid. Walking into one off-centre slides you around it, and ruins no longer block.
+- A dash passes through units, but never through a building.
+- Each unit reports how fast it really moved during the last tick.
+
 ### 0.1.2 - 2026-12-25: Lance and Slipstep
 
 - Lance: an aimed projectile that hits the first enemy on its path. It can be dodged, and it checks its whole path each tick, so it never jumps over anyone.

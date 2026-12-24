@@ -96,7 +96,7 @@ def test_neither_side_has_an_advantage(match: MatchState) -> None:
         )
         blue, red = match.entities[0::2], match.entities[1::2]
         for name in ENTITY.names or ():
-            if name in ("x", "y", "dash_x", "dash_y"):
+            if name in ("x", "y", "vx", "vy", "dash_x", "dash_y"):
                 assert (blue[name] == -red[name]).all(), name
             elif name != "team":
                 assert (blue[name] == red[name]).all(), name

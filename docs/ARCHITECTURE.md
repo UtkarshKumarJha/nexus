@@ -23,7 +23,8 @@ Inside `simulation/`:
 |---|---|
 | `config.py` | Every tunable number, validated when created |
 | `contracts.py` | Record layouts and enums shared with other packages |
-| `kernel.py` | One compiled tick: the order of phases, movement, recovery, outcome |
+| `kernel.py` | One compiled tick: the order of phases, recovery, outcome |
+| `movement.py` | Walking, dashing, solid bodies |
 | `combat.py` | Reach, attacks, collecting and settling damage |
 | `abilities.py` | Casting, and projectiles in flight |
 | `match.py` | `new_match`, `step`, `state_hash` |
@@ -55,6 +56,7 @@ One row per unit in a NumPy structured array. Every field is 8 bytes.
 | Fields | Meaning |
 |---|---|
 | `x`, `y`, `radius`, `move_speed` | Body and movement |
+| `vx`, `vy` | How it really moved during the last tick, in units per second |
 | `hp`, `max_hp`, `mana`, `max_mana` | Vitals. A unit with no hp is dead |
 | `attack_damage`, `attack_range`, `attack_period` | Basic attack. The period is in ticks |
 | `kind`, `team` | `HERO`, `TOWER` or `BASE`; `BLUE` or `RED` |
@@ -96,7 +98,7 @@ Now: check commands, revive and recover, move heroes, heroes attack and cast, mo
 1. Check commands.
 2. Respawn heroes and spawn waves that are due.
 3. Towers and minions choose targets.
-4. Everyone moves. Body pushes are computed from the positions before the move, then applied together.
+4. Everyone moves. Overlaps are then worked out for all units from the same positions and corrected together.
 5. Attacks and casts add to a damage buffer.
 6. Projectiles move and add to the damage buffer.
 7. All damage lands at once, then deaths, events and the outcome are settled.
@@ -113,7 +115,7 @@ Because damage lands at once, two heroes can kill each other on the same tick an
 | The simulation loads no graphics, network or learning code | Training never pays for them | `test_guarantees.py` |
 | No randomness after the match starts | A replay is just config, seed and commands | Design rule (D-007) |
 
-To keep the mirror exact once units push each other **[M1]**, sum pushes from a unit's own team and from the enemy team separately. Floating-point sums depend on order.
+To keep the mirror exact while units push each other, pushes from a unit's own team and from the enemy team are summed separately. Floating-point sums depend on order.
 
 Determinism is promised on one machine with one lock file. Another CPU or library version may differ in the last digit, so saved replays will also carry periodic state hashes to detect that.
 

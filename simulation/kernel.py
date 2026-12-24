@@ -14,6 +14,7 @@ from simulation.abilities import cast, fly
 from simulation.combat import Hits, Log, attack, emit, settle
 from simulation.config import DT
 from simulation.contracts import Action, EventKind, Kind, Outcome, Records, Team
+from simulation.movement import move, side
 
 
 @njit
@@ -31,7 +32,7 @@ def advance(
     hits = (np.zeros(len(entities)), np.full(len(entities), -1))
 
     revive_and_recover(entities, len(commands), log, rules, tick)
-    move_heroes(entities, commands, rules, tick)
+    move(entities, commands, rules, tick)
     heroes_act(entities, projectiles, commands, hits, log, rules, tick)
     fly(entities, projectiles, hits, log, rules)
     settle(entities, hits, log, rules, tick)
@@ -56,7 +57,7 @@ def check_commands(commands: Records, units: int) -> None:
 def revive_and_recover(entities: Records, heroes: int, log: Log, rules: np.void, tick: int) -> None:
     for slot in range(heroes):
         hero = entities[slot]
-        home_x = rules["hero_spawn_x"] * (1.0 if hero["team"] == Team.RED else -1.0)
+        home_x = rules["hero_spawn_x"] * side(hero)
         if hero["hp"] <= 0.0:
             if tick >= hero["respawn_at"]:
                 hero["x"], hero["y"] = home_x, 0.0
@@ -70,26 +71,6 @@ def revive_and_recover(entities: Records, heroes: int, log: Log, rules: np.void,
         hp = hero["hp"] + rate * hero["max_hp"] * DT
         mana = hero["mana"] + (rate * hero["max_mana"] + rules["mana_regen"]) * DT
         hero["hp"], hero["mana"] = min(hp, hero["max_hp"]), min(mana, hero["max_mana"])
-
-
-@njit
-def move_heroes(entities: Records, commands: Records, rules: np.void, tick: int) -> None:
-    for slot in range(len(commands)):
-        hero, command = entities[slot], commands[slot]
-        if hero["hp"] <= 0.0:
-            continue
-        if tick < hero["dash_until"]:
-            step_x, step_y = hero["dash_x"], hero["dash_y"]
-        elif tick < hero["locked_until"]:
-            continue
-        else:
-            length = math.sqrt(command["move_x"] ** 2 + command["move_y"] ** 2)
-            distance = hero["move_speed"] * DT / max(length, 1.0)
-            step_x, step_y = command["move_x"] * distance, command["move_y"] * distance
-        limit_x = rules["half_length"] - hero["radius"]
-        limit_y = rules["half_width"] - hero["radius"]
-        hero["x"] = min(max(hero["x"] + step_x, -limit_x), limit_x)
-        hero["y"] = min(max(hero["y"] + step_y, -limit_y), limit_y)
 
 
 @njit

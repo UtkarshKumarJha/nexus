@@ -1,6 +1,6 @@
 """The authoritative NEXUS game. Imports nothing from rendering, networking or learning code."""
 
-from simulation.config import DT, TICKS_PER_SECOND, MatchConfig, UnitStats, to_ticks
+from simulation.config import DT, TICKS_PER_SECOND, MatchConfig, UnitStats, rules_record, to_ticks
 from simulation.contracts import (
     COMMAND,
     ENTITY,
@@ -30,6 +30,7 @@ __all__ = [
     "Team",
     "UnitStats",
     "new_match",
+    "rules_record",
     "state_hash",
     "step",
     "to_ticks",

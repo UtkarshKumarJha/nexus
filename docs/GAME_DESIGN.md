@@ -16,7 +16,7 @@ Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. A tow
 
 **Winning:** destroy the enemy base. If both fall on the same tick, or 5 minutes pass, it is a draw.
 
-**Built so far:** walking, basic attacks, both abilities, death and respawn, the fountain, mana, winning and draws. Heroes still pass through towers and bases, and towers do not shoot yet.
+**Built so far:** walking, basic attacks, both abilities, death and respawn, the fountain, mana, winning and draws. Bodies are solid. Towers do not shoot yet.
 
 ## Combat
 
@@ -37,6 +37,10 @@ A fragile ranged skirmisher. Both teams play it, so results measure skill and no
 | Slipstep | Dash 3.5 units in the aimed direction over 0.2 s, even during the pause after an attack | 40 | 10 s |
 
 Lance rewards aim and a clear line; Slipstep rewards timing. Together they give an agent something to learn beyond standing and trading hits.
+
+### Bodies
+
+Units push each other apart, each giving way by half. Buildings are solid until destroyed. A dash passes through units but not through buildings.
 
 ### Minions [M1]
 
