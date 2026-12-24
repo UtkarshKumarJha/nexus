@@ -1,0 +1,202 @@
+"""What one hero sees, as numbers of roughly -1 to 1.
+
+Every hero sees itself attacking towards positive x: positions are multiplied by -1 for red. The two
+teams are exact mirrors, so one policy can play both.
+"""
+
+import numpy as np
+import numpy.typing as npt
+from numba import njit
+
+from simulation.combat import can_attack, gap
+from simulation.contracts import Kind, Records
+from simulation.movement import side
+
+type Floats = npt.NDArray[np.float32]
+type Slots = npt.NDArray[np.int64]
+
+MINION_ROWS = 5
+OFFSET_SCALE = 15.0  # about the width of a screen
+SPEED_SCALE = 10.0  # walking is 0.35, a dash 1.75
+LIMIT = 5.0  # no value lies outside -LIMIT to LIMIT
+
+MATCH = ("time_left", "next_wave", "own_base_exposed", "enemy_base_exposed")
+SELF = (
+    *("hp", "mana", "x", "y", "vx", "vy"),
+    *("attack_wait", "lance_wait", "slipstep_wait", "lock_left"),
+    *("alive", "respawn_left", "in_tower_reach", "targeted_by_tower"),
+)
+ENEMY = ("present", "hp", "dx", "dy", "gap", "in_reach")
+ENEMY_HERO = ("vx", "vy", "lance", "lance_dx", "lance_dy", "lance_aim_x", "lance_aim_y")
+ALLY = ("present", "hp", "dx", "dy", "gap")
+
+
+def row_names(entities: Records, slot: int, team: int) -> list[str]:
+    """What each row of `find_rows` stands for."""
+    names = []
+    for kind, label in ((Kind.HERO, "hero"), (Kind.TOWER, "tower"), (Kind.BASE, "base")):
+        slots = np.flatnonzero((entities["kind"] == kind) & (entities["team"] == team))
+        names += [f"{label}_{i}" for i, other in enumerate(slots) if other != slot]
+        if kind == Kind.HERO:
+            names += [f"minion_{i}" for i in range(MINION_ROWS)]
+    return names
+
+
+def feature_names(entities: Records, slot: int = 0) -> list[str]:
+    """The meaning of every number in an observation, in order."""
+    team = int(entities["team"][slot])
+    enemies = row_names(entities, slot, 1 - team)
+    return [
+        *MATCH,
+        *(f"self.{name}" for name in SELF),
+        *(f"enemy.{row}.{name}" for row in enemies for name in ENEMY),
+        *(
+            f"enemy.{row}.{name}"
+            for row in enemies
+            if row.startswith("hero")
+            for name in ENEMY_HERO
+        ),
+        *(f"ally.{row}.{name}" for row in row_names(entities, slot, team) for name in ALLY),
+    ]
+
+
+@njit
+def find_rows(entities: Records, slot: int, team: int, rows: Slots) -> None:
+    """The slots of a team's units in a fixed order, or -1 for those missing or dead.
+
+    Heroes, then the nearest minions, then towers and the base. `slot` itself is left out.
+    """
+    me, row = entities[slot], 0
+    for other in range(len(entities)):
+        unit = entities[other]
+        if unit["kind"] == Kind.HERO and unit["team"] == team and other != slot:
+            rows[row] = other if unit["hp"] > 0.0 else -1
+            row += 1
+    first, distances = row, np.full(MINION_ROWS, np.inf)
+    rows[first : first + MINION_ROWS] = -1
+    for other in range(len(entities)):
+        unit = entities[other]
+        if unit["kind"] != Kind.MINION or unit["team"] != team or unit["hp"] <= 0.0:
+            continue
+        distance, new = gap(me, unit), other
+        for place in range(MINION_ROWS):
+            if distance < distances[place]:
+                distance, distances[place] = distances[place], distance
+                new, rows[first + place] = rows[first + place], new
+    row = first + MINION_ROWS
+    for kind in (Kind.TOWER, Kind.BASE):
+        for other in range(len(entities)):
+            unit = entities[other]
+            if unit["kind"] == kind and unit["team"] == team:
+                rows[row] = other if unit["hp"] > 0.0 else -1
+                row += 1
+
+
+@njit
+def observe(
+    entities: Records,
+    projectiles: Records,
+    rules: np.void,
+    tick: int,
+    slot: int,
+    enemies: Slots,
+    allies: Slots,
+    out: Floats,
+) -> None:
+    """Fill `out` with what this hero sees. The rows come from `find_rows`."""
+    out[:] = 0.0
+    me = entities[slot]
+    k = _match_and_self(entities, rules, tick, slot, out)
+    for other in enemies:
+        if other >= 0:
+            _unit(me, entities[other], out[k:])
+            out[k + 5] = can_attack(entities, slot, other)
+        k += len(ENEMY)
+    for other in range(len(projectiles)):
+        enemy, lance = entities[other], projectiles[other]
+        if enemy["team"] == me["team"]:
+            continue
+        forward = -side(me)
+        if enemy["hp"] > 0.0:
+            out[k] = enemy["vx"] * forward / SPEED_SCALE
+            out[k + 1] = enemy["vy"] * forward / SPEED_SCALE
+        if lance["left"] > 0.0:
+            out[k + 2] = 1.0
+            out[k + 3] = (lance["x"] - me["x"]) * forward / OFFSET_SCALE
+            out[k + 4] = (lance["y"] - me["y"]) * forward / OFFSET_SCALE
+            out[k + 5], out[k + 6] = lance["aim_x"] * forward, lance["aim_y"] * forward
+        k += len(ENEMY_HERO)
+    for other in allies:
+        if other >= 0:
+            _unit(me, entities[other], out[k:])
+        k += len(ALLY)
+
+
+@njit
+def _match_and_self(entities: Records, rules: np.void, tick: int, slot: int, out: Floats) -> int:
+    me = entities[slot]
+    forward = -side(me)
+    own_exposed, enemy_exposed, in_reach, targeted = True, True, False, False
+    for other in range(len(entities)):
+        tower = entities[other]
+        if tower["kind"] != Kind.TOWER or tower["hp"] <= 0.0:
+            continue
+        if tower["team"] == me["team"]:
+            own_exposed = False
+        else:
+            enemy_exposed = False
+            in_reach |= can_attack(entities, other, slot)
+            targeted |= tower["target"] == slot
+    alive = me["hp"] > 0.0
+    values = (
+        1.0 - tick / rules["time_limit"],
+        1.0 - (tick % rules["wave_interval"]) / rules["wave_interval"],
+        1.0 * own_exposed,
+        1.0 * enemy_exposed,
+        me["hp"] / me["max_hp"],
+        me["mana"] / max(me["max_mana"], 1.0),
+        me["x"] * forward / rules["half_length"],
+        me["y"] * forward / rules["half_width"],
+        me["vx"] * forward / SPEED_SCALE,
+        me["vy"] * forward / SPEED_SCALE,
+        _wait(me["attack_ready"], tick, me["attack_period"]),
+        _wait(me["ability_1_ready"], tick, rules["lance_cooldown"]),
+        _wait(me["ability_2_ready"], tick, rules["slipstep_cooldown"]),
+        _wait(me["locked_until"], tick, rules["attack_lock"] + 1),
+        1.0 * alive,
+        0.0 if alive else _wait(me["respawn_at"], tick, rules["respawn_time"]),
+        1.0 * in_reach,
+        1.0 * targeted,
+    )
+    for i in range(len(values)):
+        out[i] = values[i]
+    return len(values)
+
+
+@njit
+def _wait(ready: int, tick: int, longest: int) -> float:
+    """How much of a waiting time is left: 0 is ready, 1 is just started."""
+    return min(max(ready - tick, 0) / max(longest, 1), 1.0)
+
+
+@njit
+def _unit(me: np.void, unit: np.void, out: Floats) -> None:
+    forward = -side(me)
+    out[0], out[1] = 1.0, unit["hp"] / unit["max_hp"]
+    out[2] = (unit["x"] - me["x"]) * forward / OFFSET_SCALE
+    out[3] = (unit["y"] - me["y"]) * forward / OFFSET_SCALE
+    out[4] = max(gap(me, unit), 0.0) / OFFSET_SCALE
+
+
+def observation(
+    entities: Records, projectiles: Records, rules: np.void, tick: int, slot: int
+) -> Floats:
+    """One hero's observation, for use outside a compiled loop."""
+    team = int(entities["team"][slot])
+    enemies = np.zeros(len(row_names(entities, slot, 1 - team)), np.int64)
+    allies = np.zeros(len(row_names(entities, slot, team)), np.int64)
+    find_rows(entities, slot, 1 - team, enemies)
+    find_rows(entities, slot, team, allies)
+    out = np.zeros(len(feature_names(entities, slot)), np.float32)
+    observe(entities, projectiles, rules, tick, slot, enemies, allies, out)
+    return out

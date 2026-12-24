@@ -1,6 +1,6 @@
 [project]
 name = "nexus"
-version = "0.1.7"
+version = "0.2.1"
 description = "CPU-first multi-agent MOBA simulator with reinforcement-learning agents"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -25,7 +25,7 @@ line-length = 100
 select = ["E", "F", "W", "I", "B", "UP", "NPY", "BLE", "RUF"]
 
 [tool.mypy]
-files = ["agents", "benchmarks", "simulation", "tests"]
+files = ["agents", "benchmarks", "environment", "simulation", "tests"]
 strict = true
 disallow_untyped_decorators = false  # follows from skipping numba below
 warn_return_any = false  # record fields have no static type

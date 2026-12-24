@@ -1,6 +1,6 @@
 # Reinforcement learning design
 
-Nothing here is built yet. Milestone 2 builds the environment and Milestone 3 trains the first agent. The simulation contract was shaped to support this design.
+Milestone 2 builds the environment described here, and Milestone 3 trains the first agent. Parts not built yet are marked with their version line, such as **[0.3]**.
 
 ## Decisions and time
 
@@ -8,18 +8,17 @@ An agent decides every 4 ticks, 5 times per second, and its command is held in b
 
 ## What an agent sees
 
-114 numbers, scaled to roughly -1 to 1. Positions are multiplied by the team's side, so every agent sees itself attacking to the right and one network plays both teams.
+108 numbers, mostly between -1 and 1 and never beyond 5. Positions are multiplied by the team's side, so every agent sees itself attacking to the right and one network plays both teams. `environment/observation.py` names every number.
 
 | Group | Contents | Count |
 |---|---|---|
 | Match | Time left, time to next wave, own base exposed, enemy base exposed | 4 |
-| Self | Hp, mana, position (2), velocity (2), attack and two ability cooldowns, lock left, alive, respawn left, inside enemy tower range | 13 |
-| Enemies | 8 rows of 6: present, hp, offset (2), distance, in attack range | 48 |
-| Enemy hero | Velocity (2), needed to aim Lance ahead of a moving target | 2 |
-| Allies | 7 rows of the same 6 | 42 |
-| Enemy projectile | Present, offset (2), direction (2) | 5 |
+| Self | Hp, mana, position (2), velocity (2), waits for attack, Lance, Slipstep and walking, alive, respawn left, in enemy tower reach, targeted by a tower | 14 |
+| Enemies | 8 rows of 6: present, hp, offset (2), gap, in attack reach | 48 |
+| Enemy hero | Velocity (2), and its Lance in flight: present, offset (2), direction (2) | 7 |
+| Allies | 7 rows of 5: the same without attack reach | 35 |
 
-Enemy rows are always hero, five nearest minions, tower, base. Ally rows are the same without the hero. Missing units are zeros with `present` = 0.
+Enemy rows are always hero, five nearest minions, tower, base. Ally rows are the same without the hero. Missing or dead units are zeros with `present` = 0.
 
 Enemy cooldowns are left out because a player would not see them. Observations are built for one viewer from the start, so fog of war later removes rows without changing the interface.
 

@@ -17,6 +17,8 @@ A test enforces the first row.
 
 Training calls the simulation directly in the same process. It never goes through the backend or a socket.
 
+`environment/observation.py` turns the state into what one hero sees.
+
 Inside `simulation/`:
 
 | File | Contents |

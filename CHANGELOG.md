@@ -10,9 +10,17 @@ The project is built in lines, one per milestone, and each line finishes before 
 | 0.5.x | Seeing it: the Godot client | Planned |
 | 0.4.x | Self-play: agents that improve against each other | Planned |
 | 0.3.x | Learning: the first trained agent | Planned |
-| 0.2.x | Environment: what agents see, do and are rewarded for | **Next** |
+| [0.2.x](#02x-environment) | Environment: what agents see, do and are rewarded for | **In progress** |
 | [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | Finished, `0.1.7` |
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
+
+## 0.2.x: environment
+
+### 0.2.1 - 2026-12-25: what an agent sees
+
+- 108 numbers per hero: the clock, itself, the enemy hero, the five nearest minions of each side, buildings, and an enemy Lance in flight. Each number has a name for debugging.
+- Everyone sees itself attacking to the right. In mirrored matches both teams see exactly the same, so one policy can play both sides.
+- Enemy cooldowns are left out, because a player would not see them.
 
 ## 0.1.x: game rules
 
