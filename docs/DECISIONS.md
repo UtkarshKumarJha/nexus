@@ -1,0 +1,80 @@
+# Decisions
+
+What was decided, why, and what would change it. Add new entries at the end; mark old ones as replaced rather than rewriting them.
+
+All measurements are from one laptop: Intel i7-1360P (4 fast and 8 slow cores), 15 GB RAM, no GPU, Fedora 43. Tables show the range over two runs on a quiet machine. With other programs busy, the same benchmarks ran up to 3.5 times slower, so check the load before comparing numbers.
+
+## D-001 Packages live at the repository root and appear when needed
+
+`simulation/`, `environment/`, `agents/`, `training/`, `backend/` and `godot_client/` sit at the root, as `CLAUDE.md` describes. Only `simulation/` exists. Empty placeholder folders would suggest progress that has not happened.
+
+**Revisit if** NEXUS is ever published as a library. `agents` is too common a name to install into other people's environments.
+
+## D-002 Python 3.13, with dependencies added one milestone at a time
+
+NumPy and Numba now; PettingZoo in M2, PyTorch in M3, FastAPI in M5. On 2026-12-25 the whole planned set was resolved together on Python 3.13 and 3.14 without conflict, including NumPy 2.5.5, Numba 0.68.1, Gymnasium 1.4.0, PettingZoo 1.28.0, PyTorch 2.16.0 (CPU) and FastAPI 0.168.4. `uv.lock` pins exact versions.
+
+On Linux, PyTorch from PyPI pulls in CUDA packages. M3 must take it from PyTorch's CPU index through `tool.uv.sources` ([uv guide](https://docs.astral.sh/uv/guides/integration/pytorch/)).
+
+## D-003 State is one structured array, updated by compiled loops
+
+Four implementations of the same representative tick were checked for equal results, then timed on one core with `benchmarks/state_layout.py`. Ticks per second:
+
+| Layout | 32 units (1v1) | 128 units (5v5) |
+|---|---|---|
+| Python objects | 7,400 - 7,900 | 500 - 530 |
+| NumPy vectorised | 24,100 - 24,500 | 5,700 - 6,000 |
+| Numba, separate arrays | 429,000 - 441,000 | 34,500 - 34,900 |
+| **Numba, one structured array** | **420,000 - 424,000** | **31,600** |
+
+Training needs 82,000-94,000 ticks/s in 1v1 (D-006), so only Numba is fast enough. The structured array gives up at most 10% of the speed and wins on simplicity: one object to pass, copy, hash and send.
+
+**Cost:** rules are written as plain loops over records, and type checking stops at the compiled function.
+
+## D-004 The map is centred on the origin and the teams are exact mirrors
+
+Flipping the sign of a number is exact in floating point, so blue's position is always precisely the negative of red's. This makes "neither side has an advantage" a test with no tolerance, and lets one policy play both sides.
+
+## D-005 A fixed 0.05 s tick, with time stored as whole ticks
+
+20 ticks per second is enough for a responsive hero: at 14 units/s the fastest planned projectile moves 0.7 units per tick, less than a hero's width of 1.0. A faster tick would cost training time in proportion. Durations that are not whole ticks are rejected instead of quietly rounded.
+
+## D-006 The simulation only has to outrun the learner
+
+Measured with `benchmarks/ppo_budget.py` for a network with two layers of 256:
+
+| Work | 1 thread | 4 threads |
+|---|---|---|
+| PPO update, 4 epochs | 27,000 - 34,000 samples/s | 41,000 - 47,000 samples/s |
+| Choosing actions, 32 at a time | 267,000 - 322,000/s | 273,000 - 651,000/s |
+| Choosing actions, 2 at a time | 53,000 - 60,000/s | 49,000 - 80,000/s |
+
+When both heroes learn and act every 4 ticks, each sample costs 2 ticks. Matching the learner therefore takes 82,000-94,000 ticks/s.
+
+Three consequences:
+
+1. The M1 target is 100,000 ticks/s on one core of a quiet machine. The representative tick in D-003 runs about 4 times faster than that, so there is room for real rules and no case for rewriting the game in C++ or Rust.
+2. Many matches must share each network call. Asking for 2 decisions at a time is at least 5 times slower per decision than asking for 32.
+3. Start with many matches in one process. Add worker processes only if M3 profiling shows the simulation holding training back.
+
+## D-007 No randomness once a match has started
+
+The seed only sets the starting positions. A replay is therefore the config, the seed and the commands. If a rule ever needs chance, such as critical hits, its generator state must be stored in `MatchState`.
+
+## D-008 Compiled code is not cached on disk
+
+Numba's `cache=True` watches only the file containing the function. Tested here: after changing the tick rate in `config.py`, the cached kernel kept moving heroes at the old rate, with no warning. Compiling fresh takes 0.3-0.5 s per process, which is a fair price for never training on outdated rules.
+
+**Revisit if** compilation passes about 5 s. The cache would then need to be keyed on the whole `simulation/` package.
+
+## D-009 One command format for policies, scripts and people
+
+Movement is a joystick vector. Click-to-move and pathfinding produce that vector outside the rules. Humans and AI therefore play by the same rules, and replays need only one format.
+
+## D-010 Planned: our own small PPO
+
+*To be confirmed at M3.* Stable-Baselines3 is the best ready-made option, but its masked PPO masks each choice independently. Here the valid targets depend on the chosen action. It also has no built-in opponent pool. RLlib brings a distributed system we do not need. A focused PPO is a few hundred lines and will be checked on a small known problem before it touches NEXUS.
+
+## D-011 Planned: PettingZoo at the edge, arrays in the training loop
+
+*To be confirmed at M2.* The environment will implement PettingZoo's `ParallelEnv` and pass its `parallel_api_test`. That interface builds dictionaries for every agent on every step, which works against sharing network calls between matches (D-006). Observations will therefore be written into arrays first, with PettingZoo as a thin wrapper around the same functions.

@@ -1,0 +1,65 @@
+# Game design
+
+Starting values, not balanced ones. [`simulation/config.py`](../simulation/config.py) is the source of truth for anything already built; tables marked **[M1]** move there when they are implemented.
+
+## The 1v1 lane
+
+A 60 x 16 lane along the x axis. Distances from the centre are the same for both teams.
+
+| Thing | Distance from centre | HP | Radius | Damage | Range | Attack every |
+|---|---|---|---|---|---|---|
+| Tower | 15 | 1500 | 1.0 | 120 | 7.5 | 1 s |
+| Hero start | 23, moved up to 1 in x and y by the seed | 600 (300 mana) | 0.5 | 55 | 5.0 | 1 s |
+| Base | 27 | 2000 | 1.5 | - | - | - |
+
+Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. The two towers leave 15 units of neutral ground between their ranges.
+
+**Winning:** destroy the enemy base. If both fall on the same tick, or 5 minutes pass, it is a draw.
+
+**Built so far:** walking, map edges, winning, draws. Heroes still pass through towers and bases, and nothing can deal damage.
+
+## Combat [M1]
+
+- **Basic attack:** hits instantly, then the hero stands still for 0.25 s. Without that cost, running while shooting would beat everything else.
+- **Tower targeting:** the nearest minion first. It switches to a hero who damages the enemy hero within its range.
+- **Protected base:** takes no damage while its tower stands.
+- **Death:** respawn at the start point after 8 s.
+- **Fountain:** within 4 units of the start point, a hero recovers 10% of maximum hp and mana per second. Retreating has to be worth something.
+- **Mana:** 4 per second everywhere.
+
+### First hero: Kestrel [M1]
+
+A fragile ranged skirmisher. Both teams play it, so results measure skill and not match-ups.
+
+| Ability | Effect | Mana | Cooldown |
+|---|---|---|---|
+| Lance | Projectile in the aimed direction: 14 units/s, 8 range, 0.3 radius. Deals 130 to the first enemy unit hit | 50 | 6 s |
+| Slipstep | Dash 3.5 units in the direction of movement over 0.2 s | 40 | 10 s |
+
+Lance rewards aim and waiting behind no minions; Slipstep rewards timing. Together they give an agent something to learn beyond standing and trading hits.
+
+### Minions [M1]
+
+A wave of 4 per team every 30 s, starting at 0 s: three melee and one ranged. They walk the lane and attack the nearest enemy unit within 6 units.
+
+| Minion | HP | Speed | Damage | Range | Attack every |
+|---|---|---|---|---|---|
+| Melee | 300 | 3.0 | 12 | 1.2 | 1 s |
+| Ranged | 200 | 3.0 | 20 | 4.5 | 1 s |
+
+Each team has 12 minion slots, three full waves. Minions that do not fit are not spawned.
+
+### Does it fit in five minutes?
+
+On paper, yes for a hero nobody opposes. A wave absorbs about 10 s of tower fire, which gives the hero about 550 tower damage per wave, so the tower falls during the third wave. The base takes about 36 s more. That is roughly 2 minutes of pushing. Clearing enemy waves adds to it by an amount only simulation can tell, so M1 has to confirm the total.
+
+## Later
+
+| Milestone | Adds |
+|---|---|
+| M7 | 2v2, then three lanes, jungle camps, objectives, buffs, fog of war, more heroes, then 5v5 |
+
+## Open design questions
+
+1. **Progression.** Milestone 1 has no gold or experience, so killing minions only helps push the lane. Recommendation: add experience and levels after self-play works (M4), and leave out item shops until 5v5.
+2. **Stalling.** Two careful agents may draw every game. Recommendation: measure the draw rate in M3 before adding a rule such as stronger late waves.

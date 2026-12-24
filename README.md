@@ -1,0 +1,42 @@
+# NEXUS
+
+A CPU-first multi-agent MOBA simulator. A headless Python simulation owns the game, reinforcement-learning agents learn to play it, and a Godot client will draw it.
+
+**Status: Milestone 0 (foundation) is built.** Two heroes can walk around a mirrored 1v1 lane, and a match ends when a base falls or time runs out. There is no combat, no AI and no graphics yet. The next step is [Milestone 1](docs/EXECUTION_ROADMAP.md#milestone-1-a-complete-1v1-lane-next).
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/). It installs Python 3.13 if it is missing.
+
+```bash
+uv sync                      # install
+uv run pytest                # tests
+uv run ruff check .          # lint
+uv run ruff format .         # format
+uv run mypy                  # types
+uv run python -m benchmarks.state_layout   # about 20 s
+```
+
+```python
+import numpy as np
+from simulation import COMMAND, MatchConfig, new_match, step
+
+match = new_match(MatchConfig(), seed=0)
+commands = np.zeros(2, COMMAND)  # one record per hero: 0 is blue, 1 is red
+commands["move_x"] = 1.0, -1.0  # both walk towards the middle
+step(match, commands)  # one tick, 0.05 s of game time
+print(match.entities["x"][:2], match.outcome.name)
+```
+
+To debug inside the compiled loop, set `NUMBA_DISABLE_JIT=1`. It then runs as ordinary Python with identical results.
+
+## Documents
+
+| Document | Answers |
+|---|---|
+| [PROJECT_VISION](docs/PROJECT_VISION.md) | What are we building, and what are we not? |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | How do the parts fit, and what must stay true? |
+| [GAME_DESIGN](docs/GAME_DESIGN.md) | What are the rules and starting numbers? |
+| [RL_DESIGN](docs/RL_DESIGN.md) | What do agents see, do and get rewarded for? How do we know they learned? |
+| [EXECUTION_ROADMAP](docs/EXECUTION_ROADMAP.md) | What is done, what is next, and when is it finished? |
+| [DECISIONS](docs/DECISIONS.md) | Why was it done this way, and on what evidence? |

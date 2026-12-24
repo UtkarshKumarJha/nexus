@@ -1,0 +1,93 @@
+# Reinforcement learning design
+
+Nothing here is built yet. Milestone 2 builds the environment and Milestone 3 trains the first agent. The simulation contract was shaped to support this design.
+
+## Decisions and time
+
+An agent decides every 4 ticks, 5 times per second, and its command is held in between. A five-minute match is 1,500 decisions.
+
+## What an agent sees
+
+114 numbers, scaled to roughly -1 to 1. Positions are multiplied by the team's side, so every agent sees itself attacking to the right and one network plays both teams.
+
+| Group | Contents | Count |
+|---|---|---|
+| Match | Time left, time to next wave, own base exposed, enemy base exposed | 4 |
+| Self | Hp, mana, position (2), velocity (2), attack and two ability cooldowns, lock left, alive, respawn left, inside enemy tower range | 13 |
+| Enemies | 8 rows of 6: present, hp, offset (2), distance, in attack range | 48 |
+| Enemy hero | Velocity (2), needed to aim Lance ahead of a moving target | 2 |
+| Allies | 7 rows of the same 6 | 42 |
+| Enemy projectile | Present, offset (2), direction (2) | 5 |
+
+Enemy rows are always hero, five nearest minions, tower, base. Ally rows are the same without the hero. Missing units are zeros with `present` = 0.
+
+Enemy cooldowns are left out because a player would not see them. Observations are built for one viewer from the start, so fog of war later removes rows without changing the interface.
+
+## What an agent does
+
+| Choice | Options |
+|---|---|
+| Move | Stay, or one of 8 directions (9) |
+| Action | None, attack, Lance, Slipstep (4) |
+| Target | One of the 8 enemy rows (8) |
+
+That is 21 outputs instead of 288 combinations. The action is chosen first. The target choice is then masked for that action, because Lance reaches further than an attack. Lance aims at the target's position; aiming ahead can be added if agents never learn to hit with it.
+
+Masks remove only what the rules forbid: cooldown, mana, range, missing target. They never remove merely bad ideas.
+
+## Rewards
+
+Winning is worth +1, losing -1, a draw 0. Everything else is a small hint towards that.
+
+Hints use *potential-based shaping* (Ng, Harada and Russell, 1999). Score a state by how far ahead you are, and reward only the change in that score:
+
+    reward = gamma * score(next state) - score(state)      score(finished match) = 0
+
+| Part of the score | Weight |
+|---|---|
+| Base hp fraction, own minus enemy | 0.30 |
+| Tower hp fraction, own minus enemy | 0.20 |
+| Hero hp fraction, own minus enemy | 0.05 |
+| Kills minus deaths, each | 0.02 |
+
+Two properties make this resistant to exploitation. Going back and forth earns nothing, because gains are repaid on the way back. And one side's reward is exactly the other's loss, so agents cannot cooperate to farm.
+
+Each part is a separate function with its own test, and each is logged separately. Ability use and damage per mana are **measured but not rewarded**: paying for casting teaches casting, not winning.
+
+The time limit is a rule of the game and the clock is visible, so a timeout is a real ending (`terminated`), not an interrupted episode (`truncated`).
+
+## Training
+
+- **Algorithm:** PPO with one shared network, two hidden layers of 256.
+- **Implementation:** a small one of our own in PyTorch. We need masks that depend on the chosen action, plus opponents drawn from a pool, and both fight the design of ready-made libraries (D-010).
+- **Starting discount:** 0.995, which looks about 40 seconds ahead.
+- **Expected speed:** at 41,000-47,000 samples/s, 10 million samples take about 4 minutes of network updates, plus a few minutes each for simulation and choosing actions. This is an estimate until M3 measures the full loop, and a busy laptop will be 2 to 3 times slower.
+
+| Stage | Opponent |
+|---|---|
+| M3 | Idle, then random, then scripted pusher |
+| M4 | Current self, then a pool of past checkpoints |
+| M7 | Teams, with MAPPO: a critic that sees everything during training, actors that see only their own view |
+
+## Proving that something was learned
+
+Training reward is never evidence. Each claim needs:
+
+- **Fixed opponents:** idle, random, scripted pusher, and one scripted bot never used in training.
+- **200 matches per opponent,** half on each side, on seeds not used in training.
+- **At least 3 training runs** with different seeds, all reported.
+- **A win rate with a 95% confidence interval,** with draws counted as not winning.
+
+One trap: the simulation has no randomness after the start. A policy that always picks its top action, against a scripted bot, will replay nearly the same match 200 times. Evaluation therefore samples from the policy, and reports how many distinct final states occurred.
+
+Watched in every evaluation:
+
+| Symptom | Metric |
+|---|---|
+| Idling | Share of decisions that do nothing |
+| Endless kiting | Damage per minute to heroes against damage to structures |
+| Kill farming | Kills after the enemy tower has fallen, and match length |
+| Hiding | Draw rate, share of time in the fountain |
+| Ability spam | Lance hit rate, casts per minute |
+
+Every run saves its config, seed, code version, checkpoints and evaluation results together.
