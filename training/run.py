@@ -82,6 +82,8 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
             new_rivals = not lane.rivals or (number - 1) % config.save_every == 0
             if "past" in config.opponents and new_rivals:
                 lane.rivals = draw_rivals(folder, config, number)
+            for group in optimiser.param_groups:
+                group["lr"] = config.ppo.learning_rate * (1 - (number - 1) / config.updates)
             row = {"update": number} | improve(policy, optimiser, lane, config.ppo)
             row["decisions"] = number * config.ppo.steps * int(lane.seats.sum())
             if number % 10 == 0:  # matches last longer than one update

@@ -26,9 +26,9 @@ class PPOConfig:
     trace: float = 0.95  # lambda of the advantage estimate
     epochs: int = 4
     minibatch: int = 1024
-    learning_rate: float = 3e-4
+    learning_rate: float = 3e-4  # at the start; a run lowers it to zero in a straight line
     clip: float = 0.2
-    entropy: float = 0.01
+    entropy: float = 0.001  # with 0.01, self-play became random and forgot how to win
     max_gradient: float = 0.5
 
 
