@@ -11,6 +11,8 @@ static func draw(on: CanvasItem, unit: Dictionary, pose: Dictionary) -> void:
 		"minion": _minion(on, unit, pose)
 		"tower": _tower(on, unit, pose)
 		"base": _base(on, unit, pose)
+		"camp": _creature(on, unit, pose, 1.0)
+		"warden": _creature(on, unit, pose, 1.9)
 
 
 static func draw_lance(on: CanvasItem, tip: Vector2, along: Vector2, team: int) -> void:
@@ -31,6 +33,8 @@ static func _hero(on: CanvasItem, unit: Dictionary, pose: Dictionary) -> void:
 	var look: Vector2 = pose.look
 	var side := 1.0 if look.x >= 0.0 else -1.0
 	_shadow(on, feet, 0.8)
+	if unit.strong > 0.0:  # a Warden's strength
+		_ellipse(on, feet, (1.25 + 0.08 * sin(pose.time * 6.0)) * U, Color(Palette.GOLD, 0.3))
 	on.draw_set_transform(feet, 0, Vector2(1, 0.58))
 	on.draw_arc(Vector2.ZERO, 0.95 * U, 0, TAU, 32, Color(Palette.TEAM[team], 0.8), 2.0)
 	on.draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -116,6 +120,39 @@ static func _minion(on: CanvasItem, unit: Dictionary, pose: Dictionary) -> void:
 		var corner := body + Vector2(-11, -1.35 * U)
 		on.draw_rect(Rect2(corner - Vector2.ONE, Vector2(24, 5)), Color("0a1014"))
 		on.draw_rect(Rect2(corner, Vector2(22.0 * unit.hp / unit.max_hp, 3)), Palette.TEAM[team])
+
+
+## Horned beasts of moss and stone. The Warden is the same, but huge and crowned with light.
+static func _creature(on: CanvasItem, unit: Dictionary, pose: Dictionary, size: float) -> void:
+	var team := int(unit.team)
+	var feet: Vector2 = pose.at
+	var breath: float = sin(pose.time * (9.0 if pose.walking else 2.0)) * 0.05
+	var side := 1.0 if pose.look.x >= 0.0 else -1.0
+	var part := func(corners: Array) -> PackedVector2Array:
+		return _shape(feet, corners.map(func(c: Array) -> Array: return [c[0] * side * size, c[1] * size]))
+	_shadow(on, feet, 0.9 * size)
+	var hide := _tint(Palette.DEEP[team], pose)
+	on.draw_colored_polygon(
+		part.call([[-0.85, 0.0], [0.6, 0.05], [0.85, -0.6], [0.35, -1.15 - breath], [-0.5, -1.2 - breath], [-0.95, -0.6]]),
+		hide
+	)
+	on.draw_colored_polygon(
+		part.call([[-0.6, -1.05], [-0.3, -1.45 - breath], [0.0, -1.1], [0.25, -1.35 - breath], [0.4, -0.95]]),
+		_tint(Color("5f7f63"), pose)
+	)
+	on.draw_colored_polygon(
+		part.call([[0.45, -0.95], [1.15, -0.75], [1.1, -0.35], [0.5, -0.25]]), hide.lightened(0.14)
+	)
+	on.draw_polyline(part.call([[0.6, -0.9], [0.85, -1.35], [1.25, -1.45]]), STEEL.darkened(0.1), 3.0 * size)
+	var eye: Vector2 = part.call([[0.85, -0.65]])[0]
+	on.draw_circle(eye, 2.2 * size, Palette.GOLD)
+	if size > 1.5:
+		for i in 3:
+			var glow: Vector2 = part.call([[-0.5 + 0.4 * i, -1.6 - 0.1 * sin(pose.time * 2.0 + i)]])[0]
+			on.draw_circle(glow, 7.0, Color(Palette.GOLD, 0.25))
+			on.draw_circle(glow, 3.0, Palette.GOLD)
+	if unit.hp < unit.max_hp:
+		_building_bar(on, unit, feet - Vector2(0, 2.1 * size * U))
 
 
 static func _tower(on: CanvasItem, unit: Dictionary, pose: Dictionary) -> void:

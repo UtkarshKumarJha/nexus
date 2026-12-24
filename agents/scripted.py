@@ -14,6 +14,7 @@ from simulation.combat import can_attack, gap
 from simulation.contracts import NEUTRAL, Action, Kind, Records
 from simulation.lanes import lane_centre, lane_y
 from simulation.movement import side
+from simulation.vision import sees
 
 # (entities, rules, tick, slot, seed of the match, command to fill in)
 type Bot = Callable[[Records, np.void, int, int, int, np.void], None]
@@ -90,7 +91,7 @@ def pusher(
     home_x = rules["hero_spawn_x"] * side(me)
     at_home = in_fountain(me, rules)
     health = me["hp"] / me["max_hp"]
-    enemy = nearest_enemy_hero(entities, slot)
+    enemy = nearest_enemy_hero(entities, rules, slot)
 
     if health < RETREAT_BELOW or (at_home and health < RECOVERED_ABOVE):
         to_x, to_y = home_x - me["x"], -me["y"]
@@ -128,7 +129,7 @@ def hunter(
     command: np.void,
 ) -> None:
     """Chase the enemy hero wherever no tower protects it. Otherwise, play like the pusher."""
-    me, enemy = entities[slot], nearest_enemy_hero(entities, slot)
+    me, enemy = entities[slot], nearest_enemy_hero(entities, rules, slot)
     healthy = me["hp"] / me["max_hp"] >= RETREAT_BELOW
     pusher(entities, rules, tick, slot, seed, command)
     recovering = command["action"] != Action.ATTACK and in_fountain(me, rules)
@@ -171,14 +172,15 @@ def order(
 
 
 @njit
-def nearest_enemy_hero(entities: Records, slot: int) -> int:
+def nearest_enemy_hero(entities: Records, rules: np.void, slot: int) -> int:
+    """The nearest one that the team sees, or -1."""
     best, nearest = -1, np.inf
     for other in range(len(entities)):
         unit = entities[other]
         if unit["kind"] != Kind.HERO or unit["team"] == entities[slot]["team"] or unit["hp"] <= 0.0:
             continue
         distance = gap(entities[slot], unit)
-        if distance < nearest:
+        if distance < nearest and sees(entities, rules, entities[slot]["team"], other):
             best, nearest = other, distance
     return best
 

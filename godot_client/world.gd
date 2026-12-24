@@ -16,6 +16,7 @@ var ruins: Array[Dictionary] = []
 var effects := Effects.new()
 var follow := -1  ## the hero in the middle of the picture, or -1
 var mine := -1  ## the hero this client plays, or -1
+var fog := Fog.new()
 var _age := 0.0  ## seconds since the newest snapshot
 var _time := 0.0
 var _pointer := Vector2.ZERO  ## the mouse, in window coordinates
@@ -30,6 +31,7 @@ func start(welcome: Dictionary) -> void:
 	lances = []
 	ruins = []
 	effects.clear()
+	fog.start(welcome.map)
 
 
 func show_snapshot(snapshot: Dictionary) -> void:
@@ -46,6 +48,7 @@ func show_snapshot(snapshot: Dictionary) -> void:
 				facing[id] = step.normalized()
 	for event: Dictionary in snapshot.events:
 		_react(event)
+	fog.look(snapshot.units, mine)
 
 
 func _react(event: Dictionary) -> void:
@@ -134,6 +137,7 @@ func _draw() -> void:
 	if map.is_empty():
 		return
 	Scenery.draw(self, map)
+	fog.draw(self)
 	var shown: Array = units.values().filter(
 		func(unit: Dictionary) -> bool: return unit.hp > 0.0
 	)
@@ -146,7 +150,7 @@ func _draw() -> void:
 	shown.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool: return a.y - a.x < b.y - b.x
 	)
-	var guarded := [false, false]
+	var guarded := [false, false, false]
 	for unit: Dictionary in shown:
 		if unit.kind == "tower":
 			guarded[int(unit.team)] = true

@@ -21,6 +21,7 @@ from simulation import (
     step,
 )
 from simulation.combat import can_attack, gap
+from simulation.vision import visible
 from tests.helpers import BLUE_HERO, RED_HERO, Records, place, play
 
 ROWS = 8
@@ -28,7 +29,7 @@ ROWS = 8
 
 def choices(state: MatchState, slot: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     enemies = np.zeros(ROWS, np.int64)
-    find_rows(state.entities, slot, 1 - slot, enemies)
+    find_rows(state.entities, visible(state.entities, state.rules, slot), slot, 1 - slot, enemies)
     moves, actions = np.zeros(len(MOVES), np.bool_), np.zeros(len(Action), np.bool_)
     targets = np.zeros((len(Action), ROWS), np.bool_)
     find_masks(state.entities, state.rules, state.tick, slot, enemies, moves, actions, targets)

@@ -86,6 +86,7 @@ class Arena:
             raise OrderError("that seat is not free")
         self.seated[int(seat)] = viewer
         self._tell(viewer, {"type": "seat", "seat": int(seat)})
+        self._tell(viewer, snapshot(self.live, int(seat) % 2))
         self._send(self._seats())
         self._check()
 
@@ -132,9 +133,19 @@ class Arena:
         while self.live.match.outcome is Outcome.ONGOING:
             await self.ready.wait()
             self.live.tick()
-            self._send(snapshot(self.live))
+            self._show()
             due = max(due + DT / self.speed, clock() - CATCH_UP)
             await asyncio.sleep(max(due - clock(), 0.0))
+
+    def _show(self) -> None:
+        """Send everybody what they may see: players their team's view, spectators everything."""
+        teams = {viewer: seat % 2 for seat, viewer in self.seated.items()}
+        views: dict[int | None, Message] = {}
+        for viewer in list(self.viewers):
+            team = teams.get(viewer)
+            if team not in views:
+                views[team] = snapshot(self.live, team)
+            self._tell(viewer, views[team])
 
     def _send(self, message: Message) -> None:
         for viewer in list(self.viewers):

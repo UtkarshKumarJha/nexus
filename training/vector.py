@@ -29,6 +29,7 @@ from simulation import (
 from simulation.contracts import Records
 from simulation.kernel import advance
 from simulation.match import MAX_EVENTS
+from simulation.vision import visible
 from training.telemetry import STATS, record
 
 type Array = npt.NDArray[np.generic]
@@ -300,9 +301,13 @@ def _look_one(
     targets: Array,
 ) -> None:
     enemies = targets.shape[2]
+    seen = np.zeros((TEAMS, len(units)), np.bool_)
+    for team in range(TEAMS):
+        seen[team] = visible(units, rules, team)
     for seat in range(len(rows)):
         foes, friends, team = rows[seat, :enemies], rows[seat, enemies:], units[seat]["team"]
-        find_rows(units, seat, 1 - team, foes)
-        find_rows(units, seat, team, friends)
-        observe(units, projectiles, rules, tick, seat, foes, friends, observations[seat])
+        find_rows(units, seen[team], seat, 1 - team, foes)
+        find_rows(units, seen[team], seat, team, friends)
+        known = seen[team], foes, friends
+        observe(units, projectiles, rules, tick, seat, *known, observations[seat])
         find_masks(units, rules, tick, seat, foes, moves[seat], actions[seat], targets[seat])

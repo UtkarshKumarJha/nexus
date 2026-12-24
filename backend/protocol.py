@@ -6,8 +6,9 @@ from simulation import EventKind, Kind, MatchConfig, MatchState
 from simulation.config import DT, TICKS_PER_SECOND
 from simulation.lanes import BEND, lane_y
 from simulation.match import lane_centres
+from simulation.vision import sees, sees_place, sight
 
-PROTOCOL = 3
+PROTOCOL = 4
 
 type Message = dict[str, Any]
 
@@ -35,6 +36,7 @@ def welcome(live: Shown) -> Message:
         "map": {
             "half_length": config.half_length,
             "half_width": config.half_width,
+            "fog": bool(config.fog),
             "lanes": [
                 [[x, lane_y(centre, x, live.match.rules)] for x in _turns(config)]
                 for centre in lane_centres(config)
@@ -51,13 +53,27 @@ def _turns(config: MatchConfig) -> list[float]:
     return [-config.base_x, -bend, bend, config.base_x]
 
 
-def snapshot(live: Shown) -> Message:
-    """Sent after every tick: all living units, dead heroes, and what just happened."""
+def snapshot(live: Shown, team: int | None = None) -> Message:
+    """Sent after every tick: living units, dead heroes, and what just happened.
+
+    For a player it leaves out what their team does not see. Without a team, it holds everything.
+    """
     match = live.match
-    units = []
-    for slot, unit in enumerate(match.entities):
+    entities, rules = match.entities, match.rules
+
+    def seen(slot: int) -> bool:
+        return team is None or slot < 0 or bool(sees(entities, rules, team, slot))
+
+    units, hidden = [], []
+    for slot, unit in enumerate(entities):
         kind = Kind(int(unit["kind"]))
-        if unit["hp"] <= 0.0 and kind != Kind.HERO:
+        alive = unit["hp"] > 0.0
+        if not alive and kind != Kind.HERO:
+            continue
+        if alive and not seen(slot):
+            if kind == Kind.HERO:
+                score = {name: int(unit[name]) for name in ("team", "level", "kills", "deaths")}
+                hidden.append({"id": slot} | score)
             continue
         shown: Message = {
             "id": unit_id(live, slot),
@@ -69,6 +85,7 @@ def snapshot(live: Shown) -> Message:
             "max_hp": float(unit["max_hp"]),
             "radius": float(unit["radius"]),
             "reach": float(unit["attack_range"]),
+            "sight": sight(unit, rules),
         }
         if kind == Kind.HERO:
             shown |= {
@@ -77,6 +94,7 @@ def snapshot(live: Shown) -> Message:
                 "level": int(unit["level"]),
                 "kills": int(unit["kills"]),
                 "deaths": int(unit["deaths"]),
+                "strong": round(max(int(unit["strong_until"]) - match.tick, 0) * DT, 2),
                 "waits": {
                     name: round(max(int(unit[field]) - match.tick, 0) * DT, 2)
                     for name, field in (
@@ -93,6 +111,7 @@ def snapshot(live: Shown) -> Message:
         "time": match.tick / TICKS_PER_SECOND,
         "outcome": match.outcome.name.lower(),
         "units": units,
+        "hidden": hidden,  # enemy heroes somewhere out of sight: what the score would tell
         "lances": [
             {
                 "id": owner,
@@ -101,6 +120,7 @@ def snapshot(live: Shown) -> Message:
             }
             for owner, lance in enumerate(match.projectiles)
             if lance["left"] > 0.0
+            and (team is None or sees_place(entities, rules, team, lance["x"], lance["y"]))
         ],
         "events": [
             {
@@ -110,6 +130,7 @@ def snapshot(live: Shown) -> Message:
                 "amount": float(event["amount"]),
             }
             for event in match.events
+            if seen(int(event["source"])) and seen(int(event["target"]))
         ],
     }
 

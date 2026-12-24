@@ -165,6 +165,11 @@ class MatchConfig:
     camp_respawn: float = 60.0
     warden_first: float = 120.0  # when the Wardens appear
     warden_respawn: float = 120.0
+    fog: int = 0  # 1 hides what is far from every unit of a team
+    hero_sight: float = 12.0
+    wave_sight: float = 9.0  # of a minion
+    building_sight: float = 12.0
+
     leash: float = 6.0  # a creature chased further than this from home gives up
     blessing: float = 0.25  # extra damage for a team that defeated a Warden
     blessing_time: float = 60.0
@@ -191,6 +196,11 @@ class MatchConfig:
             raise ValueError("lanes must be 1 or 3")
         if self.jungle not in (0, 1) or self.jungle > self.lanes // 3:
             raise ValueError("jungle must be 0, or 1 on a map with 3 lanes")
+        if self.fog not in (0, 1):
+            raise ValueError("fog must be 0 or 1")
+        reach = max(self.hero.attack_range, self.lance_range) + self.hero.radius
+        if self.hero_sight < reach + max(self.base.radius, self.warden.radius):
+            raise ValueError("a hero must see everything that it can hit")
         spawn_reach = self.spawn_jitter + self.hero.radius
         spawn_width = spawn_reach + 2.0 * self.hero.radius * (self.heroes_per_team - 1)
         if not (
@@ -215,6 +225,7 @@ def three_lanes(heroes_per_team: int = 5) -> MatchConfig:
         heroes_per_team=heroes_per_team,
         lanes=3,
         jungle=1,
+        fog=1,
         half_length=40.0,
         half_width=22.0,
         base_x=37.0,

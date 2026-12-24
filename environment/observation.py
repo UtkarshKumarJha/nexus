@@ -12,9 +12,11 @@ from simulation.combat import can_attack, gap
 from simulation.contracts import NEUTRAL, Kind, Records
 from simulation.levels import experience_for
 from simulation.movement import side
+from simulation.vision import sees_place, visible
 
 type Floats = npt.NDArray[np.float32]
 type Slots = npt.NDArray[np.int64]
+type Flags = npt.NDArray[np.bool_]
 
 MINION_ROWS = 5
 CREATURE_ROWS = 2  # only on maps with a jungle, among the enemies
@@ -65,54 +67,56 @@ def feature_names(entities: Records, slot: int = 0) -> list[str]:
             for name in ENEMY_HERO
         ),
         *(f"ally.{row}.{name}" for row in row_names(entities, slot, team) for name in ALLY),
-        *(_strong_names(entities, slot) if has_jungle(entities) else []),
+        *(_large_map_names(entities, slot) if has_jungle(entities) else []),
     ]
 
 
-def _strong_names(entities: Records, slot: int) -> list[str]:
-    """How long each hero stays stronger after a Warden's death."""
+def _large_map_names(entities: Records, slot: int) -> list[str]:
+    """How long each hero stays stronger after a Warden's death, and which enemies are hidden."""
     team = int(entities["team"][slot])
-    enemies, allies = row_names(entities, slot, 1 - team), row_names(entities, slot, team)
+    enemies = [r for r in row_names(entities, slot, 1 - team) if r.startswith("hero")]
+    allies = [r for r in row_names(entities, slot, team) if r.startswith("hero")]
     return [
         "self.strong",
-        *(f"enemy.{row}.strong" for row in enemies if row.startswith("hero")),
-        *(f"ally.{row}.strong" for row in allies if row.startswith("hero")),
+        *(f"enemy.{row}.strong" for row in enemies),
+        *(f"ally.{row}.strong" for row in allies),
+        *(f"enemy.{row}.hidden" for row in enemies),
     ]
 
 
 @njit
-def find_rows(entities: Records, slot: int, team: int, rows: Slots) -> None:
-    """The slots of a team's units in a fixed order, or -1 for those missing or dead.
+def find_rows(entities: Records, seen: Flags, slot: int, team: int, rows: Slots) -> None:
+    """The slots of a team's units in a fixed order, or -1 for those not in `seen`.
 
     Heroes, then the nearest minions, then towers and the base, then the nearest creatures if
-    there is room for them. `slot` itself is left out.
+    there is room for them. `slot` itself is left out. `seen` comes from `simulation.vision`.
     """
     me, row = entities[slot], 0
     for other in range(len(entities)):
         unit = entities[other]
         if unit["kind"] == Kind.HERO and unit["team"] == team and other != slot:
-            rows[row] = other if unit["hp"] > 0.0 else -1
+            rows[row] = other if seen[other] else -1
             row += 1
-    nearest(entities, me, team, rows[row : row + MINION_ROWS])
+    nearest(entities, seen, me, team, rows[row : row + MINION_ROWS])
     row += MINION_ROWS
     for kind in (Kind.TOWER, Kind.BASE):
         for other in range(len(entities)):
             unit = entities[other]
             if unit["kind"] == kind and unit["team"] == team:
-                rows[row] = other if unit["hp"] > 0.0 else -1
+                rows[row] = other if seen[other] else -1
                 row += 1
     if row < len(rows):
-        nearest(entities, me, NEUTRAL, rows[row:])
+        nearest(entities, seen, me, NEUTRAL, rows[row:])
 
 
 @njit
-def nearest(entities: Records, me: np.void, team: int, rows: Slots) -> None:
-    """The slots of a team's living minions, or of creatures, nearest first."""
+def nearest(entities: Records, seen: Flags, me: np.void, team: int, rows: Slots) -> None:
+    """The slots of a team's minions, or of creatures, that are seen. Nearest first."""
     distances = np.full(len(rows), np.inf)
     rows[:] = -1
     for other in range(len(entities)):
         unit = entities[other]
-        if unit["team"] != team or unit["hp"] <= 0.0:
+        if unit["team"] != team or not seen[other]:
             continue
         if team != NEUTRAL and unit["kind"] != Kind.MINION:
             continue
@@ -130,6 +134,7 @@ def observe(
     rules: np.void,
     tick: int,
     slot: int,
+    seen: Flags,
     enemies: Slots,
     allies: Slots,
     out: Floats,
@@ -148,11 +153,11 @@ def observe(
         if enemy["team"] == me["team"]:
             continue
         forward = -side(me)
-        if enemy["hp"] > 0.0:
+        if seen[other]:
             out[k] = enemy["level"] / rules["max_level"]
             out[k + 1] = enemy["vx"] * forward / SPEED_SCALE
             out[k + 2] = enemy["vy"] * forward / SPEED_SCALE
-        if lance["left"] > 0.0:
+        if lance["left"] > 0.0 and sees_place(entities, rules, me["team"], lance["x"], lance["y"]):
             out[k + 3] = 1.0
             out[k + 4] = (lance["x"] - me["x"]) * forward / OFFSET_SCALE
             out[k + 5] = (lance["y"] - me["y"]) * forward / OFFSET_SCALE
@@ -163,7 +168,7 @@ def observe(
             _unit(me, entities[other], out[k:])
         k += len(ALLY)
     if k == len(out):
-        return  # no jungle, so nothing makes a hero stronger
+        return  # the small map: nothing makes a hero stronger or hides it
     out[k] = _wait(me["strong_until"], tick, rules["blessing_time"])
     for allies_turn in (False, True):
         for other in range(len(projectiles)):
@@ -171,6 +176,10 @@ def observe(
             if other != slot and (hero["team"] == me["team"]) == allies_turn:
                 k += 1
                 out[k] = _wait(hero["strong_until"], tick, rules["blessing_time"])
+    for other in range(len(projectiles)):
+        if entities[other]["team"] != me["team"]:
+            k += 1
+            out[k] = entities[other]["hp"] > 0.0 and not seen[other]
 
 
 @njit
@@ -242,8 +251,9 @@ def observation(
     team = int(entities["team"][slot])
     enemies = np.zeros(len(row_names(entities, slot, 1 - team)), np.int64)
     allies = np.zeros(len(row_names(entities, slot, team)), np.int64)
-    find_rows(entities, slot, 1 - team, enemies)
-    find_rows(entities, slot, team, allies)
+    seen = visible(entities, rules, team)
+    find_rows(entities, seen, slot, 1 - team, enemies)
+    find_rows(entities, seen, slot, team, allies)
     out = np.zeros(len(feature_names(entities, slot)), np.float32)
-    observe(entities, projectiles, rules, tick, slot, enemies, allies, out)
+    observe(entities, projectiles, rules, tick, slot, seen, enemies, allies, out)
     return out

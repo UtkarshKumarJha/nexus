@@ -9,6 +9,7 @@ import numpy.typing as npt
 from environment.actions import MOVES, find_masks, give_order
 from environment.observation import feature_names, find_rows, observe, row_names
 from simulation import Action, MatchState
+from simulation.vision import visible
 
 
 class View(NamedTuple):
@@ -29,16 +30,17 @@ class Seat:
     def look(self, match: MatchState) -> View:
         """What the hero sees and may do now. `order` refers to the enemies seen here."""
         units, slot, tick = match.entities, self.slot, match.tick
-        find_rows(units, slot, 1 - self.team, self.enemies)
-        find_rows(units, slot, self.team, self.allies)
+        seen = visible(units, match.rules, self.team)
+        find_rows(units, seen, slot, 1 - self.team, self.enemies)
+        find_rows(units, seen, slot, self.team, self.allies)
         view = View(
             np.zeros(self.features, np.float32),
             np.zeros(len(MOVES), np.bool_),
             np.zeros(len(Action), np.bool_),
             np.zeros((len(Action), len(self.enemies)), np.bool_),
         )
-        rows = self.enemies, self.allies
-        observe(units, match.projectiles, match.rules, tick, slot, *rows, view.observation)
+        known = seen, self.enemies, self.allies
+        observe(units, match.projectiles, match.rules, tick, slot, *known, view.observation)
         find_masks(units, match.rules, tick, slot, self.enemies, *view[1:])
         return view
 

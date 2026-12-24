@@ -38,6 +38,8 @@ func show_snapshot(snapshot: Dictionary) -> void:
 			"hero": heroes[int(unit.id)] = unit
 			"tower": towers[team] += unit.hp / unit.max_hp / lanes
 			"base": bases[team] = unit.hp / unit.max_hp
+	for hero: Dictionary in snapshot.hidden:
+		heroes[int(hero.id)] = hero
 	queue_redraw()
 
 
@@ -102,7 +104,9 @@ func _team(team: int, corner: Vector2) -> void:
 
 
 func _heroes_of(team: int) -> Array:
-	return heroes.keys().filter(func(id: int) -> bool: return id % 2 == team)
+	var ids := heroes.keys().filter(func(id: int) -> bool: return id % 2 == team)
+	ids.sort()
+	return ids
 
 
 ## Everyone's in a duel. In larger teams only the own ones, to keep the picture calm.
@@ -123,6 +127,9 @@ func _hero(id: int, corner: Vector2, color: Color) -> void:
 	var score := "Lv %d    %d / %d" % [hero.level, hero.kills, hero.deaths]
 	var width := WIDTH - 30
 	_right(score, corner + Vector2(width, 24), 14, Palette.TEXT)
+	if not hero.has("hp"):
+		_left("Out of sight", corner + Vector2(0, 46), 14, Palette.MUTED)
+		return
 	if hero.hp <= 0.0:
 		_left("Back in %d s" % ceili(hero.waits.respawn), corner + Vector2(0, 46), 14, Palette.GOLD)
 		return
