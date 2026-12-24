@@ -203,9 +203,10 @@ def main() -> None:
     bots = [p.name.lower() for p in Player if p not in (Player.LEARNER, HELD_OUT)]
     choices = ["self", *bots]
     parser.add_argument("--opponents", nargs="+", choices=choices, default=RunConfig(0).opponents)
+    parser.add_argument("--threads", type=int, default=THREADS, help="2 each for several runs")
     given = parser.parse_args()
-    torch.set_num_threads(THREADS)
-    numba.set_num_threads(min(THREADS, numba.get_num_threads()))
+    torch.set_num_threads(given.threads)
+    numba.set_num_threads(min(given.threads, numba.get_num_threads()))
     config = RunConfig(given.seed, tuple(given.opponents), updates=given.updates)
     train(RUNS / given.name, None if given.resume else config)
 
