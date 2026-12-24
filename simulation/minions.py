@@ -8,6 +8,7 @@ from numba import njit
 from simulation.combat import gap, is_protected
 from simulation.config import DT
 from simulation.contracts import Kind, Records, Team
+from simulation.lanes import lane_y
 from simulation.movement import side
 
 LOOK_AHEAD = 4.0  # how far in front of itself a marching minion aims for its lane
@@ -28,7 +29,8 @@ def spawn_wave(entities: Records, wave: Records, rules: np.void, tick: int) -> N
             entities[slot] = wave[ready]  # written for red; blue is its mirror image
             unit["team"], unit["spawned_at"] = team, tick
             if team == Team.BLUE:
-                unit["x"], unit["y"], unit["lane_y"] = -unit["x"], -unit["y"], -unit["lane_y"]
+                unit["x"], unit["y"] = -unit["x"], -unit["y"]
+                unit["lane"], unit["lane_y"] = -unit["lane"], -unit["lane_y"]
             ready += 1
 
 
@@ -50,7 +52,7 @@ def minions_choose(entities: Records, rules: np.void) -> None:
 
 
 @njit
-def minions_walk(entities: Records) -> None:
+def minions_walk(entities: Records, rules: np.void) -> None:
     """Close in on the target until it is in reach, or march along the lane.
 
     All steps are chosen before anyone moves. Otherwise the second of two minions that walk
@@ -61,7 +63,8 @@ def minions_walk(entities: Records) -> None:
         minion = entities[slot]
         if minion["kind"] != Kind.MINION or minion["hp"] <= 0.0:
             continue
-        to_x, to_y = -side(minion) * LOOK_AHEAD, minion["lane_y"] - minion["y"]
+        to_x = -side(minion) * LOOK_AHEAD
+        to_y = lane_y(minion["lane"], minion["x"] + to_x, rules) + minion["lane_y"] - minion["y"]
         if minion["target"] >= 0:
             target = entities[minion["target"]]
             if gap(minion, target) <= minion["attack_range"]:

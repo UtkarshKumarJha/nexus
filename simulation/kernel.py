@@ -42,7 +42,7 @@ def advance(
 
     before_x, before_y = entities["x"].copy(), entities["y"].copy()
     heroes_walk(entities, commands, tick)
-    minions_walk(entities)
+    minions_walk(entities, rules)
     resolve(entities, before_x, before_y, rules, tick)
 
     heroes_act(entities, projectiles, commands, hits, log, rules, tick)

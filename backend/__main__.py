@@ -8,6 +8,7 @@ uv run python -m backend --replay replays/some-match.npz
 
 import argparse
 import logging
+from dataclasses import replace
 from pathlib import Path
 
 import torch
@@ -16,6 +17,7 @@ import uvicorn
 from backend.app import create_app
 from backend.arena import contest, rerun
 from simulation import MatchConfig
+from simulation.config import three_lanes
 
 
 def main() -> None:
@@ -25,6 +27,7 @@ def main() -> None:
     parser.add_argument("--blue", default="pusher", help=who)
     parser.add_argument("--red", default="hunter", help=who)
     parser.add_argument("--heroes", type=int, default=1, help="in each team")
+    parser.add_argument("--map", choices=("lane", "three-lanes"), default="lane")
     parser.add_argument("--seed", type=int, default=0, help="of the first match")
     parser.add_argument("--speed", type=float, default=1.0, help="2 plays twice as fast")
     parser.add_argument("--save", action="store_true", help="keep every match in replays/")
@@ -37,7 +40,8 @@ def main() -> None:
         arena = rerun(given.replay, given.speed)
     else:
         save_to = Path("replays") if given.save else None
-        game = MatchConfig(heroes_per_team=given.heroes)
+        game = three_lanes(given.heroes) if given.map == "three-lanes" else MatchConfig()
+        game = replace(game, heroes_per_team=given.heroes)
         arena = contest(given.blue, given.red, given.seed, given.speed, game, save_to)
     uvicorn.run(
         create_app(arena),

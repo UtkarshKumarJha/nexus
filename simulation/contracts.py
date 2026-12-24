@@ -65,7 +65,8 @@ ENTITY = np.dtype(
         ("kind", "i8"),
         ("team", "i8"),
         ("target", "i8"),  # whom a tower or minion goes for: an entity slot, or -1
-        ("lane_y", "f8"),  # the line a minion marches along
+        ("lane", "f8"),  # the y of the middle of a minion's lane
+        ("lane_y", "f8"),  # its own place beside that middle
         ("spawned_at", "i8"),  # tells apart minions that use the same slot one after another
         # Ticks at which something becomes possible again.
         ("attack_ready", "i8"),

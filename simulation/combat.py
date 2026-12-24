@@ -35,13 +35,13 @@ def gap(a: np.void, b: np.void) -> float:
 
 @njit
 def is_protected(entities: Records, unit: np.void) -> bool:
-    """A base cannot be hurt while a tower of its team stands."""
+    """A base cannot be hurt before one of its team's towers has fallen."""
     if unit["kind"] != Kind.BASE:
         return False
     for other in entities:
-        if other["kind"] == Kind.TOWER and other["team"] == unit["team"] and other["hp"] > 0.0:
-            return True
-    return False
+        if other["kind"] == Kind.TOWER and other["team"] == unit["team"] and other["hp"] <= 0.0:
+            return False
+    return True
 
 
 @njit

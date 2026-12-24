@@ -66,7 +66,7 @@ def record(
             stats[target, DEATHS] += 1.0
             if source < seats:
                 stats[source, KILLS] += 1.0
-                stats[source, LATE_KILLS] += 0.0 if tower_stands(entities, target) else 1.0
+                stats[source, LATE_KILLS] += 1.0 if lost_a_tower(entities, target) else 0.0
     for seat in range(seats):
         hero, command = entities[seat], commands[seat]
         stats[seat, TICKS] += 1.0
@@ -82,9 +82,9 @@ def record(
 
 
 @njit
-def tower_stands(entities: Records, hero: int) -> bool:
+def lost_a_tower(entities: Records, hero: int) -> bool:
     for unit in entities:
         if unit["kind"] == Kind.TOWER and unit["team"] == entities[hero]["team"]:
-            if unit["hp"] > 0.0:
+            if unit["hp"] <= 0.0:
                 return True
     return False

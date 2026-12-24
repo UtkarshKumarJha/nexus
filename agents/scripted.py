@@ -12,6 +12,7 @@ from numba import njit
 
 from simulation.combat import can_attack, gap
 from simulation.contracts import Action, Kind, Records
+from simulation.lanes import lane_centre, lane_y
 from simulation.movement import side
 
 # (entities, rules, tick, slot, seed of the match, command to fill in)
@@ -135,7 +136,9 @@ def hunter(
         return
     target = entities[enemy]
     home = side(me)
-    reach, _ = tower_limit(entities, slot)
+    if rules["lanes"] > 1 and abs(target["y"] - me["y"]) > rules["lane_gap"] / 2:
+        return  # another lane: getting there takes longer than the chance lasts
+    reach, _ = tower_limit(entities, rules, slot)
     if target["x"] * home < reach - me["attack_range"]:
         return
     distance = gap(me, target)
@@ -197,28 +200,37 @@ def best_target(entities: Records, slot: int) -> int:
 
 @njit
 def where_to_stand(entities: Records, rules: np.void, slot: int) -> tuple[float, float]:
-    """Just behind the front of the own wave, but outside a tower that has nobody else to shoot."""
+    """In the own lane, just behind the front of the wave, but outside a tower that would shoot."""
     me = entities[slot]
     home = side(me)
+    lane = lane_centre(slot // 2, home, rules)
     front, leader = np.inf, False
     for unit in entities:
-        if unit["kind"] == Kind.MINION and unit["team"] == me["team"] and unit["hp"] > 0.0:
+        if (
+            unit["kind"] == Kind.MINION
+            and unit["team"] == me["team"]
+            and unit["lane"] == lane
+            and unit["hp"] > 0.0
+        ):
             front, leader = min(front, unit["x"] * home), True
     stand = front + BEHIND_WAVE if leader else rules["tower_x"] - WAIT_AHEAD
-    limit, tower_stands = tower_limit(entities, slot)
+    limit, tower_stands = tower_limit(entities, rules, slot)
     stand = max(stand, limit) if tower_stands else -rules["base_x"] + me["attack_range"]
-    return stand * home, LANE * home
+    return stand * home, lane_y(lane, stand, rules) + LANE * home
 
 
 @njit
-def tower_limit(entities: Records, slot: int) -> tuple[float, bool]:
-    """How far a hero can go before a tower would shoot it, and whether any enemy tower stands."""
+def tower_limit(entities: Records, rules: np.void, slot: int) -> tuple[float, bool]:
+    """How far a hero can go in its lane before a tower would shoot it, and whether one stands."""
     me = entities[slot]
     home = side(me)
+    lane = lane_centre(slot // 2, home, rules)
     limit, tower_stands = -np.inf, False
     for i in range(len(entities)):
         tower = entities[i]
         if tower["kind"] != Kind.TOWER or tower["team"] == me["team"] or tower["hp"] <= 0.0:
+            continue
+        if tower["y"] != lane:
             continue
         tower_stands = True
         distracted = tower["target"] >= 0 and tower["target"] != slot

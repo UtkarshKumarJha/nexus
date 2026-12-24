@@ -105,13 +105,17 @@ func _process(delta: float) -> void:
 
 
 func _move_camera(delta: float) -> void:
-	var zoom := 1.0
+	var picture := get_viewport_rect().size
+	# The whole platform, with a little space around it.
+	var corner := Iso.GROUND.basis_xform(Vector2(map.get("half_length", 30.0), map.get("half_width", 8.0)))
+	var other := Iso.GROUND.basis_xform(Vector2(map.get("half_length", 30.0), -map.get("half_width", 8.0)))
+	var zoom := minf(1.0, minf(picture.x / (2.1 * corner.x), picture.y / (2.2 * absf(other.y))))
 	var focus := Vector2.ZERO
 	for unit: Dictionary in units.values():
 		if unit.kind == "hero" and int(unit.id) == follow:
 			zoom = CLOSE_UP
 			focus = _position_of(unit)
-	var middle := get_viewport_rect().size / 2.0
+	var middle := picture / 2.0
 	var glide := 1.0 - exp(-6.0 * delta)
 	scale = scale.lerp(Vector2.ONE * zoom, glide)
 	position = position.lerp(middle - focus * zoom, glide) if position != Vector2.ZERO else middle

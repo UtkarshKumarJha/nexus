@@ -17,6 +17,7 @@ from simulation.contracts import (
     Team,
 )
 from simulation.kernel import advance
+from simulation.lanes import lane_centre, lane_y
 
 MAX_EVENTS = 128  # in one tick; far more than every unit attacking and dying at once
 
@@ -47,12 +48,12 @@ def new_match(config: MatchConfig, seed: int) -> MatchState:
     rows -= rows.mean()
     red_layout = [
         *((Kind.HERO, config.hero, config.hero_spawn_x + jitter_x, jitter_y + y) for y in rows),
-        (Kind.TOWER, config.tower, config.tower_x, 0.0),
+        *((Kind.TOWER, config.tower, config.tower_x, y) for y in lane_centres(config)),
         (Kind.BASE, config.base, config.base_x, 0.0),
     ]
     buildings_and_heroes = len(red_layout) * len(Team)
     wave_size = config.melee_per_wave + config.ranged_per_wave
-    minions = config.waves_at_once * wave_size * len(Team)
+    minions = config.waves_at_once * wave_size * config.lanes * len(Team)
     entities = np.zeros(buildings_and_heroes + minions, ENTITY)
     entities["target"] = -1
     entities["kind"][buildings_and_heroes:] = Kind.MINION  # free slots until a wave spawns
@@ -71,14 +72,23 @@ def new_match(config: MatchConfig, seed: int) -> MatchState:
 
 
 def _wave(config: MatchConfig) -> Records:
-    """Minions side by side, from the inside out on alternating sides of the centre line."""
+    """In every lane, minions side by side: from the inside out on alternating sides."""
     stats = [config.melee] * config.melee_per_wave + [config.ranged] * config.ranged_per_wave
-    wave = np.zeros(len(stats), ENTITY)
-    for i, minion in enumerate(stats):
-        y = (config.wave_lane + i // 2) * (1.0 if i % 2 == 0 else -1.0)
-        _place(wave[i], Kind.MINION, Team.RED, minion, config.wave_x, y)
-        wave[i]["lane_y"] = y
+    lanes, rules = lane_centres(config), rules_record(config)
+    wave = np.zeros(len(stats) * len(lanes), ENTITY)
+    for i, unit in enumerate(wave):
+        lane, place = lanes[i // len(stats)], i % len(stats)
+        beside = (config.wave_lane + place // 2) * (1.0 if place % 2 == 0 else -1.0)
+        y = lane_y(lane, config.wave_x, rules) + beside
+        _place(unit, Kind.MINION, Team.RED, stats[place], config.wave_x, y)
+        unit["lane"], unit["lane_y"] = lane, beside
     return wave
+
+
+def lane_centres(config: MatchConfig) -> list[float]:
+    """The middle of each lane, in red's order."""
+    rules = rules_record(config)
+    return [lane_centre(number, 1.0, rules) for number in range(config.lanes)]
 
 
 def _place(unit: np.void, kind: Kind, team: Team, stats: UnitStats, x: float, y: float) -> None:

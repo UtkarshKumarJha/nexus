@@ -12,7 +12,8 @@ var time := 0.0
 var outcome := "ongoing"
 var status := "Connecting ..."
 var heroes := {}  ## id -> newest state
-var towers := [0.0, 0.0]  ## share of hp left
+var lanes := 1  ## and so many towers in each team
+var towers := [0.0, 0.0]  ## share of hp left, of all of them together
 var bases := [0.0, 0.0]
 var open_seats: Array = []  ## seats that wait for a person
 var mine := -1  ## the hero this client plays, or -1
@@ -21,6 +22,7 @@ var mine := -1  ## the hero this client plays, or -1
 func start(welcome: Dictionary) -> void:
 	names = welcome.names
 	time_limit = welcome.time_limit
+	lanes = welcome.map.lanes.size()
 	outcome = "ongoing"
 
 
@@ -34,7 +36,7 @@ func show_snapshot(snapshot: Dictionary) -> void:
 		var team := int(unit.team)
 		match unit.kind:
 			"hero": heroes[int(unit.id)] = unit
-			"tower": towers[team] = unit.hp / unit.max_hp
+			"tower": towers[team] += unit.hp / unit.max_hp / lanes
 			"base": bases[team] = unit.hp / unit.max_hp
 	queue_redraw()
 
@@ -93,8 +95,8 @@ func _team(team: int, corner: Vector2) -> void:
 	for id: int in _heroes_of(team):
 		_hero(id, Vector2(x, y), Palette.TEAM[team])
 		y += HERO + (ABILITIES if _shows_abilities(id) else 0.0)
-	_left("Tower", Vector2(x, y + 17), 12, Palette.MUTED)
-	_bar(Vector2(x + 40, y + 8), 70, 8, towers[team], Palette.TEAM[team])
+	_left("Towers" if lanes > 1 else "Tower", Vector2(x, y + 17), 12, Palette.MUTED)
+	_bar(Vector2(x + 46, y + 8), 66, 8, towers[team], Palette.TEAM[team])
 	_left("Base", Vector2(x + 124, y + 17), 12, Palette.MUTED)
 	_bar(Vector2(x + 158, y + 8), 80, 8, bases[team], Palette.TEAM[team])
 

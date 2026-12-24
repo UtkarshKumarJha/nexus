@@ -138,17 +138,18 @@ def observe(
 def _match_and_self(entities: Records, rules: np.void, tick: int, slot: int, out: Floats) -> int:
     me = entities[slot]
     forward = -side(me)
-    own_exposed, enemy_exposed, in_reach, targeted = True, True, False, False
+    own_exposed, enemy_exposed, in_reach, targeted = False, False, False, False
     for other in range(len(entities)):
         tower = entities[other]
-        if tower["kind"] != Kind.TOWER or tower["hp"] <= 0.0:
+        if tower["kind"] != Kind.TOWER:
             continue
+        fallen = tower["hp"] <= 0.0
         if tower["team"] == me["team"]:
-            own_exposed = False
+            own_exposed |= fallen
         else:
-            enemy_exposed = False
+            enemy_exposed |= fallen
             in_reach |= can_attack(entities, other, slot)
-            targeted |= tower["target"] == slot
+            targeted |= not fallen and tower["target"] == slot
     alive, level = me["hp"] > 0.0, me["level"]
     longest_death = rules["respawn_time"] + (level - 1) * rules["respawn_per_level"]
     reached = experience_for(level, rules["level_experience"])

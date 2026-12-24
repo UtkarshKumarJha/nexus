@@ -55,6 +55,8 @@ class MatchConfig:
     """
 
     heroes_per_team: int = 1
+    lanes: int = 1  # or 3, which needs a map as wide as `three_lanes` makes it
+    lane_gap: float = 14.0  # between the middles of neighbouring lanes
 
     half_length: float = 30.0
     half_width: float = 8.0
@@ -156,6 +158,8 @@ class MatchConfig:
             raise ValueError("minion counts must not be negative")
         if self.heroes_per_team < 1:
             raise ValueError("heroes_per_team must be at least 1")
+        if self.lanes not in (1, 3):
+            raise ValueError("lanes must be 1 or 3")
         spawn_reach = self.spawn_jitter + self.hero.radius
         spawn_width = spawn_reach + 2.0 * self.hero.radius * (self.heroes_per_team - 1)
         if not (
@@ -168,8 +172,25 @@ class MatchConfig:
                 "tower, hero spawn and base must lie in that order between the centre "
                 "and the edge of the map without overlapping"
             )
-        if max(self.tower.radius, self.base.radius, spawn_width) > self.half_width:
+        outermost = self.lane_gap if self.lanes == 3 else 0.0
+        width = max(outermost + self.tower.radius, self.base.radius, spawn_width)
+        if width > self.half_width:
             raise ValueError("half_width is too narrow for the units in the lane")
+
+
+def three_lanes(heroes_per_team: int = 5) -> MatchConfig:
+    """The larger map, with a tower in each lane. A base is open once any of its towers falls."""
+    return MatchConfig(
+        heroes_per_team=heroes_per_team,
+        lanes=3,
+        half_length=40.0,
+        half_width=22.0,
+        base_x=37.0,
+        hero_spawn_x=33.0,
+        tower_x=20.0,
+        wave_x=34.0,
+        time_limit=600.0,
+    )
 
 
 DURATIONS = frozenset(

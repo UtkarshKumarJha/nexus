@@ -26,12 +26,8 @@ static func draw(on: CanvasItem, map: Dictionary) -> void:
 		for j in range(int(-width), int(width), 2):
 			var speckle := absi(i * 73 + j * 151 + i * j * 7) % 5
 			on.draw_rect(Rect2(i + 0.04, j + 0.04, 1.92, 1.92), MOSS.lightened(0.012 * speckle))
-	on.draw_rect(Rect2(-length, -4.0, 2 * length, 8.0), PATH)
-	for i in range(int(-length), int(length), 2):
-		var speckle := absi(i * 57 + 11) % 4
-		for j in 4:
-			var tone := PATH.lightened(0.02 * ((speckle + j * 3) % 4))
-			on.draw_rect(Rect2(i + 0.05, -4.0 + 2 * j + 0.05, 1.9, 1.9), tone)
+	for lane: Array in map.lanes:
+		_draw_lane(on, lane, length)
 	# The middle, where the waves meet.
 	on.draw_arc(Vector2.ZERO, 3.0, 0, TAU, 48, Color(Palette.GOLD, 0.22), 0.12)
 	on.draw_line(Vector2(0, -width), Vector2(0, width), Color(Palette.GOLD, 0.12), 0.12)
@@ -44,6 +40,34 @@ static func draw(on: CanvasItem, map: Dictionary) -> void:
 		Rect2(-length, -width, 2 * length, 2 * width), Color(0.8, 0.9, 0.85, 0.16), false, 0.12
 	)
 	on.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## A paved band through the turning points of a lane, 8 wide, in tiles of 2.
+static func _draw_lane(on: CanvasItem, turns: Array, length: float) -> void:
+	for i in range(int(-length), int(length), 2):
+		var here := _lane_y(turns, i)
+		var next := _lane_y(turns, i + 2)
+		var speckle := absi(i * 57 + 11) % 4
+		for j in 4:
+			var side := -4.0 + 2 * j
+			var tone := PATH.lightened(0.02 * ((speckle + j * 3) % 4))
+			on.draw_colored_polygon(
+				[
+					Vector2(i + 0.05, here + side + 0.05),
+					Vector2(i + 1.95, next + side + 0.05),
+					Vector2(i + 1.95, next + side + 1.95),
+					Vector2(i + 0.05, here + side + 1.95),
+				],
+				tone
+			)
+
+
+static func _lane_y(turns: Array, x: float) -> float:
+	for i in range(1, turns.size()):
+		if x <= turns[i][0]:
+			var share: float = (x - turns[i - 1][0]) / (turns[i][0] - turns[i - 1][0])
+			return lerpf(turns[i - 1][1], turns[i][1], clampf(share, 0.0, 1.0))
+	return turns[-1][1]
 
 
 ## How far a unit can attack. `at` is on the screen.

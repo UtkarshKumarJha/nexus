@@ -2,8 +2,10 @@
 
 from typing import Any, Protocol
 
-from simulation import EventKind, Kind, MatchState
+from simulation import EventKind, Kind, MatchConfig, MatchState
 from simulation.config import DT, TICKS_PER_SECOND
+from simulation.lanes import BEND, lane_y
+from simulation.match import lane_centres
 
 PROTOCOL = 3
 
@@ -33,10 +35,20 @@ def welcome(live: Shown) -> Message:
         "map": {
             "half_length": config.half_length,
             "half_width": config.half_width,
+            "lanes": [
+                [[x, lane_y(centre, x, live.match.rules)] for x in _turns(config)]
+                for centre in lane_centres(config)
+            ],
             "fountain_x": config.hero_spawn_x,
             "fountain_radius": config.fountain_radius,
         },
     }
+
+
+def _turns(config: MatchConfig) -> list[float]:
+    """The x of every point where a lane may change its direction, from blue to red."""
+    bend = config.tower_x + BEND
+    return [-config.base_x, -bend, bend, config.base_x]
 
 
 def snapshot(live: Shown) -> Message:
