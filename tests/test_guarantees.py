@@ -24,7 +24,9 @@ print(match.outcome.name, state_hash(match))
 
 IMPORTS = """
 import sys, simulation, agents.arena
-allowed = set(sys.stdlib_module_names) | {"agents", "simulation", "numpy", "numba", "llvmlite"}
+# _distutils_hack is loaded by Python itself at every start when setuptools is installed.
+allowed = set(sys.stdlib_module_names) | {"_distutils_hack", "agents", "simulation"}
+allowed |= {"numpy", "numba", "llvmlite"}
 loaded = {name.partition(".")[0] for name, module in sys.modules.items()
           if getattr(module, "__file__", None)}
 print(sorted(loaded - allowed))

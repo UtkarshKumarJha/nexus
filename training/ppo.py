@@ -1,0 +1,128 @@
+"""Proximal policy optimisation (Schulman et al., 2017) with generalised advantage estimation."""
+
+from dataclasses import dataclass
+from typing import Protocol
+
+import torch
+from torch import Tensor
+
+from agents.policy import Policy, Views
+
+
+class Game(Protocol):
+    """A batch of B decision makers whose episodes start again by themselves."""
+
+    def views(self) -> Views:
+        """What each of them sees now."""
+
+    def step(self, decisions: Tensor) -> tuple[Tensor, Tensor]:
+        """Play decisions (B, 3). Returns rewards (B) and whether each episode ended (B)."""
+
+
+@dataclass(frozen=True, slots=True)
+class PPOConfig:
+    steps: int = 128  # decisions per decision maker between updates
+    discount: float = 0.995
+    trace: float = 0.95  # lambda of the advantage estimate
+    epochs: int = 4
+    minibatch: int = 1024
+    learning_rate: float = 3e-4
+    clip: float = 0.2
+    entropy: float = 0.01
+    max_gradient: float = 0.5
+
+
+@dataclass(slots=True)
+class Rollout:
+    """What happened during `steps` decisions, flattened to (steps * B, ...)."""
+
+    views: Views
+    decisions: Tensor
+    log_probabilities: Tensor
+    advantages: Tensor
+    returns: Tensor
+
+
+def advantages(rewards: Tensor, values: Tensor, over: Tensor, config: PPOConfig) -> Tensor:
+    """How much better each decision went than expected, (steps, B).
+
+    `values` has one more step than the others: the judgement of where the rollout stopped.
+    An episode that ended has no future, so nothing is carried back across its end.
+    """
+    result, running = torch.zeros_like(rewards), torch.zeros(rewards.shape[1])
+    for t in reversed(range(len(rewards))):
+        future = config.discount * (~over[t])
+        surprise = rewards[t] + future * values[t + 1] - values[t]
+        running = surprise + future * config.trace * running
+        result[t] = running
+    return result
+
+
+@torch.no_grad()
+def collect(policy: Policy, game: Game, config: PPOConfig) -> Rollout:
+    """Let the policy play and remember everything the update needs."""
+    seen, decisions, log_probabilities, rewards, over = [], [], [], [], []
+    for _ in range(config.steps):
+        views = game.views()
+        decision, log_probability = policy.act(views)
+        reward, ended = game.step(decision)
+        seen.append(views)
+        decisions.append(decision)
+        log_probabilities.append(log_probability)
+        rewards.append(reward)
+        over.append(ended)
+    observations = torch.stack([v.observations for v in seen] + [game.views().observations])
+    steps, batch = config.steps, len(decisions[0])
+    values = policy.value(observations.flatten(0, 1)).view(steps + 1, batch)
+    advantage = advantages(torch.stack(rewards), values, torch.stack(over), config)
+    return Rollout(
+        Views(*(torch.cat(part) for part in zip(*seen, strict=True))),
+        torch.cat(decisions),
+        torch.cat(log_probabilities),
+        advantage.flatten(),
+        (advantage + values[:-1]).flatten(),
+    )
+
+
+def update(
+    policy: Policy, optimiser: torch.optim.Optimizer, rollout: Rollout, config: PPOConfig
+) -> dict[str, float]:
+    """Improve the policy on one rollout. Returns averages worth watching."""
+    size = len(rollout.decisions)
+    totals: dict[str, float] = {}
+    count = 0
+    for _ in range(config.epochs):
+        for rows in torch.randperm(size).split(config.minibatch):
+            views = rollout.views.pick(rows)
+            log_probability, entropy = policy.judge(views, rollout.decisions[rows])
+            change = log_probability - rollout.log_probabilities[rows]
+            ratio = change.exp()
+            advantage = rollout.advantages[rows]
+            advantage = (advantage - advantage.mean()) / (advantage.std() + 1e-8)
+            clipped = ratio.clamp(1 - config.clip, 1 + config.clip)
+            policy_loss = -torch.minimum(ratio * advantage, clipped * advantage).mean()
+            value_loss = (policy.value(views.observations) - rollout.returns[rows]).square().mean()
+            loss = policy_loss + 0.5 * value_loss - config.entropy * entropy.mean()
+
+            optimiser.zero_grad(set_to_none=True)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(policy.actor.parameters(), config.max_gradient)
+            torch.nn.utils.clip_grad_norm_(policy.critic.parameters(), config.max_gradient)
+            optimiser.step()
+
+            with torch.no_grad():
+                watched = {
+                    "policy_loss": policy_loss,
+                    "value_loss": value_loss,
+                    "entropy": entropy.mean(),
+                    "kl": (ratio - 1 - change).mean(),
+                    "clipped": (ratio != clipped).float().mean(),
+                }
+            for name, number in watched.items():
+                totals[name] = totals.get(name, 0.0) + number.item()
+            count += 1
+    # An advantage is what the critic did not expect: 1 is a perfect critic, 0 a useless one.
+    explained = 1 - rollout.advantages.var() / (rollout.returns.var() + 1e-8)
+    return {name: total / count for name, total in totals.items()} | {
+        "value_explained": explained.item()
+    }

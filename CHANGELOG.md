@@ -16,6 +16,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.3.x: learning
 
+### 0.3.2 - 2026-12-25: a learner that can solve a puzzle
+
+- The policy network chooses a direction, then an action, then a target for that action. It never makes a choice the game forbids.
+- PPO, checked on a puzzle whose best possible score is known: it starts below 0.35 and must pass 0.95 of 1. The advantage estimate is compared with its written definition.
+- PyTorch comes from its CPU-only index, so no CUDA packages are installed.
+
 ### 0.3.1 - 2026-12-25: many matches at once
 
 - Matches run side by side in compiled code on several threads, against the learner itself or a scripted bot. Four threads play about 300,000 decisions per second, or 1.2 million ticks, with observations, masks and rewards included.

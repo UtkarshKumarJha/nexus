@@ -2,10 +2,8 @@
 
 Times a policy of the planned size on random data, to learn how fast the simulation has to be
 before it stops being the bottleneck. It measures compute cost only; nothing is learned.
-PyTorch is not a project dependency yet, so run it in a throwaway environment:
 
-    uv run --no-project --python 3.13 --with torch --with numpy \
-        --index https://download.pytorch.org/whl/cpu python benchmarks/ppo_budget.py
+    uv run python -m benchmarks.ppo_budget
 """
 
 import time

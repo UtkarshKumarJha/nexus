@@ -1,6 +1,6 @@
 [project]
 name = "nexus"
-version = "0.3.1"
+version = "0.3.2"
 description = "CPU-first multi-agent MOBA simulator with reinforcement-learning agents"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -8,6 +8,8 @@ dependencies = [
     "numba>=0.68",
     "numpy>=2.5",
     "pettingzoo>=1.28",
+    "tensorboard>=2.22",
+    "torch>=2.16",
 ]
 
 [dependency-groups]
@@ -15,6 +17,15 @@ dev = ["mypy>=2.5", "pytest>=9.2", "ruff>=0.17"]
 
 [tool.uv]
 package = false
+
+# The PyPI build of PyTorch for Linux brings several gigabytes of CUDA that nothing here uses.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -33,11 +44,11 @@ files = ["agents", "benchmarks", "environment", "simulation", "tests", "training
 strict = true
 disallow_untyped_decorators = false  # follows from skipping numba below
 warn_return_any = false  # record fields have no static type
+untyped_calls_exclude = ["torch"]  # some of its methods still lack annotations
 
-# PettingZoo ships no types. Until Milestone 3, only benchmarks/ppo_budget.py uses torch, outside
-# the project environment.
+# PettingZoo ships no types.
 [[tool.mypy.overrides]]
-module = ["pettingzoo.*", "torch.*"]
+module = "pettingzoo.*"
 ignore_missing_imports = true
 
 # numba 0.68 ships stubs, but they reject ordinary calls to @njit functions.
