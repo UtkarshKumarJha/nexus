@@ -74,4 +74,5 @@ def fly(entities: Records, projectiles: Records, hits: Hits, log: Log, rules: np
         lance["left"] -= step
         if struck >= 0:
             lance["left"] = 0.0
-            hit(hits, log, owner, struck, rules["lance_damage"])
+            extra = (entities[owner]["level"] - 1) * rules["lance_per_level"]
+            hit(hits, log, owner, struck, rules["lance_damage"] + extra)

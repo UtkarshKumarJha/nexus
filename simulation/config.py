@@ -36,6 +36,7 @@ class UnitStats:
     attack_damage: float = 0.0
     attack_range: float = 0.0  # between the edges of the two bodies
     attack_period: float = 1.0
+    bounty: float = 0.0  # experience for the heroes who are near when it dies
 
     def __post_init__(self) -> None:
         _require_sensible_numbers(self, tuple(f.name for f in fields(self)))
@@ -62,10 +63,20 @@ class MatchConfig:
     time_limit: float = 300.0
 
     respawn_time: float = 8.0
+    respawn_per_level: float = 2.0  # longer for every level after the first
     attack_lock: float = 0.25  # a hero stands still this long after an attack
     mana_regen: float = 4.0  # per second
     fountain_radius: float = 4.0  # around the hero spawn
     fountain_rate: float = 0.1  # share of maximum hp and mana per second
+
+    max_level: int = 6
+    level_experience: float = (
+        100.0  # the first level costs this much, each later one this much more
+    )
+    experience_range: float = 10.0
+    hp_per_level: float = 50.0
+    damage_per_level: float = 5.0
+    lance_per_level: float = 12.0
 
     lance_damage: float = 130.0
     lance_speed: float = 14.0
@@ -87,6 +98,7 @@ class MatchConfig:
             attack_damage=55.0,
             attack_range=5.0,
             attack_period=1.0,
+            bounty=100.0,
         )
     )
     tower: UnitStats = field(
@@ -105,12 +117,22 @@ class MatchConfig:
     ranged_per_wave: int = 1
     melee: UnitStats = field(
         default=UnitStats(
-            max_hp=300.0, radius=0.4, move_speed=3.0, attack_damage=12.0, attack_range=0.4
+            max_hp=300.0,
+            radius=0.4,
+            move_speed=3.0,
+            attack_damage=12.0,
+            attack_range=0.4,
+            bounty=30.0,
         )
     )
     ranged: UnitStats = field(
         default=UnitStats(
-            max_hp=200.0, radius=0.4, move_speed=3.0, attack_damage=20.0, attack_range=4.0
+            max_hp=200.0,
+            radius=0.4,
+            move_speed=3.0,
+            attack_damage=20.0,
+            attack_range=4.0,
+            bounty=40.0,
         )
     )
 
@@ -120,6 +142,8 @@ class MatchConfig:
             to_ticks(getattr(self, name))
         if self.time_limit == 0.0:
             raise ValueError("time_limit must be at least one tick")
+        if self.max_level < 1 or self.level_experience == 0.0:
+            raise ValueError("max_level and level_experience must be positive")
         if self.lance_range > self.lance_speed * self.lance_cooldown:
             raise ValueError("a Lance must land before the next one is ready")
         if to_ticks(self.slipstep_time) < 1:
@@ -147,6 +171,7 @@ DURATIONS = frozenset(
     {
         "time_limit",
         "respawn_time",
+        "respawn_per_level",
         "attack_lock",
         "wave_interval",
         "lance_cooldown",
@@ -158,9 +183,9 @@ DURATIONS = frozenset(
 # The plain numbers of MatchConfig as one record for the compiled loop, durations in ticks.
 RULES = np.dtype(
     [
-        (f.name, "i8" if f.name in DURATIONS else "f8")
+        (f.name, "i8" if f.type is int or f.name in DURATIONS else "f8")
         for f in fields(MatchConfig)
-        if f.type is float
+        if f.type in (int, float)
     ]
 )
 

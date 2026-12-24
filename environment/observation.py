@@ -10,6 +10,7 @@ from numba import njit
 
 from simulation.combat import can_attack, gap
 from simulation.contracts import Kind, Records
+from simulation.levels import experience_for
 from simulation.movement import side
 
 type Floats = npt.NDArray[np.float32]
@@ -24,10 +25,10 @@ MATCH = ("time_left", "next_wave", "own_base_exposed", "enemy_base_exposed")
 SELF = (
     *("hp", "mana", "x", "y", "vx", "vy"),
     *("attack_wait", "lance_wait", "slipstep_wait", "lock_left"),
-    *("alive", "respawn_left", "in_tower_reach", "targeted_by_tower"),
+    *("alive", "respawn_left", "in_tower_reach", "targeted_by_tower", "level", "next_level"),
 )
 ENEMY = ("present", "hp", "dx", "dy", "gap", "in_reach")
-ENEMY_HERO = ("vx", "vy", "lance", "lance_dx", "lance_dy", "lance_aim_x", "lance_aim_y")
+ENEMY_HERO = ("level", "vx", "vy", "lance", "lance_dx", "lance_dy", "lance_aim_x", "lance_aim_y")
 ALLY = ("present", "hp", "dx", "dy", "gap")
 
 
@@ -118,13 +119,14 @@ def observe(
             continue
         forward = -side(me)
         if enemy["hp"] > 0.0:
-            out[k] = enemy["vx"] * forward / SPEED_SCALE
-            out[k + 1] = enemy["vy"] * forward / SPEED_SCALE
+            out[k] = enemy["level"] / rules["max_level"]
+            out[k + 1] = enemy["vx"] * forward / SPEED_SCALE
+            out[k + 2] = enemy["vy"] * forward / SPEED_SCALE
         if lance["left"] > 0.0:
-            out[k + 2] = 1.0
-            out[k + 3] = (lance["x"] - me["x"]) * forward / OFFSET_SCALE
-            out[k + 4] = (lance["y"] - me["y"]) * forward / OFFSET_SCALE
-            out[k + 5], out[k + 6] = lance["aim_x"] * forward, lance["aim_y"] * forward
+            out[k + 3] = 1.0
+            out[k + 4] = (lance["x"] - me["x"]) * forward / OFFSET_SCALE
+            out[k + 5] = (lance["y"] - me["y"]) * forward / OFFSET_SCALE
+            out[k + 6], out[k + 7] = lance["aim_x"] * forward, lance["aim_y"] * forward
         k += len(ENEMY_HERO)
     for other in allies:
         if other >= 0:
@@ -147,7 +149,10 @@ def _match_and_self(entities: Records, rules: np.void, tick: int, slot: int, out
             enemy_exposed = False
             in_reach |= can_attack(entities, other, slot)
             targeted |= tower["target"] == slot
-    alive = me["hp"] > 0.0
+    alive, level = me["hp"] > 0.0, me["level"]
+    longest_death = rules["respawn_time"] + (level - 1) * rules["respawn_per_level"]
+    reached = experience_for(level, rules["level_experience"])
+    needed = experience_for(level + 1, rules["level_experience"]) - reached
     values = (
         1.0 - tick / rules["time_limit"],
         1.0 - (tick % rules["wave_interval"]) / rules["wave_interval"],
@@ -164,9 +169,11 @@ def _match_and_self(entities: Records, rules: np.void, tick: int, slot: int, out
         _wait(me["ability_2_ready"], tick, rules["slipstep_cooldown"]),
         _wait(me["locked_until"], tick, rules["attack_lock"] + 1),
         1.0 * alive,
-        0.0 if alive else _wait(me["respawn_at"], tick, rules["respawn_time"]),
+        0.0 if alive else _wait(me["respawn_at"], tick, longest_death),
         1.0 * in_reach,
         1.0 * targeted,
+        level / rules["max_level"],
+        min((me["experience"] - reached) / needed, 1.0),
     )
     for i in range(len(values)):
         out[i] = values[i]

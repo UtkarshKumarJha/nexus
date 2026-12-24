@@ -14,6 +14,7 @@ from simulation.abilities import cast, fly
 from simulation.combat import Hits, Log, attack, emit, settle
 from simulation.config import DT
 from simulation.contracts import Action, EventKind, Kind, Outcome, Records, Team
+from simulation.levels import share_experience
 from simulation.minions import minions_choose, minions_walk, spawn_wave
 from simulation.movement import heroes_walk, resolve, side
 from simulation.towers import towers_choose, towers_defend
@@ -48,6 +49,7 @@ def advance(
     others_act(entities, hits, log, tick)
     fly(entities, projectiles, hits, log, rules)
     settle(entities, hits, log, rules, tick)
+    share_experience(entities, log, rules)
     towers_defend(entities, log)
     return outcome(entities, tick + 1 >= rules["time_limit"]), log[1][0]
 

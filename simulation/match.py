@@ -81,7 +81,8 @@ def _place(unit: np.void, kind: Kind, team: Team, stats: UnitStats, x: float, y:
     unit["mana"] = unit["max_mana"] = stats.max_mana
     unit["radius"], unit["move_speed"] = stats.radius, stats.move_speed
     unit["attack_damage"], unit["attack_range"] = stats.attack_damage, stats.attack_range
-    unit["attack_period"] = to_ticks(stats.attack_period)
+    unit["attack_period"], unit["bounty"] = to_ticks(stats.attack_period), stats.bounty
+    unit["level"] = 1 if kind == Kind.HERO else 0
 
 
 def step(state: MatchState, commands: Records) -> None:

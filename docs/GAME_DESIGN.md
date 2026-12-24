@@ -23,7 +23,7 @@ Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. A tow
 - **Basic attack:** hits instantly, then the hero stands still for 0.25 s. Without that cost, running while shooting would beat everything else.
 - **Tower targeting:** the nearest minion, or a hero if there is none, until the target dies or leaves. A tower switches at once to a hero in its reach who hurts its own hero.
 - **Protected base:** takes no damage while its tower stands.
-- **Death:** respawn at the start point after 8 s.
+- **Death:** respawn at the start point after 8 s, and 2 s more for every level after the first.
 - **Fountain:** within 4 units of the start point, a hero recovers 10% of maximum hp and mana per second. Retreating has to be worth something.
 - **Mana:** 4 per second everywhere.
 
@@ -37,6 +37,18 @@ A fragile ranged skirmisher. Both teams play it, so results measure skill and no
 | Slipstep | Dash 3.5 units in the aimed direction over 0.2 s, even during the pause after an attack | 40 | 10 s |
 
 Lance rewards aim and a clear line; Slipstep rewards timing. Together they give an agent something to learn beyond standing and trading hits.
+
+### Levels
+
+Heroes start at level 1 and can reach 6. When an enemy dies within 10 units, living heroes nearby share its bounty, whoever landed the last hit.
+
+| Bounty | |
+|---|---|
+| Melee minion | 30 |
+| Ranged minion | 40 |
+| Hero | 100 |
+
+The first level costs 100, the next 200, then 300, and so on. Each level adds 50 hp, 5 attack damage and 12 Lance damage. A hero who dies misses the experience of the wave, comes back later, and hands the enemy a bounty.
 
 ### Bodies
 
@@ -74,5 +86,5 @@ The first guess expected 550 tower damage per wave. A wave really gives about 34
 
 ## Open design questions
 
-1. **Progression.** Milestone 1 has no gold or experience, so killing minions only helps push the lane. Recommendation: add experience and levels after self-play works (M4), and leave out item shops until 5v5.
+1. **Progression.** Levels were added in Milestone 4. Item shops stay out until 5v5.
 2. **Stalling.** Answered in 0.3.4: agents trained against the pusher learned to draw every match, so time now decides on building hp (D-012). If agents learn to take a small lead and hide, add stronger late waves.

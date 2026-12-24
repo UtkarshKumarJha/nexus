@@ -8,14 +8,14 @@ An agent decides every 4 ticks, 5 times per second, and its command is held in b
 
 ## What an agent sees
 
-108 numbers, mostly between -1 and 1 and never beyond 5. Positions are multiplied by the team's side, so every agent sees itself attacking to the right and one network plays both teams. `environment/observation.py` names every number.
+111 numbers, mostly between -1 and 1 and never beyond 5. Positions are multiplied by the team's side, so every agent sees itself attacking to the right and one network plays both teams. `environment/observation.py` names every number.
 
 | Group | Contents | Count |
 |---|---|---|
 | Match | Time left, time to next wave, own base exposed, enemy base exposed | 4 |
-| Self | Hp, mana, position (2), velocity (2), waits for attack, Lance, Slipstep and walking, alive, respawn left, in enemy tower reach, targeted by a tower | 14 |
+| Self | Hp, mana, position (2), velocity (2), waits for attack, Lance, Slipstep and walking, alive, respawn left, in enemy tower reach, targeted by a tower, level, progress to the next level | 16 |
 | Enemies | 8 rows of 6: present, hp, offset (2), gap, in attack reach | 48 |
-| Enemy hero | Velocity (2), and its Lance in flight: present, offset (2), direction (2) | 7 |
+| Enemy hero | Level, velocity (2), and its Lance in flight: present, offset (2), direction (2) | 8 |
 | Allies | 7 rows of 5: the same without attack reach | 35 |
 
 Enemy rows are always hero, five nearest minions, tower, base. Ally rows are the same without the hero. Missing or dead units are zeros with `present` = 0.
@@ -48,6 +48,7 @@ Hints use *potential-based shaping* (Ng, Harada and Russell, 1999). Score a stat
 | Tower hp fraction, own minus enemy | 0.20 |
 | Hero hp fraction, own minus enemy | 0.05 |
 | Enemy deaths minus own deaths, each | 0.02 |
+| Own level minus enemy level | 0.02 |
 
 Two properties make this resistant to exploitation. Going back and forth earns nothing, because gains are repaid on the way back. And one side's reward is exactly the other's loss, so agents cannot cooperate to farm.
 

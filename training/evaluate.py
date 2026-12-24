@@ -91,6 +91,7 @@ def summary(won: Any, drawn: Any, in_time: Any, stats: Any) -> dict[str, float]:
         "minutes": minutes / len(won),
         "kills": total["kills"] / len(won),
         "deaths": total["deaths"] / len(won),
+        "level_at_the_end": total["level"] / len(won),
         "kills_after_the_tower_fell": total["kills_after_the_tower_fell"] / len(won),
         "hero_damage_per_minute": total["hero_damage"] / minutes,
         "minion_damage_per_minute": total["minion_damage"] / minutes,

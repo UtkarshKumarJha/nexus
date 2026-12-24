@@ -22,6 +22,7 @@ STATS = (
     "idle_ticks",  # alive, ordered neither to walk nor to act
     "fountain_ticks",  # alive, within reach of the own fountain
     "ticks",
+    "level",  # at the end
 )
 (
     HERO,
@@ -36,6 +37,7 @@ STATS = (
     IDLE,
     FOUNTAIN,
     TICKS,
+    LEVEL,
 ) = range(len(STATS))
 
 
@@ -58,7 +60,7 @@ def record(
             kind = entities[target]["kind"]
             column = HERO if kind == Kind.HERO else MINION if kind == Kind.MINION else BUILDING
             stats[source, column] += event["amount"]
-            if kind == Kind.HERO and event["amount"] != entities[source]["attack_damage"]:
+            if kind == Kind.HERO and event["amount"] >= rules["lance_damage"]:
                 stats[source, HITS] += 1.0
         elif event["kind"] == EventKind.DEATH and target < seats:
             stats[target, DEATHS] += 1.0
@@ -68,6 +70,7 @@ def record(
     for seat in range(seats):
         hero, command = entities[seat], commands[seat]
         stats[seat, TICKS] += 1.0
+        stats[seat, LEVEL] = hero["level"]
         if hero["hp"] <= 0.0:
             continue
         still = command["move_x"] == 0.0 and command["move_y"] == 0.0

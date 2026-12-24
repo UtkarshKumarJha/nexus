@@ -44,6 +44,7 @@ class EventKind(IntEnum):
     DEATH = 1
     RESPAWN = 2
     CAST = 3
+    LEVEL_UP = 4
 
 
 ENTITY = np.dtype(
@@ -77,6 +78,9 @@ ENTITY = np.dtype(
         ("dash_y", "f8"),
         ("kills", "i8"),  # enemy heroes killed, and own deaths, during the match
         ("deaths", "i8"),
+        ("level", "i8"),  # heroes only, from 1
+        ("experience", "f8"),
+        ("bounty", "f8"),  # experience its death is worth
     ]
 )
 
@@ -109,6 +113,7 @@ EVENT = np.dtype(
         ("kind", "i8"),
         ("source", "i8"),  # entity slot, or -1; for a death, who gets the credit
         ("target", "i8"),
-        ("amount", "f8"),  # damage before it is limited by the hp left, or the Action that was cast
+        ("amount", "f8"),  # damage before it is limited by the hp left, the Action that was cast,
+        # or the level that was reached
     ]
 )

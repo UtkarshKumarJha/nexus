@@ -14,9 +14,9 @@ from simulation.contracts import Kind, Outcome, Records, Team
 
 type Parts = npt.NDArray[np.float64]
 
-HINTS = ("base", "tower", "hero_hp", "deaths")
+HINTS = ("base", "tower", "hero_hp", "deaths", "levels")
 PARTS = ("win", *HINTS)
-WEIGHTS = (0.30, 0.20, 0.05, 0.02)  # of the hints; a win is worth 1
+WEIGHTS = (0.30, 0.20, 0.05, 0.02, 0.02)  # of the hints; a win is worth 1
 
 
 @njit
@@ -37,6 +37,8 @@ def standing(entities: Records, team: int, out: Parts) -> None:
             totals[own, 2] += health
             counts[own, 2] += 1.0
             totals[own, 3] -= unit["deaths"]
+            totals[own, 4] += unit["level"]
+            counts[own, 4] += 1.0
             counts[own, 3] = 1.0  # deaths are counted, not averaged
     for hint in range(len(WEIGHTS)):
         ahead = totals[1, hint] / counts[1, hint] - totals[0, hint] / counts[0, hint]
