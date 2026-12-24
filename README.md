@@ -28,6 +28,18 @@ match = play_match(blue=pusher, red=random, seed=0)
 print(match.outcome.name, match.tick / 20, "seconds")
 ```
 
+Use it as a [PettingZoo](https://pettingzoo.farama.org/) environment:
+
+```python
+from environment.parallel import NexusLane
+
+env = NexusLane()
+views, infos = env.reset(seed=0)
+while env.agents:
+    actions = {a: env.action_space(a).sample(mask=views[a]["action_mask"]) for a in env.agents}
+    views, rewards, terminated, truncated, infos = env.step(actions)
+```
+
 Or give the orders yourself:
 
 ```python

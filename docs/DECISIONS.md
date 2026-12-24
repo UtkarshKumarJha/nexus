@@ -89,6 +89,6 @@ Movement is a joystick vector. Click-to-move and pathfinding produce that vector
 
 *To be confirmed at M3.* Stable-Baselines3 is the best ready-made option, but its masked PPO masks each choice independently. Here the valid targets depend on the chosen action. It also has no built-in opponent pool. RLlib brings a distributed system we do not need. A focused PPO is a few hundred lines and will be checked on a small known problem before it touches NEXUS.
 
-## D-011 Planned: PettingZoo at the edge, arrays in the training loop
+## D-011 PettingZoo at the edge, arrays in the training loop
 
-*To be confirmed at M2.* The environment will implement PettingZoo's `ParallelEnv` and pass its `parallel_api_test`. That interface builds dictionaries for every agent on every step, which works against sharing network calls between matches (D-006). Observations will therefore be written into arrays first, with PettingZoo as a thin wrapper around the same functions.
+*Confirmed in 0.2.4.* `environment/parallel.py` implements PettingZoo's `ParallelEnv` and passes its API and seeding tests. That interface builds dictionaries for every agent on every step, which works against sharing network calls between matches (D-006). Observations, masks and rewards are therefore compiled functions on arrays, and PettingZoo is a thin wrapper around them.

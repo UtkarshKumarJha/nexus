@@ -9,12 +9,18 @@ The project is built in lines, one per milestone, and each line finishes before 
 | 0.6.x | Playing it yourself: human controls, spectator, replays | Planned |
 | 0.5.x | Seeing it: the Godot client | Planned |
 | 0.4.x | Self-play: agents that improve against each other | Planned |
-| 0.3.x | Learning: the first trained agent | Planned |
-| [0.2.x](#02x-environment) | Environment: what agents see, do and are rewarded for | **In progress** |
+| 0.3.x | Learning: the first trained agent | **Next** |
+| [0.2.x](#02x-environment) | Environment: what agents see, do and are rewarded for | Finished, `0.2.4` |
 | [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | Finished, `0.1.7` |
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
 
 ## 0.2.x: environment
+
+### 0.2.4 - 2026-12-25: a standard environment
+
+- `NexusLane` is a PettingZoo environment for two agents who decide at the same time. It passes PettingZoo's API and seeding tests with warnings treated as errors.
+- A match that runs out of time has really ended, because the clock is a rule of the game that agents can see.
+- Milestone 2 is complete.
 
 ### 0.2.3 - 2026-12-25: what an agent is rewarded for
 

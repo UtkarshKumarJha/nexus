@@ -6,8 +6,8 @@ A milestone is finished when its checks pass, not when its files exist. Mileston
 |---|---|---|
 | Built | **M0 Foundation** | Contracts, tests and evidence for the main technical choices exist |
 | Built | **M1 1v1 lane** | A full match plays headless from first wave to destroyed base |
-| Next | **M2 Environment** | PettingZoo's own API test passes; rewards and masks are tested |
-| | **M3 First agent** | It beats the scripted pusher across 3 training seeds, with confidence intervals |
+| Built | **M2 Environment** | PettingZoo's own API test passes; rewards and masks are tested |
+| Next | **M3 First agent** | It beats the scripted pusher across 3 training seeds, with confidence intervals |
 | | **M4 Self-play** | New generations beat older ones without forgetting the fixed opponents |
 | | **M5 Godot client** | A live AI match can be watched |
 | | **M6 Human and spectator** | A person can play a full match; replays reproduce it exactly |
@@ -25,16 +25,28 @@ Seven steps, 0.1.1 to 0.1.7: attacks and death, abilities, solid bodies, minions
 | Replays are identical, also without the compiler | Yes, over a complete match (one minute without the compiler) |
 | 100,000 ticks/s on one core | 137,000 |
 
-## Milestone 2: the environment (next)
+## Milestone 2: the environment (built)
 
-Agents get eyes, hands and goals. The design is in [RL_DESIGN](RL_DESIGN.md).
+Four steps, 0.2.1 to 0.2.4: observations, actions and masks, rewards, the PettingZoo environment.
 
-| # | Step | Must be shown by tests |
+| Condition | Result |
+|---|---|
+| Both teams see exactly the same in mirrored matches | Yes, in every decision of whole matches |
+| Masked choices do nothing, allowed ones really happen | Yes, tried in the game at every decision of two matches |
+| Hints cannot be farmed | Their discounted sum over real matches is zero |
+| PettingZoo's own API and seeding tests pass | Yes, with warnings treated as errors |
+
+## Milestone 3: the first trained agent (next)
+
+| # | Step | Must be shown |
 |---|---|---|
-| 1 | **Observations** | Every number correct in a known situation and within bounds in random play; both teams see exactly the same in mirrored matches |
-| 2 | **Actions and masks** | A masked choice never has an effect the rules forbid; every allowed ability or attack really happens |
-| 3 | **Rewards** | Each part alone; both sides always sum to zero; walking in circles earns nothing |
-| 4 | **PettingZoo environment** | PettingZoo's own API and seed tests |
+| 1 | **Many matches at once** in compiled code, with scripted opponents | Identical to playing the matches one by one; decisions per second measured |
+| 2 | **PPO** with masks that depend on the chosen action | It solves a small problem with a known answer before it touches NEXUS |
+| 3 | **Training runs** with configs, logs, checkpoints and recovery | A resumed run continues exactly where it stopped |
+| 4 | **Evaluation** against fixed bots, one of them never used in training | Win rates with confidence intervals, and the metrics for bad habits |
+| 5 | **The first agent** | It beats the scripted pusher over 3 training seeds |
+
+**Most likely trouble:** exploration. Over 30 matches of random play, the first reward of any kind came after a median of 63 seconds, and blue hit the enemy hero in only one match.
 
 ## Known limits today
 
