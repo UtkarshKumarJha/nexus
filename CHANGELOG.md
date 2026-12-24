@@ -8,13 +8,20 @@ The project is built in lines, one per milestone, and each line finishes before 
 | 0.7.x | Full MOBA: teams, three lanes, jungle, more heroes, fog of war | Planned |
 | 0.6.x | Playing it yourself: human controls, spectator, replays | Planned |
 | 0.5.x | Seeing it: the Godot client | Planned |
-| 0.4.x | Self-play: agents that improve against each other | Planned |
-| [0.3.x](#03x-learning) | Learning: the first trained agent | **In progress** |
+| 0.4.x | Self-play: agents that improve against each other | **Next** |
+| [0.3.x](#03x-learning) | Learning: the first trained agent | Finished, `0.3.5` |
 | [0.2.x](#02x-environment) | Environment: what agents see, do and are rewarded for | Finished, `0.2.4` |
 | [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | Finished, `0.1.7` |
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
 
 ## 0.3.x: learning
+
+### 0.3.5 - 2026-12-25: the first agent
+
+- Three agents, trained from three seeds for 6.6 million decisions each, win all of 200 matches against the scripted pusher, and all of 200 against the hunter they had never met.
+- They die 4 to 10 times per match, because dying is cheap. Levels will change that.
+- `python -m training.ladder` lets agents play each other and shows who beats whom.
+- Milestone 3 is complete. The [experiment](docs/experiments/2026-12-25-first-agent.md) has the settings, results and limits.
 
 ### 0.3.4 - 2026-12-25: time decides
 

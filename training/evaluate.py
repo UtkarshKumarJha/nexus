@@ -1,6 +1,7 @@
 """Play an agent against fixed opponents and report what really happened.
 
     uv run python -m training.evaluate first          # the newest checkpoint in runs/first
+    uv run python -m training.evaluate first@300      # an earlier one
     uv run python -m training.evaluate pusher         # a scripted bot, as a yardstick
 
 Every match is played once from start to end, half of them on each side, with seeds that no
@@ -11,6 +12,7 @@ start, so always taking the best choice would replay nearly the same match.
 import argparse
 import json
 import math
+from pathlib import Path
 from typing import Any
 
 import numba
@@ -21,7 +23,7 @@ from agents.policy import Policy
 from simulation import Outcome
 from simulation.config import TICKS_PER_SECOND, to_ticks
 from training.lane import Lane
-from training.run import RUNS, THREADS, checkpoints, load_policy
+from training.run import RUNS, THREADS, checkpoint_path, checkpoints, load_policy
 from training.telemetry import STATS, TICKS
 from training.vector import Matches, Player
 
@@ -57,6 +59,18 @@ def evaluate(
     won = outcomes == np.where(seats == 0, Outcome.BLUE_WIN, Outcome.RED_WIN)
     in_time = stats[:, TICKS] < to_ticks(lane.matches.config.time_limit)
     return summary(won, outcomes == Outcome.DRAW, in_time, stats)
+
+
+def contestant(name: str) -> Contestant:
+    """A scripted bot, or the agent in `run` or `run@update`."""
+    if name.upper() in Player.__members__:
+        return Player[name.upper()]
+    return load_policy(find_checkpoint(name))
+
+
+def find_checkpoint(name: str) -> Path:
+    run, _, number = name.partition("@")
+    return checkpoint_path(RUNS / run, int(number)) if number else checkpoints(RUNS / run)[-1]
 
 
 def summary(won: Any, drawn: Any, in_time: Any, stats: Any) -> dict[str, float]:
@@ -109,20 +123,16 @@ def table(report: dict[str, dict[str, float]]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate an agent.")
-    parser.add_argument("name", help="a folder in runs/, or the name of a scripted bot")
+    parser.add_argument("name", help="run, run@update or the name of a scripted bot")
     parser.add_argument("--matches", type=int, default=200, help="against each opponent")
     given = parser.parse_args()
     torch.set_num_threads(THREADS)
     numba.set_num_threads(min(THREADS, numba.get_num_threads()))
-    checkpoint = None
-    if given.name.upper() in Player.__members__:
-        who: Contestant = Player[given.name.upper()]
-    else:
-        checkpoint = checkpoints(RUNS / given.name)[-1]
-        who = load_policy(checkpoint)
+    who = contestant(given.name)
     report = {bot.name.lower(): evaluate(who, bot, given.matches) for bot in BOTS}
-    print(f"{checkpoint or given.name}\n{table(report)}")
-    if checkpoint:
+    print(table(report))
+    if isinstance(who, Policy):
+        checkpoint = find_checkpoint(given.name)
         written = checkpoint.with_name(checkpoint.stem.replace("checkpoint", "evaluation"))
         kept = {"seed": SEED, "matches": given.matches} | report
         written.with_suffix(".json").write_text(json.dumps(kept, indent=2) + "\n")

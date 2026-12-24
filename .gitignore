@@ -11,7 +11,8 @@ runs/
 *.ckpt
 *.onnx
 
-# Godot editor cache and exported builds
+# Godot: the program itself, its editor cache and exported builds
+.godot-bin/
 .godot/
 builds/
 

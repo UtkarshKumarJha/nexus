@@ -7,8 +7,8 @@ A milestone is finished when its checks pass, not when its files exist. Mileston
 | Built | **M0 Foundation** | Contracts, tests and evidence for the main technical choices exist |
 | Built | **M1 1v1 lane** | A full match plays headless from first wave to destroyed base |
 | Built | **M2 Environment** | PettingZoo's own API test passes; rewards and masks are tested |
-| Next | **M3 First agent** | It beats the scripted pusher across 3 training seeds, with confidence intervals |
-| | **M4 Self-play** | New generations beat older ones without forgetting the fixed opponents |
+| Built | **M3 First agent** | It beats the scripted pusher across 3 training seeds, with confidence intervals |
+| Next | **M4 Self-play** | New generations beat older ones without forgetting the fixed opponents |
 | | **M5 Godot client** | A live AI match can be watched |
 | | **M6 Human and spectator** | A person can play a full match; replays reproduce it exactly |
 | | **M7 Full MOBA** | 2v2, then three lanes and jungle, then 5v5, each measured before the next |
@@ -36,17 +36,25 @@ Four steps, 0.2.1 to 0.2.4: observations, actions and masks, rewards, the Pettin
 | Hints cannot be farmed | Their discounted sum over real matches is zero |
 | PettingZoo's own API and seeding tests pass | Yes, with warnings treated as errors |
 
-## Milestone 3: the first trained agent (next)
+## Milestone 3: the first trained agent (built)
+
+Five steps, 0.3.1 to 0.3.5: many matches at once, PPO, training runs, evaluation, the first agent. Details in [the experiment](experiments/2026-12-25-first-agent.md).
+
+| Condition | Result |
+|---|---|
+| Playing many matches at once changes nothing | Identical to one by one, 300,000 decisions/s on four threads |
+| PPO solves a puzzle with a known best score | Over 0.95 of 1 |
+| A resumed run continues exactly where it stopped | Yes, identical network at the end |
+| All of 3 seeds win more than half of 200 matches against the pusher | 200 of 200 for each seed |
+| The same against a bot never used in training | 200 of 200 for each seed |
+
+## Milestone 4: self-play (next)
 
 | # | Step | Must be shown |
 |---|---|---|
-| 1 (done, 0.3.1) | **Many matches at once** in compiled code, with scripted opponents | Identical to playing the matches one by one; decisions per second measured |
-| 2 (done, 0.3.2) | **PPO** with masks that depend on the chosen action | It solves a small problem with a known answer before it touches NEXUS |
-| 3 (done, 0.3.3) | **Training runs** with configs, logs, checkpoints and recovery | A resumed run continues exactly where it stopped |
-| 4 (done, 0.3.3) | **Evaluation** against fixed bots, one of them never used in training | Win rates with confidence intervals, and the metrics for bad habits |
-| 5 | **The first agent** | Trained against idle, random and pusher with 3 seeds, the last checkpoint of each wins more than half of 200 matches against the pusher, with the whole 95% interval above one half |
-
-**Most likely trouble:** exploration. Over 30 matches of random play, the first reward of any kind came after a median of 63 seconds, and blue hit the enemy hero in only one match.
+| 1 | **Self-play** against the current and earlier versions | With 3 seeds: beats the agents of Milestone 3 head to head, still beats every bot, and later versions beat earlier ones |
+| 2 | **Levels**: experience from deaths nearby | Exact mirror, random matches and speed target still hold |
+| 3 | **Self-play with levels** | The same as step 1, against bots and earlier versions, with fewer deaths per match than in step 1 |
 
 ## Known limits today
 

@@ -1,8 +1,11 @@
+from pathlib import Path
+
 import pytest
 import torch
 
 from agents.policy import Policy
-from training.evaluate import evaluate, table, wilson
+from training.evaluate import contestant, evaluate, find_checkpoint, table, wilson
+from training.ladder import ladder
 from training.lane import Lane
 from training.vector import Matches, Player
 
@@ -46,3 +49,17 @@ def test_two_policies_can_meet_and_each_plays_its_own_seat() -> None:
             policy.actor[-1].get_parameter("bias")[move] = 1e4
     assert evaluate(stays, walks, matches=4)["fountain_share"] > 0.9
     assert evaluate(walks, stays, matches=4)["fountain_share"] < 0.2
+
+
+def test_the_ladder_shows_who_beats_whom() -> None:
+    points = ladder([Player.IDLE, Player.PUSHER, Player.PUSHER], matches=4)
+    assert points.tolist() == [[0.5, 0.0, 0.0], [1.0, 0.5, 0.5], [1.0, 0.5, 0.5]]
+
+
+def test_contestants_are_found_by_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("training.evaluate.RUNS", tmp_path)
+    for number in (0, 50, 100):
+        torch.save({}, tmp_path / f"checkpoint_{number:06}.pt")
+    assert contestant("pusher") is Player.PUSHER
+    assert find_checkpoint(".").stem == "checkpoint_000100"
+    assert find_checkpoint(".@50").stem == "checkpoint_000050"
