@@ -8,17 +8,19 @@ import socket
 import subprocess
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 import uvicorn
 
 from backend.app import create_app
-from backend.arena import Arena
+from backend.arena import Arena, contest
 from backend.live import LiveMatch
 from backend.players import controller
 from backend.protocol import PROTOCOL, snapshot, welcome
-from simulation import Outcome
+from simulation import MatchConfig, Outcome
 
 ROOT = Path(__file__).parent.parent
 CLIENT = ROOT / "godot_client"
@@ -64,21 +66,37 @@ def test_the_client_shows_a_whole_match_without_errors(tmp_path: Path) -> None:
     assert f"shown {len(messages)} messages, {units} units at the end" in output
 
 
-@needs_godot
-def test_the_client_connects_to_a_running_server() -> None:
+@contextmanager
+def running(arena: Arena) -> Iterator[str]:
+    """The address of a server that shows this arena."""
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
-    arena = Arena("pusher", "hunter", seed=0)
-    settings = uvicorn.Config(create_app(arena), port=port, log_level="error")
-    server = uvicorn.Server(settings)
+    server = uvicorn.Server(uvicorn.Config(create_app(arena), port=port, log_level="error"))
     thread = threading.Thread(target=server.run)
     thread.start()
     try:
         while not server.started:
             time.sleep(0.01)
-        run_godot("--quit-after", "240", "--", f"--server=ws://127.0.0.1:{port}/match")
-        assert arena.live.match.tick > 20  # it only plays while somebody watches
+        yield f"ws://127.0.0.1:{port}/match"
     finally:
         server.should_exit = True
         thread.join()
+
+
+@needs_godot
+def test_the_client_connects_to_a_running_server() -> None:
+    arena = contest("pusher", "hunter", 0)
+    with running(arena) as address:
+        run_godot("--quit-after", "240", "--", f"--server={address}")
+    assert arena.live.match.tick > 20  # it only plays while somebody watches
+
+
+@needs_godot
+def test_a_person_can_play_with_mouse_and_keyboard() -> None:
+    with running(contest("human", "idle", 0, config=MatchConfig(waves_at_once=0))) as address:
+        output = run_godot("-s", "res://tests/play.gd", "--", f"--server={address}")
+    walked = re.search(r"walked to within ([\d.]+)", output)
+    assert walked is not None, output
+    assert float(walked[1]) < 0.3
+    assert "threw a lance" in output

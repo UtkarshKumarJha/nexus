@@ -26,7 +26,20 @@ uv run tensorboard --logdir runs
 uv run python -m training.evaluate first         # or the name of a bot, such as pusher
 ```
 
-Let two bots play a match:
+Watch a match, or play one yourself:
+
+```bash
+uv run python -m backend --blue first --red pusher     # two agents or bots; human takes a seat
+godot --path godot_client                              # in another terminal
+```
+
+![A person plays blue against the scripted pusher](docs/images/playing.png)
+
+Right click walks or attacks, Q throws the Lance, W slipsteps, S stops. Keys 1, 2 and 0 follow blue, follow red, or show the whole lane. Several clients can watch the same match. `--save` keeps recordings in `replays/`, and `--replay FILE` shows one again.
+
+The client needs [Godot 4.7](https://godotengine.org/download/linux/) or later. It is a single file: put it in `.godot-bin/godot`, and the tests find it there too.
+
+Let two bots play a match without graphics:
 
 ```python
 from agents.arena import play_match

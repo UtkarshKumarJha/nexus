@@ -15,8 +15,10 @@ var lances: Array = []
 var ruins: Array[Dictionary] = []
 var effects := Effects.new()
 var follow := -1
+var mine := -1  ## the side this client plays, or -1
 var _age := 0.0  ## seconds since the newest snapshot
 var _time := 0.0
+var _pointer := Vector2.ZERO  ## the mouse, in window coordinates
 
 
 func start(welcome: Dictionary) -> void:
@@ -56,8 +58,37 @@ func _react(event: Dictionary) -> void:
 	effects.add(event, source, target)
 
 
+## Where the mouse points, in world units.
+func cursor() -> Vector2:
+	return Iso.GROUND.affine_inverse() * _pointed_at()
+
+
+func _pointed_at() -> Vector2:
+	return transform.affine_inverse() * _pointer
+
+
+## The enemy under the mouse, or nothing.
+func enemy_at_cursor(team: int) -> Dictionary:
+	var best := {}
+	var nearest := INF
+	for unit: Dictionary in units.values():
+		if int(unit.team) == team or unit.hp <= 0.0:
+			continue
+		var body := _position_of(unit) - Vector2(0, 0.7 * Iso.UNIT)
+		var distance := body.distance_to(_pointed_at())
+		if distance < (unit.radius + 0.6) * Iso.UNIT and distance < nearest:
+			best = unit
+			nearest = distance
+	return best
+
+
 func _known(id: int) -> Dictionary:
 	return units.get(id, before.get(id, {}))
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		_pointer = event.position
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -106,8 +137,8 @@ func _draw() -> void:
 		func(unit: Dictionary) -> bool: return unit.hp > 0.0
 	)
 	for unit: Dictionary in shown:
-		if unit.kind == "tower":
-			Scenery.draw_reach(self, unit)
+		if unit.kind == "tower" or unit.kind == "hero" and int(unit.team) == mine:
+			Scenery.draw_reach(self, unit, _position_of(unit))
 	for ruin in ruins:
 		Scenery.draw_ruin(self, ruin)
 	effects.draw_below(self)

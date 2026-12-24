@@ -55,7 +55,7 @@ class Player:
     """Plays a recording one tick at a time, and checks that it is still the same match."""
 
     def __init__(self, replay: Replay) -> None:
-        self.replay = replay
+        self.replay, self.names, self.seed = replay, replay.names, replay.seed
         self.match = new_match(replay.config, replay.seed)
         self._checked = 0
 

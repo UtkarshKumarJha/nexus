@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from agents.arena import play_match
 from agents.scripted import pusher, random
 from backend.app import create_app
-from backend.arena import MAX_BEHIND, Arena
+from backend.arena import MAX_BEHIND, contest
 from backend.live import LiveMatch
 from backend.players import controller, learned
 from backend.protocol import PROTOCOL, snapshot, welcome
@@ -63,15 +63,16 @@ def test_a_snapshot_shows_each_living_unit_under_a_number_of_its_own() -> None:
 
 
 def test_clients_receive_the_match_from_the_moment_they_connect() -> None:
-    arena = Arena("pusher", "hunter", seed=5, speed=50.0, config=MatchConfig(time_limit=20.0))
+    arena = contest("pusher", "hunter", 5, speed=50.0, config=MatchConfig(time_limit=20.0))
     with TestClient(create_app(arena)) as web, web.websocket_connect("/match") as socket:
         first = socket.receive_json()
         assert (first["type"], first["protocol"]) == ("welcome", PROTOCOL)
         assert (first["names"], first["seed"]) == (["pusher", "hunter"], 5)
         ticks: list[int] = []
-        while (message := socket.receive_json())["type"] == "snapshot":
-            ticks.append(message["tick"])
-            last: dict[str, Any] = message
+        while (message := socket.receive_json())["type"] != "welcome":
+            if message["type"] == "snapshot":
+                ticks.append(message["tick"])
+                last: dict[str, Any] = message
         assert ticks == list(range(401))
         assert last["outcome"] != "ongoing"
         assert (message["type"], message["seed"]) == ("welcome", 6)  # the next match
@@ -82,7 +83,7 @@ def test_clients_receive_the_match_from_the_moment_they_connect() -> None:
 
 def test_nobody_watching_pauses_and_a_slow_viewer_is_dropped() -> None:
     async def scenario() -> None:
-        arena = Arena("idle", "idle", seed=0, speed=100.0)
+        arena = contest("idle", "idle", 0, speed=100.0)
         playing = asyncio.create_task(arena.run())
         await asyncio.sleep(0.05)
         assert arena.live.match.tick == 0
@@ -101,4 +102,4 @@ def test_nobody_watching_pauses_and_a_slow_viewer_is_dropped() -> None:
 
 def test_an_unknown_player_is_refused_at_the_start() -> None:
     with pytest.raises(FileNotFoundError, match="no checkpoints"):
-        Arena("nobody", "pusher", seed=0)
+        contest("nobody", "pusher", 0)

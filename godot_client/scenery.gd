@@ -46,12 +46,13 @@ static func draw(on: CanvasItem, map: Dictionary) -> void:
 	on.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-static func draw_reach(on: CanvasItem, tower: Dictionary) -> void:
+## How far a unit can attack. `at` is on the screen.
+static func draw_reach(on: CanvasItem, unit: Dictionary, at: Vector2) -> void:
 	on.draw_set_transform_matrix(Iso.GROUND)
-	var spot := Vector2(tower.x, tower.y)
-	var reach: float = tower.reach + tower.radius
-	on.draw_circle(spot, reach, Color(Palette.TEAM[int(tower.team)], 0.045))
-	on.draw_arc(spot, reach, 0, TAU, 72, Color(Palette.TEAM[int(tower.team)], 0.28), 0.07)
+	var spot := Iso.GROUND.affine_inverse() * at
+	var reach: float = unit.reach + unit.radius
+	on.draw_circle(spot, reach, Color(Palette.TEAM[int(unit.team)], 0.045))
+	on.draw_arc(spot, reach, 0, TAU, 72, Color(Palette.TEAM[int(unit.team)], 0.28), 0.07)
 	on.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 

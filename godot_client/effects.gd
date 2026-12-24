@@ -3,7 +3,7 @@ class_name Effects
 
 const U := Iso.UNIT
 const FLASH := 0.14
-const LIFE := {"shot": 0.16, "number": 0.9, "burst": 0.55, "ring": 0.7, "light": 0.8, "words": 1.4}
+const LIFE := {"shot": 0.16, "number": 0.9, "burst": 0.55, "ring": 0.7, "light": 0.8, "words": 1.4, "click": 0.35}
 
 var _running: Array[Dictionary] = []
 var _hit := {}  # id -> seconds of flash left
@@ -57,18 +57,26 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary) -> void:
 				_start("ring", Iso.of(source), int(source.team), {})
 
 
+func click(at: Vector2, color: Color) -> void:
+	_running.append({"kind": "click", "at": at, "age": 0.0, "color": color, "team": 0})
+
+
 func _start(kind: String, at: Vector2, team: int, more: Dictionary) -> void:
 	_running.append({"kind": kind, "at": at, "team": team, "age": 0.0}.merged(more))
 
 
 func draw_below(on: CanvasItem) -> void:
 	for effect in _running:
-		if effect.kind != "ring":
+		if effect.kind not in ["ring", "click"]:
 			continue
-		var done: float = effect.age / LIFE.ring
+		var done: float = effect.age / LIFE[effect.kind]
 		on.draw_set_transform(effect.at, 0, Vector2(1, 0.58))
-		var color := Color(Palette.PALE[effect.team], 0.8 * (1.0 - done))
-		on.draw_arc(Vector2.ZERO, (0.7 + 1.6 * done) * U, 0, TAU, 40, color, 3.0)
+		if effect.kind == "ring":
+			var color := Color(Palette.PALE[effect.team], 0.8 * (1.0 - done))
+			on.draw_arc(Vector2.ZERO, (0.7 + 1.6 * done) * U, 0, TAU, 40, color, 3.0)
+		else:
+			var color := Color(effect.color, 1.0 - done)
+			on.draw_arc(Vector2.ZERO, 0.7 * (1.0 - done) * U, 0, TAU, 24, color, 2.5)
 		on.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 

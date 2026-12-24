@@ -1,17 +1,26 @@
 """The messages that a client receives, as plain data for JSON. Change them, change PROTOCOL."""
 
-from typing import Any
+from typing import Any, Protocol
 
-from backend.live import LiveMatch
-from simulation import EventKind, Kind
+from simulation import EventKind, Kind, MatchState
 from simulation.config import DT, TICKS_PER_SECOND
 
-PROTOCOL = 1
+PROTOCOL = 2
 
 type Message = dict[str, Any]
 
 
-def welcome(live: LiveMatch) -> Message:
+class Shown(Protocol):
+    """A match that clients can watch: played live, or from a recording."""
+
+    names: tuple[str, ...]
+    seed: int
+    match: MatchState
+
+    def tick(self) -> None: ...
+
+
+def welcome(live: Shown) -> Message:
     """Sent first, and again whenever a new match starts: everything that does not change."""
     config = live.match.config
     return {
@@ -30,7 +39,7 @@ def welcome(live: LiveMatch) -> Message:
     }
 
 
-def snapshot(live: LiveMatch) -> Message:
+def snapshot(live: Shown) -> Message:
     """Sent after every tick: all living units, dead heroes, and what just happened."""
     match = live.match
     units = []
@@ -93,7 +102,7 @@ def snapshot(live: LiveMatch) -> Message:
     }
 
 
-def unit_id(live: LiveMatch, slot: int) -> int:
+def unit_id(live: Shown, slot: int) -> int:
     """Minions use slots again, so a number that belongs to one unit only. -1 is nobody."""
     if slot < 0:
         return -1

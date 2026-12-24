@@ -1,0 +1,60 @@
+extends SceneTree
+## Plays through the real client and server with faked mouse and keyboard, and reports the result.
+##
+##   godot --headless --path godot_client -s res://tests/play.gd -- --server=ws://...
+
+var main: Node
+
+
+func _initialize() -> void:
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	while main.orders.open_seats.is_empty():
+		await process_frame
+	_press(KEY_ENTER)
+	while main.orders.team < 0:
+		await process_frame
+	var start: Dictionary = _hero()
+	for i in 60:  # let the camera arrive before clicking on the picture
+		await process_frame
+	var goal := Vector2(start.x + 6.0, start.y + 3.0)
+	_click_at(goal)
+	for i in 300:
+		await process_frame
+	var hero := _hero()
+	print("walked to within %.2f" % Vector2(hero.x, hero.y).distance_to(goal))
+	_press(KEY_Q)
+	while _hero().waits.lance <= 0.0:
+		await process_frame
+	print("threw a lance")
+	quit()
+
+
+func _hero() -> Dictionary:
+	for unit: Dictionary in main.world.units.values():
+		if unit.kind == "hero" and int(unit.team) == main.orders.team:
+			return unit
+	return {}
+
+
+func _press(key: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	root.push_input(event)
+
+
+func _click_at(spot: Vector2) -> void:
+	var at: Vector2 = main.world.get_global_transform() * (Iso.GROUND * spot)
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	root.push_input(motion, true)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.position = at
+	click.pressed = true
+	root.push_input(click, true)

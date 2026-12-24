@@ -12,6 +12,8 @@ var status := "Connecting ..."
 var heroes := [{}, {}]
 var towers := [0.0, 0.0]  ## share of hp left
 var bases := [0.0, 0.0]
+var open_seats: Array = []  ## seats that wait for a person
+var mine := -1  ## the side this client plays, or -1
 
 
 func start(welcome: Dictionary) -> void:
@@ -34,6 +36,16 @@ func show_snapshot(snapshot: Dictionary) -> void:
 	queue_redraw()
 
 
+func show_seats(seats: Array) -> void:
+	open_seats = seats
+	queue_redraw()
+
+
+func show_mine(team: int) -> void:
+	mine = team
+	queue_redraw()
+
+
 func show_status(text: String) -> void:
 	status = text
 	queue_redraw()
@@ -48,6 +60,16 @@ func _draw() -> void:
 	_team(1, size - PANEL - Vector2(MARGIN, MARGIN))
 	if outcome != "ongoing":
 		_result()
+	elif open_seats and mine < 0:
+		_notice("Press Enter to play %s" % ["blue", "red"][int(open_seats[0])], 22, Palette.GOLD)
+	elif open_seats:
+		_notice("Waiting for the other player", 18, Palette.TEXT)
+	elif mine >= 0:
+		_notice("Right click: walk or attack      Q  Lance      W  Slipstep      S  Stop", 14, Palette.MUTED)
+
+
+func _notice(text: String, points: int, color: Color) -> void:
+	_words(text, Vector2(size.x / 2.0, size.y - 34), points, color)
 
 
 func _clock() -> void:
@@ -75,8 +97,9 @@ func _team(team: int, corner: Vector2) -> void:
 	if hero.hp <= 0.0:
 		_left("Back in %d s" % ceili(hero.waits.respawn), Vector2(x, corner.y + 72), 14, Palette.GOLD)
 	else:
-		_ability("Lance", hero.waits.lance, Vector2(x, corner.y + 58), Palette.TEAM[team])
-		_ability("Slipstep", hero.waits.slipstep, Vector2(x + 122, corner.y + 58), Palette.TEAM[team])
+		var keys := ["Q  ", "W  "] if team == mine else ["", ""]
+		_ability(keys[0] + "Lance", hero.waits.lance, Vector2(x, corner.y + 58), Palette.TEAM[team])
+		_ability(keys[1] + "Slipstep", hero.waits.slipstep, Vector2(x + 122, corner.y + 58), Palette.TEAM[team])
 	_left("Tower", Vector2(x, corner.y + 103), 12, Palette.MUTED)
 	_bar(Vector2(x + 40, corner.y + 94), 70, 8, towers[team], Palette.TEAM[team])
 	_left("Base", Vector2(x + 124, corner.y + 103), 12, Palette.MUTED)

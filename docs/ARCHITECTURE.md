@@ -10,14 +10,14 @@ Everything here exists in code unless it is marked with a milestone, such as **[
 | `agents/` | Scripted bots, then learned policies | `simulation` | M1 |
 | `environment/` | Observations, action masks, rewards, PettingZoo adapter | `simulation` | M2 |
 | `training/` | PPO, self-play, evaluation, checkpoints | All of the above | M3 |
-| `backend/` | Runs a live match at real-time speed for clients | `simulation`, `environment`, `agents` | M5 |
+| `backend/` | Runs a live match at real-time speed for clients | `simulation`, `environment`, `agents`, FastAPI | M5 |
 | `godot_client/` | Draws snapshots, sends player input | Nothing: it talks to `backend` over a WebSocket | M5 |
 
 A test enforces the first row.
 
 Training calls the simulation directly in the same process. It never goes through the backend or a socket.
 
-`environment/observation.py` turns the state into what one hero sees. `environment/actions.py` turns a decision into a command and masks what cannot work. `environment/rewards.py` scores who is ahead. `environment/parallel.py` wraps all of it for PettingZoo.
+`environment/observation.py` turns the state into what one hero sees. `environment/actions.py` turns a decision into a command and masks what cannot work. `environment/rewards.py` scores who is ahead. `environment/seat.py` does the first two for one hero of a single match, and `environment/parallel.py` wraps all of it for PettingZoo.
 
 `training/vector.py` plays many matches at once on several threads, on the same functions.
 
@@ -35,6 +35,7 @@ Inside `simulation/`:
 | `abilities.py` | Casting, and projectiles in flight |
 | `levels.py` | Experience from deaths nearby, and what a level gives |
 | `match.py` | `new_match`, `step`, `state_hash` |
+| `replay.py` | Recording a match and playing it again |
 
 ## The simulation contract
 
@@ -133,8 +134,46 @@ The game has to keep up with the learner. PPO on this laptop consumes 41,000-47,
 
 The finished 1v1 lane reaches 137,000 ticks/s (`benchmarks/simulation.py`), or 7.3 µs per tick.
 
-## Live matches [M5]
+## Live matches
 
-`backend/` runs the simulation at 20 ticks per second, loads frozen policy checkpoints, and sends each client a snapshot and the tick's events. Godot interpolates between snapshots. Every message carries a protocol version, and the client refuses a version it does not know. Messages start as JSON and become binary only if measurement shows a need.
+`python -m backend` plays matches at 20 ticks per second and shows them to every client that connects to `ws://127.0.0.1:8765/match`. It waits while nobody watches, and while a seat for a person is empty. It only accepts connections from the same computer.
+
+| File | Contents |
+|---|---|
+| `players.py` | Who controls a hero: a scripted bot, a trained agent, a person |
+| `human.py` | Turns clicks into the same commands that agents give, and refuses malformed orders |
+| `live.py` | One match, tick by tick |
+| `arena.py` | Match after match in real time, viewers, seats, recordings |
+| `protocol.py` | The messages |
+| `app.py` | The web server |
+
+Messages are JSON objects with a `type`:
+
+| From | Type | Contents |
+|---|---|---|
+| Server | `welcome` | First, and at every new match: protocol version, names, seed, map, time limit |
+| Server | `snapshot` | After every tick: units, flying Lances, events, outcome. About 1.7 kB |
+| Server | `seats` | Which sides wait for a person |
+| Server | `seat`, `refused` | The answer to `join`, or why a message was not accepted |
+| Client | `join` | `team`: take a free seat |
+| Client | `order` | `order` is `walk`, `lance` or `slipstep` with `x` and `y`, `attack` with a unit's `target`, or `stop` |
+
+`welcome` carries the protocol version, and the client refuses one it does not know. A client that falls two seconds behind is disconnected, so it can never slow down the match. Messages become binary only if measurement shows a need.
+
+People may give a new order every tick, agents only every fourth. An agent plays exactly as it was trained.
+
+`godot_client/` draws the newest two snapshots and moves units smoothly between them, 0.05 s behind the server. It decides nothing about the game.
+
+| File | Contents |
+|---|---|
+| `connection.gd` | WebSocket, version check, reconnecting |
+| `world.gd` | Units between two snapshots, camera, mouse to world |
+| `scenery.gd`, `unit_art.gd`, `effects.gd` | Everything visible, drawn in code: no image files |
+| `hud.gd` | Clock, health, abilities, seats, result |
+| `orders.gd` | Mouse and keys to orders |
 
 With fog of war **[M7]**, both snapshots and observations are built for one viewer and leave out what that viewer cannot see.
+
+## Recordings
+
+A match is its seed, its settings and its commands, so that is all `simulation/replay.py` saves, plus a fingerprint of the state every 5 seconds. Playing a recording runs the real game again and stops with an error if a fingerprint differs, for example after a rule change. `python -m backend --save` keeps every match in `replays/`.

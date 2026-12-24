@@ -1,4 +1,4 @@
-"""Who can control a hero in a live match: a scripted bot or a trained agent."""
+"""Who can control a hero in a live match: a scripted bot, a trained agent or a person."""
 
 from collections.abc import Callable
 
@@ -8,9 +8,11 @@ import torch
 from agents.checkpoints import find_checkpoint, load_policy
 from agents.policy import Policy, Views
 from agents.scripted import Bot, hunter, idle, pusher, random
+from backend.human import Human
 from environment.seat import Seat
 from simulation import MatchState
 
+HUMAN = "human"
 BOTS: dict[str, Bot] = {"idle": idle, "random": random, "pusher": pusher, "hunter": hunter}
 
 # (match, seat, seed of the match, command to fill in)
@@ -18,7 +20,9 @@ type Controller = Callable[[MatchState, Seat, int, np.void], None]
 
 
 def controller(name: str) -> Controller:
-    """A bot by its name, or the trained agent in `run` or `run@update`."""
+    """A bot by its name, `human`, or the trained agent in `run` or `run@update`."""
+    if name == HUMAN:
+        return Human()
     return scripted(BOTS[name]) if name in BOTS else learned(load_policy(find_checkpoint(name)))
 
 

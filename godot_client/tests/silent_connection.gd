@@ -3,3 +3,7 @@ extends Node
 
 signal message_received(message: Dictionary)
 signal status_changed(text: String)
+
+
+func send(_message: Dictionary) -> void:
+	pass

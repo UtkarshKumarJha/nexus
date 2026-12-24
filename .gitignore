@@ -6,6 +6,7 @@ __pycache__/
 
 # Training output: checkpoints, TensorBoard logs, replays
 runs/
+replays/
 *.pt
 *.pth
 *.ckpt

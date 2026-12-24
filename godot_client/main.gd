@@ -1,14 +1,17 @@
 extends Node2D
-## Passes what the server says on to the world and the heads-up display.
+## Passes what the server says on to the world and the heads-up display, and orders back.
 
 @onready var connection: Node = $Connection
+@onready var orders: Node = $Orders
 @onready var world: Node2D = $World
 @onready var hud: Control = $Screen/Hud
 
 
 func _ready() -> void:
+	orders.world = world
+	orders.ordered.connect(connection.send)
 	connection.message_received.connect(receive)
-	connection.status_changed.connect(hud.show_status)
+	connection.status_changed.connect(_on_status_changed)
 
 
 func receive(message: Dictionary) -> void:
@@ -19,3 +22,23 @@ func receive(message: Dictionary) -> void:
 		"snapshot":
 			world.show_snapshot(message)
 			hud.show_snapshot(message)
+		"seats":
+			orders.open_seats = message.free
+			hud.show_seats(message.free)
+		"seat":
+			_play(int(message.team))
+		"refused":
+			push_warning("the server refused: %s" % message.reason)
+
+
+func _on_status_changed(text: String) -> void:
+	if text != "":
+		_play(-1)  # whoever reconnects has to take the seat again
+	hud.show_status(text)
+
+
+func _play(team: int) -> void:
+	orders.team = team
+	world.mine = team
+	world.follow = team
+	hud.show_mine(team)

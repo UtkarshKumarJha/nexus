@@ -6,7 +6,7 @@ extends Node
 signal message_received(message: Dictionary)
 signal status_changed(text: String)  ## empty when all is well
 
-const PROTOCOL := 1
+const PROTOCOL := 2
 const RETRY_SECONDS := 2.0
 
 var server := "ws://127.0.0.1:8765/match"
@@ -37,6 +37,11 @@ func _process(delta: float) -> void:
 		_socket = null
 		_retry_in = RETRY_SECONDS
 		status_changed.emit("No match at %s\nStart one with: uv run python -m backend" % server)
+
+
+func send(message: Dictionary) -> void:
+	if _socket != null and _socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		_socket.send_text(JSON.stringify(message))
 
 
 func _open() -> void:
