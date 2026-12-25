@@ -18,7 +18,7 @@
 ## What it is
 
 - **A real game.** Three lanes, towers, minion waves, a jungle, fog of war, and three heroes with abilities and levels. Matches run from one against one up to five against five.
-- **Agents that learn it.** They start with random moves and learn by playing, first against bots and then against themselves. No GPU is needed.
+- **Agents that learn it.** They learn by playing, first against bots and then against themselves. In a duel they start from random moves. On the large map, a bot gives them lessons first. No GPU is needed.
 - **Something to watch and play.** A Godot client shows live matches and replays, and you can take a seat yourself.
 
 All rules, code and art are original. The art is drawn in code.

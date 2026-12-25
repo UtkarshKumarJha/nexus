@@ -89,7 +89,8 @@ Not shown yet: how the game feels. No person has played a whole match and judged
 | 4 | **Fog of war** | Nothing hidden reaches an agent, a bot or a client | Yes. Moving a hidden enemy changes nothing that the other side gets |
 | 5 | **More heroes** with different roles | Every ability and passive tested, usable by agents, bots and people | Yes. Balance between the heroes is not measured |
 | 6 | **Spectators** can follow a team match | Minimap, events, scoreboard, what agents are doing | Yes |
-| 7 | **Trained teams**, from 2v2 to 5v5 | With 3 seeds each: beat teams of every bot, and their own earlier versions | |
+| 7 | **Lessons**: beginners get past learning to hide | All of three trial teams beat the pusher team on the large map | Yes, within 100 updates ([experiment](experiments/2026-12-25-teams.md)) |
+| 8 | **Trained teams**, from 2v2 to 5v5 | With 3 seeds each: beat teams of every bot, and their own earlier versions | |
 
 ## Known limits today
 

@@ -16,6 +16,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.7.7 - 2026-12-25: lessons for beginners
+
+- **Lessons:** a bot can tell a beginner at every decision what it would do. The advice fades, and then only winning counts (`--lessons 100`). On the large map, beginners without lessons almost always learned to hide. With lessons, three of three trial teams beat the pusher team within 100 updates.
+- Towers and bases have the hp of a duel once for each hero in a team. Before, a trained team could rush one lane and win in about a minute.
+- Each hero is rewarded for its own hp, deaths and levels, and damage to a building is worth the same to a hero in every team.
+- New settings for training: `--discount` and `--buildings`. New statistics: kills with a teammate close by, time spent together, Wardens defeated.
+- An agent on the wrong map, or in a team of the wrong size, now says so.
+
 ### 0.7.6 - 2026-12-25: following a team match
 
 - A minimap, a feed of what just happened, and a scoreboard (Tab, and after every match) with damage and healing.
