@@ -48,13 +48,13 @@ Five steps, 0.3.1 to 0.3.5: many matches at once, PPO, training runs, evaluation
 | All of 3 seeds win more than half of 200 matches against the pusher | 200 of 200 for each seed |
 | The same against a bot never used in training | 200 of 200 for each seed |
 
-## Milestone 4: self-play (next)
+## Milestone 4: self-play (in progress)
 
-| # | Step | Must be shown |
-|---|---|---|
-| 1 | **Self-play** against the current and earlier versions | With 3 seeds: beats the agents of Milestone 3 head to head, still beats every bot, and later versions beat earlier ones |
-| 2 | **Levels**: experience from deaths nearby | Exact mirror, random matches and speed target still hold |
-| 3 | **Self-play with levels** | The same as step 1, against bots and earlier versions, with fewer deaths per match than in step 1 |
+| # | Step | Must be shown | Result |
+|---|---|---|---|
+| 1 | **Self-play** against the current and earlier versions | With 3 seeds: beats the agents of Milestone 3 head to head, still beats every bot, and later versions beat earlier ones | **Partly.** Bots and earlier versions: all seeds. The first agents: 2 of 3 seeds ([experiment](experiments/2026-12-25-self-play.md)). Decided in step 3 |
+| 2 | **Levels**: experience from deaths nearby | Exact mirror, random matches and speed target still hold | |
+| 3 | **Self-play with levels** | The same as step 1, against bots and earlier versions, with fewer deaths per match than in step 1. "First agents" then means a baseline trained on bots with levels | |
 
 ## Known limits today
 

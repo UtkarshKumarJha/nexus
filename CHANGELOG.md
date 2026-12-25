@@ -8,11 +8,19 @@ The project is built in lines, one per milestone, and each line finishes before 
 | 0.7.x | Full MOBA: teams, three lanes, jungle, more heroes, fog of war | Planned |
 | 0.6.x | Playing it yourself: human controls, spectator, replays | Planned |
 | 0.5.x | Seeing it: the Godot client | Planned |
-| 0.4.x | Self-play: agents that improve against each other | **Next** |
+| [0.4.x](#04x-self-play) | Self-play: agents that improve against each other | **In progress** |
 | [0.3.x](#03x-learning) | Learning: the first trained agent | Finished, `0.3.5` |
 | [0.2.x](#02x-environment) | Environment: what agents see, do and are rewarded for | Finished, `0.2.4` |
 | [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | Finished, `0.1.7` |
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
+
+## 0.4.x: self-play
+
+### 0.4.1 - 2026-12-25: agents that practise against themselves
+
+- Three agents trained mostly against themselves win every match against every bot, and each later version beats the earlier ones.
+- Two of the three also beat all three agents of 0.3.5. The third learned a single plan and loses to one of them, so the goal for this step is **not reached yet**. The [experiment](docs/experiments/2026-12-25-self-play.md) has every number.
+- Training explores less, and its learning rate falls to zero over a run. With the old settings, self-play forgot within an hour how to beat the pusher.
 
 ## 0.3.x: learning
 
