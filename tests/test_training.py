@@ -22,7 +22,7 @@ from simulation import (
 from training.lane import Lane
 from training.past import RIVALS, Past
 from training.ppo import PPOConfig
-from training.run import RunConfig, read_config, train
+from training.run import RunConfig, fading, read_config, train
 from training.telemetry import STATS
 from training.vector import Matches, Player
 
@@ -62,6 +62,11 @@ def test_a_resumed_run_ends_exactly_like_one_that_never_stopped(
     assert [int(path.stem[-6:]) for path in checkpoints(through)] == [0, 2, 4]
     one, two = (load_policy(checkpoints(f)[-1]).state_dict() for f in (through, stopped))
     assert all(torch.equal(one[name], two[name]) for name in one)
+
+
+def test_help_for_beginners_fades_to_nothing() -> None:
+    assert [fading(number, 4) for number in (1, 2, 3, 4, 5, 9)] == [1.0, 0.75, 0.5, 0.25, 0.0, 0.0]
+    assert fading(1, 0) == 0.0  # never asked for
 
 
 def test_a_run_can_begin_with_the_agent_of_an_earlier_one(tmp_path: Path) -> None:

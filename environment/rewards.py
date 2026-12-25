@@ -157,11 +157,17 @@ def pushing(entities: Records, events: Records, used: int, earned: Parts) -> Non
 
 
 @njit
+def is_home(hero: np.void, rules: np.void) -> bool:
+    """Alive, and where its team heals."""
+    home_x = rules["hero_spawn_x"] * side(hero)
+    away = math.hypot(hero["x"] - home_x, hero["y"])
+    return bool(hero["hp"] > 0.0 and away <= rules["fountain_radius"])
+
+
+@njit
 def recovery(hero: np.void, hp_before: float, rules: np.void) -> float:
     """What a hero earns for healing at home since `hp_before`, up to where it is no longer low."""
-    home_x = rules["hero_spawn_x"] * side(hero)
-    at_home = math.hypot(hero["x"] - home_x, hero["y"]) <= rules["fountain_radius"]
-    if hp_before <= 0.0 or not at_home:
+    if hp_before <= 0.0 or not is_home(hero, rules):
         return 0.0
     healed = min(hero["hp"], LOW * hero["max_hp"]) - hp_before
     return float(POINT * RECOVERY * max(healed, 0.0) / hero["max_hp"])

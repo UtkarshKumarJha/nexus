@@ -122,3 +122,14 @@ def test_other_rewards_change_the_pay_but_not_the_match() -> None:
     difference = paid[Rewards.POINTS] - paid[Rewards.POINTS][:, ::-1]
     assert paid[Rewards.CONTEST] == pytest.approx(difference)
     assert (paid[Rewards.STAKES] <= paid[Rewards.POINTS]).all()
+
+
+def test_beginners_can_be_paid_for_every_second_at_home() -> None:
+    players = [(Player.IDLE, Player.PUSHER)]
+    plain, paid = (Matches(players, seed=4, config=SHORT, rewards=Rewards.CAREFUL) for _ in "ab")
+    paid.home, nothing, extra = 0.001, np.zeros((1, 2, 3), np.int64), np.zeros(2)
+    for _ in range(100):  # 20 seconds
+        plain.step(nothing), paid.step(nothing)
+        extra += (paid.reward_parts - plain.reward_parts).sum(axis=2)[0]
+    assert extra[0] == pytest.approx(0.020)  # the idle bot never leaves
+    assert 0.0 < extra[1] < 0.004  # the pusher is on its way after a moment

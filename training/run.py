@@ -44,6 +44,8 @@ class RunConfig:
     matches: int = 64
     start: str | None = None  # begin with the agent of this run instead of an untrained one
     lessons: int = 0  # updates in which the pusher gives advice, fading from full weight to none
+    home: float = 0.0  # reward for each second at home at the start of the run, fading to none
+    home_updates: int = 200
     updates: int = 1000
     save_every: int = 50
     hidden: int = 256
@@ -106,7 +108,8 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
                     lane.rivals[version] = load_policy(path)
             for group in optimiser.param_groups:
                 group["lr"] = config.ppo.learning_rate * (1 - (number - 1) / config.updates)
-            lesson = max(0.0, 1 - (number - 1) / config.lessons) if config.lessons else 0.0
+            lesson = fading(number, config.lessons)
+            lane.matches.home = config.home * fading(number, config.home_updates)
             row = {"update": number} | improve(policy, optimiser, lane, config.ppo, lesson)
             row["decisions"] = number * config.ppo.steps * int(lane.seats.sum())
             if number % 10 == 0:  # matches last longer than one update
@@ -120,6 +123,11 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
             if number % config.save_every == 0 or number == last:
                 save(folder, number, policy, optimiser, lane, past)
     return policy
+
+
+def fading(number: int, updates: int) -> float:
+    """The weight of a help for beginners: 1 in the first update, and 0 after so many."""
+    return max(0.0, 1 - (number - 1) / updates) if updates else 0.0
 
 
 def improve(
@@ -226,6 +234,8 @@ def main() -> None:
     parser.add_argument("--buildings", type=float, default=1.0, help="share of their hp")
     parser.add_argument("--rewards", choices=[r.name.lower() for r in Rewards], default="hints")
     parser.add_argument("--lessons", type=int, default=0, help="updates with a bot's advice")
+    parser.add_argument("--home", type=float, default=0.0, help="reward per second at home")
+    parser.add_argument("--home-updates", type=int, default=200, help="until it has faded")
     parser.add_argument("--discount", type=float, default=PPOConfig().discount)
     parser.add_argument("--threads", type=int, default=THREADS, help="2 each for several runs")
     given = parser.parse_args()
@@ -240,6 +250,8 @@ def main() -> None:
         rewards=given.rewards,
         start=given.start,
         lessons=given.lessons,
+        home=given.home,
+        home_updates=given.home_updates,
         updates=given.updates,
         ppo=PPOConfig(discount=given.discount),
     )

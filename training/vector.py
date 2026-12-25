@@ -19,6 +19,7 @@ from environment.rewards import (
     HINTS,
     PARTS,
     compete,
+    is_home,
     points,
     pushing,
     recovery,
@@ -35,6 +36,7 @@ from simulation import (
     Team,
     new_match,
 )
+from simulation.config import DT
 from simulation.contracts import Records
 from simulation.kernel import advance
 from simulation.match import MAX_EVENTS
@@ -90,6 +92,7 @@ class Matches:
     ) -> None:
         self.config = config or MatchConfig()
         self.discount, self.rewards = discount, rewards
+        self.home = 0.0  # reward for each second at home, for beginners: training/run.py
         self.players = np.tile(np.array(players, np.int64), self.config.heroes_per_team)
         self._seeds = np.random.default_rng(seed)
 
@@ -133,6 +136,7 @@ class Matches:
             self._rows,
             self.discount,
             int(self.rewards),
+            self.home,
             self.reward_parts,
             self.stats,
         )
@@ -207,6 +211,7 @@ def _play(
     rows: Array,
     discount: float,
     rewards: int,
+    home: float,
     parts: Array,
     stats: Array,
 ) -> None:
@@ -223,6 +228,7 @@ def _play(
             rows[i],
             discount,
             rewards,
+            home,
             parts[i],
             stats[i],
         )
@@ -241,6 +247,7 @@ def _play_one(
     rows: Array,
     discount: float,
     rewards: int,
+    home: float,
     parts: Array,
     stats: Array,
 ) -> tuple[Outcome, int]:
@@ -283,6 +290,8 @@ def _play_one(
         reward(before[seat], after[seat], outcome, units[seat]["team"], discount, parts[seat])
         if rewards != Rewards.HINTS:
             parts[seat, 1:] = earned[seat]
+        if is_home(units[seat], rules):
+            parts[seat, 3] += home * DECISION_TICKS * DT
     return outcome, tick
 
 
