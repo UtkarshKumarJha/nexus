@@ -16,6 +16,11 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.8.7 - 2026-12-26: small textures for simple colours
+
+- The textures of the characters and buildings are only strips of colour. They are now loaded at 256 pixels instead of 1024, and look the same.
+- Video memory in a 1v1 at 1920x1200: 141 MB before, 99 MB now. A laptop without a graphics card takes it from its ordinary memory.
+
 ### 0.8.6 - 2026-12-25: health bars are drawn when they change
 
 - Each health bar is a picture of its own that moves with its unit. It is drawn again when hp, mana, shield or level change by a pixel, instead of 60 times a second.
