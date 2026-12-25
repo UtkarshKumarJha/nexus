@@ -182,8 +182,21 @@ def build(packs: Path, target: Path) -> str:
             0.0,
         )
 
-    # The bones stay, everything else that was drawn goes.
-    left = [i for i, node in enumerate(nodes) if "mesh" not in node]
+    whole = {key: np.concatenate(values) for key, values in parts.items()}
+    # Many bones only helped the animators. Those that move nothing here would cost time in every
+    # frame, so only bones with weight stay, and the ones they hang on.
+    bones = {skin["joints"][j] for j in np.unique(whole["joint"][whole["weight"] > 0])}
+    for bone in list(bones):
+        while (bone := parent.get(bone, -1)) in skin["joints"]:
+            bones.add(bone)
+    kept_joints = [i for i, j in enumerate(skin["joints"]) if j in bones]
+    number = np.zeros(len(joints), int)
+    number[kept_joints] = np.arange(len(kept_joints))
+    whole["joint"] = number[whole["joint"]] * (whole["weight"] > 0)
+
+    # Everything else that was drawn goes as well.
+    idle = set(skin["joints"]) - bones
+    left = [i for i, node in enumerate(nodes) if "mesh" not in node and i not in idle]
     now = {old_index: i for i, old_index in enumerate(left)}
     fresh = []
     for i in left:
@@ -218,7 +231,6 @@ def build(packs: Path, target: Path) -> str:
         accessors.append(made)
         return len(accessors) - 1
 
-    whole = {key: np.concatenate(values) for key, values in parts.items()}
     f32 = np.float32
     attributes = {
         "POSITION": accessor(whole["position"].astype(f32), "VEC3", True, 34962),
@@ -272,8 +284,10 @@ def build(packs: Path, target: Path) -> str:
         "meshes": [{"name": target.stem, "primitives": [piece]}],
         "skins": [
             {
-                "joints": [now[j] for j in skin["joints"]],
-                "inverseBindMatrices": accessor(model.read(skin["inverseBindMatrices"]), "MAT4"),
+                "joints": [now[skin["joints"][j]] for j in kept_joints],
+                "inverseBindMatrices": accessor(
+                    model.read(skin["inverseBindMatrices"])[kept_joints], "MAT4"
+                ),
             }
         ],
         "materials": [
@@ -305,7 +319,9 @@ def build(packs: Path, target: Path) -> str:
         + struct.pack("<II", len(out), 0x004E4942)
         + bytes(out)
     )
-    return f"{target.name}: {len(corners) // 3} triangles, {len(out) // 1000} kB"
+    return (
+        f"{target.name}: {len(corners) // 3} triangles, {len(bones)} bones, {len(out) // 1000} kB"
+    )
 
 
 if __name__ == "__main__":

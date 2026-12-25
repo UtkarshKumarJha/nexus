@@ -63,6 +63,9 @@ var _look := {}
 var _model: Node3D
 var _player: AnimationPlayer
 var _skin: ShaderMaterial
+var seen := true  ## by the camera
+var _wait := 0.0  ## seconds that its animation is behind
+var _calm_step := 0.0  ## seconds between two steps of its animation
 var _busy := 0.0  ## seconds until an attack or a cast has been shown
 var _hit := 0.0
 var _time := 0.0
@@ -80,6 +83,8 @@ func _init(unit: Dictionary) -> void:
 		"hero": _build_body(LOOKS[unit.hero], team)
 		"minion": _build_body(LOOKS["shooter" if unit.reach > 1.0 else "minion"], team)
 		_: _build_body(LOOKS[unit.kind], team)
+	_calm_step = 0.0 if unit.kind == "hero" else 1.0 / 32.0
+	_wait = randf() * _calm_step  # not all in the same frame
 	if unit.kind == "hero":
 		add_child(_at(0.05, Shapes.ring(0.85, Color(Palette.TEAM[team], 0.95), 0.09, 0.3)))
 		_shield = _at(1.1, Shapes.bubble(1.45, Color(Palette.PALE[team], 0.9)))
@@ -108,8 +113,9 @@ func _build_body(look: Dictionary, team: int) -> void:
 	_skin.set_shader_parameter("team", Palette.TEAM[team])
 	_skin.set_shader_parameter("cloth", look.cloth)
 	body.material_override = _skin
+	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_player.play(look.idle)
-	_player.seek(randf() * 0.8)
+	_player.seek(randf() * 0.8, true)
 
 
 func _build_tower(team: int, unit: Dictionary) -> void:
@@ -178,11 +184,22 @@ func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, walking: bool, 
 	_model.rotation.y = lerp_angle(_model.rotation.y, atan2(ahead.x, ahead.y), 1.0 - exp(-TURN * delta))
 	if _busy <= 0.0:
 		_play(_look.walk if walking else _look.idle, 0.15)
+	_move(delta)
 	if unit.kind == "hero":
 		_shield.visible = unit.shield > 0.0
 		_power.visible = unit.strong > 0.0
 		_stars.visible = unit.held > 0.0
 		_stars.rotation.y += 5.0 * delta
+
+
+## Moving the bones of a crowd is much of the work for a picture. Heroes do it in every frame, all
+## others in every second one, and nobody whom the camera does not see.
+func _move(delta: float) -> void:
+	_wait += delta
+	if _wait >= _calm_step:
+		if seen:
+			_player.advance(_wait)
+		_wait = 0.0
 
 
 func hit() -> void:
@@ -213,6 +230,7 @@ func fall(hurry: float) -> void:
 	if _player == null:
 		_collapse()
 		return
+	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	_play(_look.die, 0.05, clampf(1.3 * hurry, 1.3, 6.0))
 	var end := create_tween()
 	end.tween_interval(1.5 / maxf(hurry, 1.0))

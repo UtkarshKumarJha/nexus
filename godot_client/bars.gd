@@ -17,7 +17,7 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	for unit: Dictionary in world.living():
 		var figure: Figure = world.figures.get(int(unit.id))
-		if figure == null:
+		if figure == null or not figure.seen:
 			continue
 		var top: Vector2 = world.camera.unproject_position(figure.position + Vector3(0, figure.height, 0))
 		match unit.kind:
@@ -36,9 +36,11 @@ func _draw() -> void:
 func _hero(unit: Dictionary, top: Vector2) -> void:
 	var corner := top - Vector2(HERO.x / 2 - 9, 10)
 	_bar(corner, HERO, unit)
-	for i in range(1, ceili(unit.max_hp / 100.0)):  # a mark for every 100 hp
+	var marks := PackedVector2Array()
+	for i in range(1, ceili(unit.max_hp / 100.0)):  # one for every 100 hp
 		var x: float = corner.x + HERO.x * i * 100.0 / unit.max_hp
-		draw_line(Vector2(x, corner.y), Vector2(x, corner.y + HERO.y * 0.6), DARK, 1.0)
+		marks.append_array([Vector2(x, corner.y), Vector2(x, corner.y + HERO.y * 0.6)])
+	draw_multiline(marks, DARK, 1.0)
 	if unit.shield > 0.0:
 		var width: float = HERO.x * minf(unit.shield / unit.max_hp, 1.0)
 		draw_rect(Rect2(corner, Vector2(width, 3)), Color.WHITE)

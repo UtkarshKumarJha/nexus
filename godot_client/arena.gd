@@ -7,8 +7,8 @@ const GROUND := preload("res://shaders/ground.gdshader")
 const GRASS := preload("res://shaders/grass.gdshader")
 const PATTERN := preload("res://assets/world/pattern.png")
 const FOREST := 34.0  ## how far the forest reaches beyond the edge
-const BLOCK := 18.0  ## what stands in one block is drawn, or left out, together
-const DETAIL := 3.0  ## pixels of the plan per world unit
+const BLOCK := 26.0  ## what stands in one block is drawn, or left out, together
+const DETAIL := 2.0  ## pixels of the plan per world unit
 const TREES := [
 	preload("res://assets/world/tree_single_A.gltf"), preload("res://assets/world/tree_single_A.gltf"),
 	preload("res://assets/world/tree_single_A.gltf"), preload("res://assets/world/tree_single_B.gltf"),
@@ -47,8 +47,7 @@ func _init(map: Dictionary) -> void:
 	_forest()
 	_meadow()
 	_homes()
-	for model: PackedScene in _plots:
-		_plant(model, _plots[model])
+	_plant()
 
 
 func _ground() -> void:
@@ -131,7 +130,21 @@ func _meadow() -> void:
 		tufts.append(Transform3D(turn, Vector3(spot.x, 0, spot.y)))
 	var material := ShaderMaterial.new()
 	material.shader = GRASS
-	_many(_tuft(), tufts, material, false)
+	var blocks := {}
+	for tuft: Transform3D in tufts:
+		blocks.get_or_add(_block(tuft)[0], []).append(tuft)
+	for block: Array in blocks.values():
+		var all := MultiMesh.new()
+		all.transform_format = MultiMesh.TRANSFORM_3D
+		all.mesh = _tuft()
+		all.instance_count = block.size()
+		for i in block.size():
+			all.set_instance_transform(i, block[i])
+		var made := MultiMeshInstance3D.new()
+		made.multimesh = all
+		made.material_override = material
+		made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(made)
 	for i in int(_half.y * 2.5):
 		var y := _chance.randf_range(-_half.y - 12, _half.y + 12)
 		var middle := -(sin(y * 0.33) * 0.9 + sin(y * 0.12 + 1.0) * 0.8)
@@ -169,52 +182,81 @@ func _put(models: Array, spot: Vector2, size: float) -> void:
 	_plots.get_or_add(model, []).append(Transform3D(turn, Vector3(spot.x, 0, spot.y)))
 
 
-## All copies of a model in a few goes, which is much faster than one node for each.
-func _plant(model: PackedScene, places: Array) -> void:
-	var example: Node = model.instantiate()
-	var part: MeshInstance3D = example.find_children("*", "MeshInstance3D", true, false)[0]
-	_many(part.mesh, places, _paint(model, part.mesh.surface_get_material(0)), true)
-	example.free()
-
-
-## The models come from different sets. This brings their colours together.
-func _paint(model: PackedScene, own: BaseMaterial3D) -> Material:
-	if model in HILLS:  # yellow grass becomes green, as cloth takes the colour of a team
-		var turf := ShaderMaterial.new()
-		turf.shader = Figure.SKIN
-		turf.set_shader_parameter("skin", own.albedo_texture)
-		turf.set_shader_parameter("cloth", Vector2(0.1, 0.25))
-		turf.set_shader_parameter("team", Color("4f8a2c"))
-		turf.set_shader_parameter("shade", 0.5)
-		return turf
-	var paint: BaseMaterial3D = own.duplicate()
-	if model in TREES:
-		paint.albedo_color = Color("cfc58a")
-	elif model in ROCKS:
-		paint.albedo_color = Color("a9a59c")
-	return paint
+## Everything that stands in one block becomes a single mesh. Drawing each kind of model by itself
+## took hundreds of goes for a picture, and those cost the processor more than the triangles do.
+func _plant() -> void:
+	var blocks := {}  # block -> all shapes in it, each with its place
+	for model: PackedScene in _plots:
+		var full := _coloured(model)
+		var simple := _coloured(model, true) if model in TREES else full
+		for place: Transform3D in _plots[model]:
+			var block := _block(place)
+			blocks.get_or_add(block, []).append([full if block[1] else simple, place])
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.roughness = 0.5
+	for block: Array in blocks:
+		var tool := SurfaceTool.new()
+		for shape: Array in blocks[block]:
+			tool.append_from(shape[0], 0, shape[1])
+		var made := MeshInstance3D.new()
+		made.mesh = tool.commit()
+		made.material_override = material
+		if not block[1]:
+			made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(made)
 
 
 ## Blocks outside the picture cost nothing. Shadows are only worth their price near the lanes.
-func _many(mesh: Mesh, places: Array, material: Material, shadows: bool) -> void:
-	var blocks := {}
-	for place: Transform3D in places:
-		var spot := Vector2(place.origin.x, place.origin.z)
-		var near := absf(spot.x) < _half.x + 6.0 and absf(spot.y) < _half.y + 6.0
-		blocks.get_or_add([(spot / BLOCK).floor(), near], []).append(place)
-	for block: Array in blocks:
-		var all := MultiMesh.new()
-		all.transform_format = MultiMesh.TRANSFORM_3D
-		all.mesh = mesh
-		all.instance_count = blocks[block].size()
-		for i in all.instance_count:
-			all.set_instance_transform(i, blocks[block][i])
-		var made := MultiMeshInstance3D.new()
-		made.multimesh = all
-		made.material_override = material
-		if not (shadows and block[1]):
-			made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(made)
+func _block(place: Transform3D) -> Array:
+	var spot := Vector2(place.origin.x, place.origin.z)
+	return [(spot / BLOCK).floor(), absf(spot.x) < _half.x + 6.0 and absf(spot.y) < _half.y + 6.0]
+
+
+## A model with its colours in its corners. The pack paints everything from one small picture of
+## smooth colours, so this looks the same, and different models can be drawn together. `simple` takes
+## the shape with fewer triangles that Godot made when it imported the model, if there is one.
+func _coloured(model: PackedScene, simple := false) -> ArrayMesh:
+	var example: Node = model.instantiate()
+	var mesh: Mesh = example.find_children("*", "MeshInstance3D", true, false)[0].mesh
+	var picture: Image = mesh.surface_get_material(0).albedo_texture.get_image()
+	var size := Vector2(picture.get_size())
+	var shape := mesh.surface_get_arrays(0)
+	var colors := PackedColorArray()
+	for spot: Vector2 in shape[Mesh.ARRAY_TEX_UV]:
+		colors.append(_tint(model, picture.get_pixelv(Vector2i(spot.posmod(1.0) * size))))
+	var kept := []
+	kept.resize(Mesh.ARRAY_MAX)
+	for part: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
+		kept[part] = shape[part]
+	kept[Mesh.ARRAY_COLOR] = colors
+	var simpler: Array = RenderingServer.mesh_get_surface(mesh.get_rid(), 0).get("lods", [])
+	if simple and simpler:
+		var packed: PackedByteArray = simpler[0].index_data
+		var corners := PackedInt32Array()
+		for i in packed.size() / 2:  # two bytes each: no model has more than 65535 corners
+			corners.append(packed.decode_u16(2 * i))
+		kept[Mesh.ARRAY_INDEX] = corners
+	example.free()
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, kept)
+	return made
+
+
+## The models come from different sets. This brings their colours together.
+func _tint(model: PackedScene, own: Color) -> Color:
+	var color := own.srgb_to_linear()
+	if model in HILLS:  # yellow grass becomes green
+		if own.s > 0.1 and own.h > 0.1 and own.h < 0.25:
+			color = Color("4f8a2c").srgb_to_linear() * (0.1 + 0.95 * own.v)
+		color *= 0.5
+	elif model in TREES:
+		color *= Color("cfc58a").srgb_to_linear()
+	elif model in ROCKS:
+		color *= Color("a9a59c").srgb_to_linear()
+	color.a = 1.0
+	return color.linear_to_srgb()
 
 
 func _tuft() -> ArrayMesh:

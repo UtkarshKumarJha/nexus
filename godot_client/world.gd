@@ -232,9 +232,9 @@ func _show_figures(delta: float) -> void:
 		if before.has(id):
 			step = Vector2(unit.x - before[id].x, unit.y - before[id].y)
 		var ahead: Vector2 = facing.get(id, Vector2.RIGHT if int(unit.team) == 0 else Vector2.LEFT)
-		figures[id].show_state(
-			unit, _position_of(unit), ahead, step.length() > 0.02, guarded[int(unit.team)], delta
-		)
+		var spot := _position_of(unit)
+		figures[id].seen = camera.is_position_in_frustum(Vector3(spot.x, 1.0, spot.y))
+		figures[id].show_state(unit, spot, ahead, step.length() > 0.02, guarded[int(unit.team)], delta)
 	for id: int in figures.keys():
 		if not units.has(id) or units[id].hp <= 0.0:  # out of sight
 			figures[id].queue_free()

@@ -4,6 +4,7 @@ extends Control
 const WIDTH := 268.0
 const MARGIN := 18.0
 const HERO := 52.0  ## height of a hero's part of the panel
+const PAUSE := 100  ## milliseconds between two pictures of the panels: nobody reads faster
 const ABILITIES := 54.0  ## added for the heroes whose abilities and orders are shown
 
 var names: Array = ["", ""]
@@ -21,6 +22,7 @@ var mine := -1  ## the hero this client plays, or -1
 var world: Node3D
 var stats: Array = []  ## what each hero did so far, when the server tells
 var _feed := Feed.new()
+var _drawn := 0  ## when, in milliseconds
 
 
 func start(welcome: Dictionary) -> void:
@@ -43,6 +45,7 @@ func tell(event: Dictionary, source: Dictionary, target: Dictionary) -> void:
 
 func show_snapshot(snapshot: Dictionary) -> void:
 	time = snapshot.time
+	var news: bool = outcome != snapshot.outcome
 	outcome = snapshot.outcome
 	towers = [0.0, 0.0]
 	bases = [0.0, 0.0]
@@ -55,7 +58,8 @@ func show_snapshot(snapshot: Dictionary) -> void:
 			"base": bases[team] = unit.hp / unit.max_hp
 	for hero: Dictionary in snapshot.hidden:
 		heroes[int(hero.id)] = hero
-	queue_redraw()
+	if news or Time.get_ticks_msec() - _drawn >= PAUSE:
+		queue_redraw()
 
 
 func show_seats(seats: Array) -> void:
@@ -74,6 +78,7 @@ func show_status(text: String) -> void:
 
 
 func _draw() -> void:
+	_drawn = Time.get_ticks_msec()
 	if status != "":
 		_words(status, size / 2.0, 20, Palette.TEXT)
 		return

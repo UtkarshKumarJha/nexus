@@ -16,6 +16,23 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.8.4 - 2026-12-25: the window does less for the same picture
+
+The window's share of one core while somebody watches a live match, at 1920x1200:
+
+| | 0.8.1 | 0.8.4 |
+|---|---|---|
+| 1v1, normal speed / 10x | 21% / 24% | 19% / 23% |
+| 5v5, normal speed / 10x | 40% / 50% | 33% / 39% |
+| Goes to draw one picture, 1v1 / 5v5 | 168 / 452 | 61 / 230 |
+| Graphics chip for one picture, 1v1 / 5v5 | 9.9 / 12.5 ms | 9.2 / 11.7 ms |
+
+- Trees, hills and stones that stand together are one mesh, with their colours in it, instead of one for each kind of model.
+- Characters have 22 or 23 bones instead of 41. The others only helped the people who animated them.
+- Minions and creatures move their bones 32 times a second instead of 60. Nobody outside the picture does.
+- The panels at the sides are drawn ten times a second, whatever the speed of the match.
+- The ground works out only what shows: no paving under the grass, no ripples outside the stream.
+
 ### 0.8.3 - 2026-12-25: training on a quarter of the processor
 
 A run of 12 updates in a duel against itself, earlier versions and the pusher, with the default settings, from start to end:
