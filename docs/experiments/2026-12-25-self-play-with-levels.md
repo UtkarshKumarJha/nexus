@@ -69,3 +69,21 @@ Draw earlier versions by how often they still win, as AlphaStar's league did (Vi
 ```bash
 uv run python -m training.run league-seed41 --seed 41 --updates 1000 --opponents self past past pusher --threads 2
 ```
+
+## Stopped after about 200 of 1,000 updates
+
+Seed 43 beat the pusher in every match by then. Seeds 41 and 42 won 15% and 0%, and in 40 evaluation matches each they had not damaged a building once. They killed minions, reached level 5 and lost on time.
+
+Every opponent they met hits back at a tower, so walking there only ever cost something. The baseline agents met idle and random bots first and had no such trouble. A trial with teams of three showed the same: without easy opponents they learned to hide, and with them they beat the pusher.
+
+# Third attempt: easy opponents as well
+
+## Setup, written before the runs
+
+- **Changed:** the opponents are idle, random, pusher, self, past and past, a sixth of the matches each.
+- **Self-play:** new seeds 51, 52 and 53, for 1,000 updates.
+- **Unchanged:** everything else, including the baseline agents and the rule.
+
+```bash
+uv run python -m training.run league-seed51 --seed 51 --updates 1000 --opponents idle random pusher self past past --threads 2
+```
