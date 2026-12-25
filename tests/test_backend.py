@@ -13,7 +13,7 @@ from backend.arena import MAX_BEHIND, contest
 from backend.live import LiveMatch
 from backend.players import controller, learned
 from backend.protocol import PROTOCOL, snapshot, welcome
-from simulation import DECISION_TICKS, MatchConfig, Outcome, state_hash
+from simulation import DECISION_TICKS, Action, MatchConfig, Outcome, state_hash
 from training.lane import Lane
 from training.vector import Matches, Player
 
@@ -69,12 +69,17 @@ def test_clients_receive_the_match_from_the_moment_they_connect() -> None:
         assert (first["type"], first["protocol"]) == ("welcome", PROTOCOL)
         assert (first["names"], first["seed"]) == (["pusher", "hunter"], 5)
         ticks: list[int] = []
+        counted: list[list[dict[str, int]]] = []
         while (message := socket.receive_json())["type"] != "welcome":
             if message["type"] == "snapshot":
                 ticks.append(message["tick"])
                 last: dict[str, Any] = message
+            elif message["type"] == "stats":
+                counted.append(message["heroes"])
         assert ticks == list(range(401))
         assert last["outcome"] != "ongoing"
+        assert len(counted) == 1 + 20  # at the start and every second, the last with the result
+        assert counted[0][0] == {"hero_damage": 0, "building_damage": 0, "healing": 0}
         assert (message["type"], message["seed"]) == ("welcome", 6)  # the next match
         with web.websocket_connect("/match") as late:
             assert late.receive_json() == welcome(arena.live)
@@ -103,3 +108,17 @@ def test_nobody_watching_pauses_and_a_slow_viewer_is_dropped() -> None:
 def test_an_unknown_player_is_refused_at_the_start() -> None:
     with pytest.raises(FileNotFoundError, match="no checkpoints"):
         contest("nobody", "pusher", 0)
+
+
+def test_spectators_see_what_heroes_are_doing_but_players_only_their_own_team() -> None:
+    names = ("pusher", "hunter")
+    shown = LiveMatch(names, tuple(map(controller, names)), 0, MatchConfig(waves_at_once=0))
+    shown.tick()
+    shown.commands["action"][0], shown.commands["target"][0] = Action.ATTACK, 1
+    everything, mine = snapshot(shown), snapshot(shown, team=0)
+    blue_doing, red_doing = (unit["doing"] for unit in everything["units"][:2])
+    assert (blue_doing["action"], blue_doing["target"]) == ("attack", 1)
+    assert red_doing == {"action": "none", "target": -1, "walking": True}
+    assert [unit["doing"] for unit in mine["units"][:2]] == [blue_doing, None]
+    shown.commands["action"][0] = Action.ABILITY_2
+    assert snapshot(shown)["units"][0]["doing"]["action"] == "Slipstep"

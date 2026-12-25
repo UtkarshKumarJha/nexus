@@ -37,6 +37,11 @@ func _seen(spot: Vector2, eyes: Array[Vector3]) -> bool:
 
 func draw(on: CanvasItem) -> void:
 	on.draw_set_transform_matrix(Iso.GROUND)
+	draw_tiles(on)
+	on.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## In world units, for whatever transform is set.
+func draw_tiles(on: CanvasItem) -> void:
 	for corner in _dark:
 		on.draw_rect(Rect2(corner, Vector2(TILE, TILE)), Color(0.01, 0.03, 0.05, 0.55))
-	on.draw_set_transform_matrix(Transform2D.IDENTITY)

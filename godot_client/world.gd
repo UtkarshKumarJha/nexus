@@ -3,6 +3,8 @@ extends Node2D
 ##
 ## Keys: 1 to 9 follow a hero, 0 shows the whole lane. Blue heroes have odd numbers.
 
+signal happened(event: Dictionary, source: Dictionary, target: Dictionary)
+
 const CLOSE_UP := 2.0
 const JUMP := 3.0  ## a unit that moved further than this in one tick did not walk
 
@@ -52,13 +54,14 @@ func show_snapshot(snapshot: Dictionary) -> void:
 
 
 func _react(event: Dictionary) -> void:
-	var source := _known(int(event.source))
-	var target := _known(int(event.target))
+	var source := known(int(event.source))
+	var target := known(int(event.target))
 	if event.kind == "damage" and not source.is_empty() and not target.is_empty():
 		facing[int(event.source)] = (Iso.of(target) - Iso.of(source)).normalized()
 	if event.kind == "death" and target.get("kind") in ["tower", "base"]:
 		ruins.append(target)
 	effects.add(event, source, target)
+	happened.emit(event, source, target)
 
 
 ## Where the mouse points, in world units.
@@ -85,7 +88,7 @@ func enemy_at_cursor(team: int) -> Dictionary:
 	return best
 
 
-func _known(id: int) -> Dictionary:
+func known(id: int) -> Dictionary:
 	return units.get(id, before.get(id, {}))
 
 

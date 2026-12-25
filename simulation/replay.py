@@ -57,12 +57,14 @@ class Player:
     def __init__(self, replay: Replay) -> None:
         self.replay, self.names, self.seed = replay, replay.names, replay.seed
         self.match = new_match(replay.config, replay.seed)
+        self.commands = np.zeros(len(replay.names), COMMAND)  # of the newest tick
         self._checked = 0
 
     def tick(self) -> None:
         if self.match.tick >= len(self.replay.commands):
             raise ReplayError("the recording ends before the match does")
-        step(self.match, self.replay.commands[self.match.tick])
+        self.commands = self.replay.commands[self.match.tick]
+        step(self.match, self.commands)
         if self.match.tick % CHECK_EVERY == 0 or self.match.outcome != Outcome.ONGOING:
             expected = self.replay.hashes[self._checked : self._checked + 1]
             if expected != (state_hash(self.match),):

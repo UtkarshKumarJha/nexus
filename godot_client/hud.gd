@@ -4,7 +4,7 @@ extends Control
 const WIDTH := 268.0
 const MARGIN := 18.0
 const HERO := 52.0  ## height of a hero's part of the panel
-const ABILITIES := 34.0  ## added for the heroes whose abilities are shown
+const ABILITIES := 54.0  ## added for the heroes whose abilities and orders are shown
 
 var names: Array = ["", ""]
 var time_limit := 0.0
@@ -17,6 +17,9 @@ var towers := [0.0, 0.0]  ## share of hp left, of all of them together
 var bases := [0.0, 0.0]
 var open_seats: Array = []  ## seats that wait for a person
 var mine := -1  ## the hero this client plays, or -1
+var world: Node2D
+var stats: Array = []  ## what each hero did so far, when the server tells
+var _feed := Feed.new()
 
 
 func start(welcome: Dictionary) -> void:
@@ -24,6 +27,17 @@ func start(welcome: Dictionary) -> void:
 	time_limit = welcome.time_limit
 	lanes = welcome.map.lanes.size()
 	outcome = "ongoing"
+	stats = []
+	_feed.clear()
+
+
+func show_stats(counted: Array) -> void:
+	stats = counted
+	queue_redraw()
+
+
+func tell(event: Dictionary, source: Dictionary, target: Dictionary) -> void:
+	_feed.add(event, source, target, time, _name_of)
 
 
 func show_snapshot(snapshot: Dictionary) -> void:
@@ -65,8 +79,13 @@ func _draw() -> void:
 	_clock()
 	_team(0, Vector2(MARGIN, MARGIN))
 	_team(1, size - Vector2(WIDTH, _height(1)) - Vector2(MARGIN, MARGIN))
+	_feed.draw(self, Vector2(size.x - MARGIN - 10, MARGIN + 16), time)
+	if world.follow >= 0:
+		Minimap.draw(self, world, Vector2(MARGIN, size.y - MARGIN))
 	if outcome != "ongoing":
 		_result()
+	elif Input.is_key_pressed(KEY_TAB):
+		_scores(size.y / 2.0 - Scoreboard.height(heroes.size()) / 2.0)
 	elif open_seats and mine < 0:
 		_notice("Press Enter to play %s" % ["blue", "red"][int(open_seats[0]) % 2], 22, Palette.GOLD)
 	elif open_seats:
@@ -109,9 +128,9 @@ func _heroes_of(team: int) -> Array:
 	return ids
 
 
-## Everyone's in a duel. In larger teams only the own ones, to keep the picture calm.
+## Everyone's in a duel. In larger teams only those of the hero in the middle, for calm.
 func _shows_abilities(id: int) -> bool:
-	return heroes.size() <= 2 or id == mine
+	return heroes.size() <= 2 or id == (mine if mine >= 0 else world.follow)
 
 
 func _height(team: int) -> float:
@@ -124,8 +143,8 @@ func _height(team: int) -> float:
 func _hero(id: int, corner: Vector2, color: Color) -> void:
 	var hero: Dictionary = heroes[id]
 	var who: String = names[id]
-	if names.size() > 2:  # everyone plays Kestrel in a duel
-		who = "%s  %s" % [hero.hero.capitalize(), names[id].get_file().left(9)]
+	if names.size() > 2:
+		who = _name_of(hero)
 	_left(who, corner + Vector2(0, 24), 17 if names.size() == 2 else 14, color)
 	var score := "Lv %d    %d / %d" % [hero.level, hero.kills, hero.deaths]
 	var width := WIDTH - 30
@@ -145,6 +164,33 @@ func _hero(id: int, corner: Vector2, color: Color) -> void:
 			_ability(keys[i] + ability.name, ability.wait, corner + Vector2(122 * i, 58), color)
 
 
+		_left(_doing(hero), corner + Vector2(0, 98), 12, Palette.MUTED)
+
+
+## Everyone plays Kestrel in a duel, so there the player's name says enough.
+func _name_of(hero: Dictionary) -> String:
+	var player: String = names[int(hero.id)].get_file()
+	return player if names.size() == 2 else "%s  %s" % [hero.hero.capitalize(), player.left(9)]
+
+
+func _doing(hero: Dictionary) -> String:
+	if hero.doing == null:
+		return ""
+	if hero.doing.action == "attack":
+		var target: Dictionary = world.known(int(hero.doing.target))
+		if target.is_empty():
+			return "Attacks"
+		return "Attacks " + (_name_of(target) if target.kind == "hero" else "a " + target.kind)
+	if hero.doing.action != "none":
+		return "Casts " + hero.doing.action
+	return "Walks" if hero.doing.walking else "Stands"
+
+
+func _scores(top: float) -> void:
+	var corner := Vector2((size.x - Scoreboard.WIDTH) / 2.0, top)
+	Scoreboard.draw(self, corner, heroes, stats, _name_of)
+
+
 func _ability(label: String, wait: float, corner: Vector2, color: Color) -> void:
 	var ready := wait <= 0.0
 	var box := Rect2(corner, Vector2(116, 24))
@@ -156,7 +202,9 @@ func _ability(label: String, wait: float, corner: Vector2, color: Color) -> void
 
 func _result() -> void:
 	var team := 0 if outcome == "blue_win" else 1
-	var middle := size / 2.0
+	var table := Scoreboard.height(heroes.size())
+	var middle := size / 2.0 - Vector2(0, table / 2.0 + 8.0)
+	_scores(middle.y + 70.0)
 	_box(Rect2(middle - Vector2(230, 62), Vector2(460, 124)))
 	if outcome == "draw":
 		_words("DRAW", middle, 38, Palette.TEXT)

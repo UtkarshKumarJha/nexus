@@ -9,6 +9,8 @@ extends Node2D
 
 func _ready() -> void:
 	orders.world = world
+	hud.world = world
+	world.happened.connect(hud.tell)
 	orders.ordered.connect(connection.send)
 	connection.message_received.connect(receive)
 	connection.status_changed.connect(_on_status_changed)
@@ -22,6 +24,8 @@ func receive(message: Dictionary) -> void:
 		"snapshot":
 			world.show_snapshot(message)
 			hud.show_snapshot(message)
+		"stats":
+			hud.show_stats(message.heroes)
 		"seats":
 			orders.open_seats = message.free
 			hud.show_seats(message.free)

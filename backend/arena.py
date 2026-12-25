@@ -9,13 +9,16 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
+
 from backend.human import Human, OrderError
 from backend.live import LiveMatch
 from backend.players import HUMAN, controller
-from backend.protocol import Message, Shown, snapshot, welcome
+from backend.protocol import Message, Shown, snapshot, stats, welcome
 from simulation import MatchConfig, Outcome
 from simulation.config import DT, TICKS_PER_SECOND
 from simulation.replay import Player, load, save
+from training.telemetry import STATS, record
 
 MAX_BEHIND = 2 * TICKS_PER_SECOND  # messages a slow viewer may be late before it is dropped
 CATCH_UP = 0.25  # seconds of delay that are made up for by playing faster; more is lost
@@ -37,8 +40,10 @@ class Arena:
         save_to: Path | None = None,
     ) -> None:
         self.make, self.humans, self.speed, self.save_to = make, humans or {}, speed, save_to
-        self.make(0).tick()  # compile before anyone waits for it
-        self.live = self.make(0)
+        self._start(0)
+        self._tick()  # compile before anyone waits for it, also what only players need
+        snapshot(self.live, team=0)
+        self._start(0)
         self.viewers: set[Viewer] = set()
         self.seated: dict[int, Viewer] = {}
         self.ready = asyncio.Event()  # somebody watches, and every person is in their seat
@@ -49,6 +54,7 @@ class Arena:
         self.viewers.add(viewer)
         self._tell(viewer, welcome(self.live))
         self._tell(viewer, snapshot(self.live))
+        self._tell(viewer, stats(self.counted))
         self._tell(viewer, self._seats())
         self._check()
         return viewer
@@ -108,7 +114,7 @@ class Arena:
                 await asyncio.sleep(PAUSE / self.speed)
                 for human in self.humans.values():
                     human.forget()
-                self.live = self.make(number)
+                self._start(number)
                 self._send(welcome(self.live))
         except Exception:
             log.exception("the match broke")
@@ -132,10 +138,19 @@ class Arena:
         due = clock()
         while self.live.match.outcome is Outcome.ONGOING:
             await self.ready.wait()
-            self.live.tick()
+            self._tick()
             self._show()
             due = max(due + DT / self.speed, clock() - CATCH_UP)
             await asyncio.sleep(max(due - clock(), 0.0))
+
+    def _start(self, number: int) -> None:
+        self.live = self.make(number)
+        self.counted = np.zeros((len(self.live.names), len(STATS)))
+
+    def _tick(self) -> None:
+        self.live.tick()
+        match, events = self.live.match, self.live.match.events
+        record(match.entities, self.live.commands, events, len(events), match.rules, self.counted)
 
     def _show(self) -> None:
         """Send everybody what they may see: players their team's view, spectators everything."""
@@ -146,6 +161,9 @@ class Arena:
             if team not in views:
                 views[team] = snapshot(self.live, team)
             self._tell(viewer, views[team])
+            over = self.live.match.outcome is not Outcome.ONGOING
+            if over or (team is None and self.live.match.tick % TICKS_PER_SECOND == 0):
+                self._tell(viewer, stats(self.counted))
 
     def _send(self, message: Message) -> None:
         for viewer in list(self.viewers):

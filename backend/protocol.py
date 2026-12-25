@@ -2,21 +2,27 @@
 
 from typing import Any, Protocol
 
-from simulation import EventKind, Kind, MatchConfig, MatchState
+import numpy as np
+import numpy.typing as npt
+
+from simulation import Action, EventKind, Kind, MatchConfig, MatchState
 from simulation.abilities import missile
 from simulation.config import DT, TICKS_PER_SECOND
-from simulation.contracts import Hero
+from simulation.contracts import Hero, Records
 from simulation.lanes import BEND, lane_y
 from simulation.match import lane_centres
 from simulation.vision import sees, sees_place, sight
+from training.telemetry import STATS
 
-PROTOCOL = 5
+PROTOCOL = 6
 
 ABILITIES = {
     Hero.KESTREL: ("Lance", "Slipstep"),
     Hero.BASTION: ("Quake", "Bulwark"),
     Hero.WILLOW: ("Snare", "Mend"),
 }
+
+SHOWN_STATS = ("hero_damage", "building_damage", "healing")
 
 type Message = dict[str, Any]
 
@@ -27,6 +33,7 @@ class Shown(Protocol):
     names: tuple[str, ...]
     seed: int
     match: MatchState
+    commands: Records  # what each hero was told to do in the newest tick
 
     def tick(self) -> None: ...
 
@@ -116,6 +123,8 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
                     {"name": name, "wait": seconds(unit[f"ability_{i}_ready"])}
                     for i, name in enumerate(ABILITIES[hero], start=1)
                 ],
+                # The plans of the other team are nobody's business.
+                "doing": _doing(live, slot) if team in (None, unit["team"]) else None,
             }
         units.append(shown)
     return {
@@ -145,6 +154,29 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
             }
             for event in match.events
             if seen(int(event["source"])) and seen(int(event["target"]))
+        ],
+    }
+
+
+def _doing(live: Shown, slot: int) -> Message:
+    command = live.commands[slot]
+    action = Action(int(command["action"]))
+    casts = action in (Action.ABILITY_1, Action.ABILITY_2)
+    names = ABILITIES[Hero(int(live.match.entities["hero"][slot]))]
+    return {
+        "action": names[action - Action.ABILITY_1] if casts else action.name.lower(),
+        "target": unit_id(live, int(command["target"])) if action == Action.ATTACK else -1,
+        "walking": bool(command["move_x"] or command["move_y"]),
+    }
+
+
+def stats(counted: npt.NDArray[np.float64]) -> Message:
+    """What each hero did so far. Once a second for spectators, for players after the match."""
+    return {
+        "type": "stats",
+        "heroes": [
+            {name: round(row[STATS.index(name)]) for name in SHOWN_STATS}
+            for row in counted.tolist()
         ],
     }
 
