@@ -48,11 +48,13 @@ Hints use *potential-based shaping* (Ng, Harada and Russell, 1999). Score a stat
 |---|---|
 | Base hp fraction, own minus enemy | 0.30 |
 | Tower hp fraction, own minus enemy | 0.20 |
-| Hero hp fraction, own minus enemy | 0.05 |
-| Enemy deaths minus own deaths, each | 0.02 |
-| Own level minus enemy level | 0.02 |
+| Hero hp fraction, the hero's own minus the average enemy's | 0.05 |
+| Deaths, the average enemy's minus the hero's own, each | 0.02 |
+| Level with the progress to the next one, the hero's own minus the average enemy's | 0.02 |
 
-Two properties make this resistant to exploitation. Going back and forth earns nothing, because gains are repaid on the way back. And one side's reward is exactly the other's loss, so agents cannot cooperate to farm.
+Two properties make this resistant to exploitation. Going back and forth earns nothing, because gains are repaid on the way back. And all rewards of both teams add up to zero, so agents cannot cooperate to farm.
+
+The result and the buildings count for the whole team, the last three hints for each hero alone. If a hero also got its teammates' hints, it could hardly tell what its own choices were worth.
 
 Each part is reported separately, so it can be tested and logged on its own. Ability use and damage per mana are **measured but not rewarded**: paying for casting teaches casting, not winning.
 
@@ -74,9 +76,11 @@ The time limit is a rule of the game and the clock is visible, so a timeout is a
 
 ### Teams
 
-All heroes share one network and one reward: the team wins or loses together, and hints compare whole teams. What each hero does is decided from its own view only.
+All heroes share one network. The team wins or loses together, each hero answers for its own survival and growth, and what it does is decided from its own view only.
 
 A hero's own view explains little of what happens to its team, which makes the critic's judgement noisy. During training the critic therefore gets the views of the whole team side by side, the own one first. This is multi-agent PPO with a central critic (MAPPO; Yu and others, 2022). The critic is not needed to play.
+
+Teams need easy opponents at the start. Against itself and the pusher alone, a team of three learned within 3 million decisions to stay away from everything, because meeting the enemy only ever cost something. With idle and random teams among the opponents, it learned to fight and push.
 
 ## Proving that something was learned
 
@@ -98,6 +102,7 @@ Watched in every evaluation:
 | Kill farming | Kills after the enemy tower has fallen, and match length |
 | Hiding | Draw rate, share of time in the fountain |
 | Ability spam | Lance hit rate, casts per minute |
+| Everyone for themselves | Share of kills with a teammate close by, share of time together, Wardens defeated |
 
 The held-out bot is the *hunter*, which chases the enemy hero instead of pushing. `training/run.py` refuses to train against it.
 

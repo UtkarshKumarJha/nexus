@@ -74,7 +74,7 @@ def contestant(name: str) -> Contestant:
 
 
 def summary(won: Any, drawn: Any, in_time: Any, stats: Any) -> dict[str, float]:
-    """Averages over matches. A draw does not count as a win."""
+    """Averages over matches, for one hero of the team. A draw does not count as a win."""
     total = dict(zip(STATS, stats.sum(axis=0).tolist(), strict=True))
     low, high = wilson(int(won.sum()), len(won))
     minutes = total["ticks"] / TICKS_PER_SECOND / 60.0
@@ -93,6 +93,8 @@ def summary(won: Any, drawn: Any, in_time: Any, stats: Any) -> dict[str, float]:
         "deaths": total["deaths"] / len(won),
         "level_at_the_end": total["level"] / len(won),
         "kills_after_the_tower_fell": total["kills_after_the_tower_fell"] / len(won),
+        "share_of_kills_together": total["kills_together"] / max(total["kills"], 1.0),
+        "wardens": total["wardens"] / len(won),
         "hero_damage_per_minute": total["hero_damage"] / minutes,
         "minion_damage_per_minute": total["minion_damage"] / minutes,
         "building_damage_per_minute": total["building_damage"] / minutes,
@@ -104,6 +106,7 @@ def summary(won: Any, drawn: Any, in_time: Any, stats: Any) -> dict[str, float]:
         "healing_per_minute": total["healing"] / minutes,
         "idle_share": total["idle_ticks"] / total["ticks"],
         "fountain_share": total["fountain_ticks"] / total["ticks"],
+        "share_of_time_together": total["together_ticks"] / total["ticks"],
     }
 
 

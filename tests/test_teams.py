@@ -12,12 +12,13 @@ from environment.observation import feature_names
 from simulation import COMMAND, Kind, MatchConfig, Outcome, new_match, step
 from simulation.config import MAPS
 from simulation.replay import Player, Recorder
-from tests.helpers import order, place
+from tests.helpers import attack, order, place
 from tests.test_match import assert_exact_mirror
 from training.evaluate import evaluate
 from training.lane import Lane
 from training.ppo import PPOConfig
 from training.run import RunConfig, train
+from training.telemetry import STATS, record
 from training.vector import Matches
 from training.vector import Player as Seat
 
@@ -129,3 +130,32 @@ def test_teams_can_be_trained_and_evaluated(tmp_path: Path, map: str) -> None:
     short = replace(MAPS[map](2), time_limit=4.0)
     report = evaluate(policy, Seat.IDLE, matches=2, game=short)
     assert report["draw"] + report["win"] + report["loss"] == 1.0
+
+
+def test_kills_wardens_and_time_together_are_counted() -> None:
+    match = new_match(replace(MAPS["three-lanes"](2), waves_at_once=0, fog=0), seed=0)
+    units, stats = match.entities, np.zeros((4, len(STATS)))
+    warden = int(np.flatnonzero(units["kind"] == Kind.WARDEN)[0])
+    units["hp"][[RED_A, RED_B, warden]] = 1.0
+    place(match, BLUE_A, 0.0, 0.0)
+    place(match, RED_A, 4.0, 0.0)
+    place(match, BLUE_B, 4.0, 5.0)  # close to the victim and to its teammate
+    commands = np.zeros(4, COMMAND)
+
+    def play(slot: int, target: int) -> None:
+        commands[:] = np.zeros(4, COMMAND)
+        commands[slot] = attack(target)
+        units["attack_ready"][slot] = 0
+        step(match, commands)
+        record(units, commands, match.events, len(match.events), match.rules, stats)
+
+    play(BLUE_A, RED_A)
+    place(match, BLUE_B, 0.0, -18.0)
+    place(match, RED_B, 4.0, 0.0)
+    play(BLUE_A, RED_B)
+    units["hp"][warden] = 1.0
+    place(match, BLUE_A, float(units["x"][warden]) + 4.0, float(units["y"][warden]))
+    play(BLUE_A, warden)
+    counted = dict(zip(STATS, stats[BLUE_A].tolist(), strict=True))
+    assert (counted["kills"], counted["kills_together"], counted["wardens"]) == (2.0, 1.0, 1.0)
+    assert counted["together_ticks"] == 1.0

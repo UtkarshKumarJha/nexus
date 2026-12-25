@@ -6,6 +6,7 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit
 
+from simulation.combat import gap
 from simulation.contracts import NEUTRAL, Action, EventKind, Hero, Kind, Records
 from simulation.movement import side
 
@@ -21,9 +22,12 @@ STATS = (
     "healing",  # by abilities, also what was too much
     "kills",
     "kills_after_the_tower_fell",
+    "kills_together",  # with a teammate close to the victim
+    "wardens",  # defeated
     "deaths",
     "idle_ticks",  # alive, ordered neither to walk nor to act
     "fountain_ticks",  # alive, within reach of the own fountain
+    "together_ticks",  # alive, with a teammate close by
     "ticks",
     "level",  # at the end
 )
@@ -39,12 +43,16 @@ STATS = (
     HEALING,
     KILLS,
     LATE_KILLS,
+    JOINT_KILLS,
+    WARDENS,
     DEATHS,
     IDLE,
     FOUNTAIN,
+    TOGETHER,
     TICKS,
     LEVEL,
 ) = range(len(STATS))
+CLOSE = 8.0  # between two bodies: about as far as a hero can strike
 
 
 @njit
@@ -79,6 +87,9 @@ def record(
             if source < seats:
                 stats[source, KILLS] += 1.0
                 stats[source, LATE_KILLS] += 1.0 if lost_a_tower(entities, target) else 0.0
+                stats[source, JOINT_KILLS] += 1.0 if has_ally(entities, source, target) else 0.0
+        elif event["kind"] == EventKind.DEATH and 0 <= source < seats:
+            stats[source, WARDENS] += 1.0 if entities[target]["kind"] == Kind.WARDEN else 0.0
     for seat in range(seats):
         hero, command = entities[seat], commands[seat]
         stats[seat, TICKS] += 1.0
@@ -91,6 +102,24 @@ def record(
         home_x = rules["hero_spawn_x"] * side(hero)
         if math.hypot(hero["x"] - home_x, hero["y"]) <= rules["fountain_radius"]:
             stats[seat, FOUNTAIN] += 1.0
+        if has_ally(entities, seat, seat):
+            stats[seat, TOGETHER] += 1.0
+
+
+@njit
+def has_ally(entities: Records, hero: int, place: int) -> bool:
+    """Whether a living teammate of this hero is close to where the unit in slot `place` is."""
+    for other in range(len(entities)):
+        ally = entities[other]
+        if (
+            ally["kind"] == Kind.HERO
+            and ally["hp"] > 0.0
+            and other != hero
+            and ally["team"] == entities[hero]["team"]
+            and gap(ally, entities[place]) <= CLOSE
+        ):
+            return True
+    return False
 
 
 @njit
