@@ -30,6 +30,8 @@ BLUE_A, RED_A, BLUE_B, RED_B = range(4)
 @pytest.mark.parametrize("size", [1, 2, 5])
 def test_heroes_come_first_and_stand_apart(size: int) -> None:
     units = new_match(MatchConfig(heroes_per_team=size), seed=3).entities
+    buildings = np.isin(units["kind"], (Kind.TOWER, Kind.BASE))
+    assert units["hp"][buildings].tolist() == [1000.0 * size] * 2 + [1500.0 * size] * 2
     heroes = units[: 2 * size]
     assert (heroes["kind"] == Kind.HERO).all()
     assert (units["kind"][2 * size :] != Kind.HERO).all()

@@ -18,7 +18,7 @@ Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. A tow
 
 **Built so far:** walking, basic attacks, both abilities, minion waves, death and respawn, the fountain, mana, winning and draws. Bodies are solid, towers shoot, and a base is safe while its tower stands. All rules of the 1v1 lane are in place.
 
-**Teams:** `heroes_per_team` sets their size. Teammates start side by side, two body widths apart. A kill belongs to the first hero who hit in that tick, and experience is shared by everyone near.
+**Teams:** `heroes_per_team` sets their size. Teammates start side by side, two body widths apart. Towers and bases have the hp of a duel for each hero in the team, so 3000 and 4500 for three. A kill belongs to the first hero who hit in that tick, and experience is shared by everyone near.
 
 ## The three-lane map
 
@@ -149,6 +149,16 @@ Measured over 40 matches per row, a scripted pusher against a bot that does noth
 | 800 and 1000 | 137 s | 40 of 40 |
 
 The first guess expected 550 tower damage per wave. A wave really gives about 340, because the tower kills it sooner and the hero has to walk up first.
+
+### Buildings and team size
+
+At first, buildings had the same hp for every team size. A trained team of three then ran down one lane together and won in 40 to 90 seconds. Three heroes a side, 20 matches per result:
+
+| Building hp | Rushing team against pushers | Rushing team against itself | Pushers against idle |
+|---|---|---|---|
+| As in a duel | 1.2 min | 0.6 min | 2.2 min |
+| Twice that | 3.4 min | 2.8 min | 3.4 min |
+| **Three times, once for each hero (chosen)** | **4.8 min** | **4.0 min** | **5.2 min** |
 
 ## Later
 

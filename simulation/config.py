@@ -164,6 +164,7 @@ class MatchConfig:
             bounty=100.0,
         )
     )
+    # Towers and bases have this many hp for each hero in a team.
     tower: UnitStats = field(
         default=UnitStats(
             max_hp=1000.0, radius=1.0, attack_damage=120.0, attack_range=6.5, attack_period=1.0

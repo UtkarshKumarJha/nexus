@@ -54,7 +54,7 @@ def test_a_hero_answers_for_itself_and_everyone_for_the_buildings() -> None:
     units = match.entities
     units["hp"][0], units["deaths"][2], units["level"][1] = 300.0, 1, 3  # two blue, one red hero
     units["experience"][1] = 300.0  # as much as level 3 takes
-    units["hp"][5] = 500.0  # red's tower
+    units["hp"][5] = 1000.0  # half of red's tower
     own = [score(match, slot) for slot in range(4)]
     assert [round(hero["hero_hp"], 4) for hero in own] == [-0.025, 0.0125, 0.0, 0.0125]
     assert [round(hero["deaths"], 4) for hero in own] == [0.0, 0.01, -0.02, 0.01]

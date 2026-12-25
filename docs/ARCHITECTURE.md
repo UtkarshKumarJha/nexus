@@ -84,7 +84,7 @@ One row per unit in a NumPy structured array. Every field is 8 bytes.
 
 Timers store the tick when something becomes ready, not a countdown, so idle timers cost nothing to update.
 
-**Slot order matters.** Heroes come first, and the teams alternate, so `slot ^ 1` is always a unit's mirrored counterpart. The layout is heroes, towers, bases, creatures, minions. In a duel that is heroes 0-1, towers 2-3 and bases 4-5. Minions fill a fixed block at the end (12 per team in each lane), and a dead minion's slot is reused. Teammates are therefore 2 slots apart.
+**Slot order matters.** Heroes come first, and the teams alternate, so `slot ^ 1` is always a unit's mirrored counterpart. The layout is heroes, towers, bases, minions, creatures. In a duel that is heroes 0-1, towers 2-3 and bases 4-5. Minions fill a fixed block (12 per team in each lane), and a dead minion's slot is reused. Teammates are therefore 2 slots apart.
 
 ### Command record
 

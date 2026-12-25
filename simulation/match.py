@@ -68,6 +68,10 @@ def new_match(config: MatchConfig, seed: int) -> MatchState:
     for i, (kind, stats, x, y) in enumerate(red_layout):
         for team, side in ((Team.BLUE, -1.0), (Team.RED, 1.0)):
             _place(entities[i * len(Team) + team], kind, team, stats, side * x, side * y)
+    # As strong for each hero as in a duel. Otherwise a team that rushes one lane wins in a minute.
+    buildings = np.isin(entities["kind"], (Kind.TOWER, Kind.BASE))
+    entities["hp"][buildings] *= len(heroes)
+    entities["max_hp"][buildings] *= len(heroes)
     for i, hero in enumerate(heroes):
         entities["hero"][2 * i : 2 * i + 2] = HEROES[hero]
     return MatchState(
