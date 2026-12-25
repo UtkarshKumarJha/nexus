@@ -33,6 +33,7 @@ Inside `simulation/`:
 | `movement.py` | Walking, dashing, solid bodies |
 | `combat.py` | Reach, attacks, collecting and settling damage |
 | `abilities.py` | Casting, and projectiles in flight |
+| `lanes.py` | Where the lanes run |
 | `levels.py` | Experience from deaths nearby, and what a level gives |
 | `match.py` | `new_match`, `step`, `state_hash` |
 | `replay.py` | Recording a match and playing it again |
@@ -73,11 +74,11 @@ One row per unit in a NumPy structured array. Every field is 8 bytes.
 | `attack_ready`, `ability_1_ready`, `ability_2_ready`, `locked_until`, `respawn_at` | Ticks at which a unit may attack, cast, walk, or live again |
 | `dash_until`, `dash_x`, `dash_y` | A dash in progress |
 | `target` | Whom a tower or minion goes for: an entity slot, or -1 |
-| `lane_y`, `spawned_at` | The line a minion marches along, and the tick that tells apart minions reusing a slot |
+| `lane`, `lane_y`, `spawned_at` | The lane a minion belongs to, its distance from the middle of it, and the tick that tells apart minions reusing a slot |
 
 Timers store the tick when something becomes ready, not a countdown, so idle timers cost nothing to update.
 
-**Slot order matters.** Heroes come first, and the teams alternate, so `slot ^ 1` is always a unit's mirrored counterpart. The layout is heroes, towers, bases, minions. In a duel that is heroes 0-1, towers 2-3 and bases 4-5. Minions fill a fixed block at the end (12 per team), and a dead minion's slot is reused. Teammates are therefore 2 slots apart.
+**Slot order matters.** Heroes come first, and the teams alternate, so `slot ^ 1` is always a unit's mirrored counterpart. The layout is heroes, towers, bases, minions. In a duel that is heroes 0-1, towers 2-3 and bases 4-5. Minions fill a fixed block at the end (12 per team in each lane), and a dead minion's slot is reused. Teammates are therefore 2 slots apart.
 
 ### Command record
 

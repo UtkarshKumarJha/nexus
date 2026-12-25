@@ -109,8 +109,14 @@ After every tick the server sends everything a client needs to draw that moment,
 
 ## D-014 Teams share one network, and only the critic sees more than one hero
 
-One network for every seat learns from every hero's experience, and it is why agents that were trained as blue can play red. Heroes with different abilities can share it because each one sees which hero it is.
+One network for every seat learns from every hero's experience, and it is why agents that were trained as blue can play red.
 
 The critic gets the views of its team, not the full state with everything the enemy hides. What a team cannot know should not decide how its choices are judged, and it needs no second description of the state to keep in step with the first.
 
 **Not measured:** whether the team critic beats one that sees a single hero. That needs a comparison with several seeds.
+
+## D-015 The large map is a preset, and the lane stays as it was
+
+Lanes, jungle and fog are switches in `MatchConfig`, and `three_lanes()` turns them on together. The 1v1 lane keeps its rules, its speed and its trained agents, and stays the place to test ideas in minutes instead of hours. Every step of Milestone 7 was compared with the lane before it, field by field, to show that nothing changed there.
+
+**Cost:** features that only exist on the large map, such as creatures, make the view of an agent depend on the map. An agent can only play the map and team size it was trained for.

@@ -20,6 +20,23 @@ Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. A tow
 
 **Teams:** `heroes_per_team` sets their size. Teammates start side by side, two body widths apart. A kill belongs to the first hero who hit in that tick, and experience is shared by everyone near.
 
+## The three-lane map
+
+An 80 x 44 map for teams, `three_lanes()` in the config. Everything not named here is as in the 1v1 lane.
+
+| Thing | Where |
+|---|---|
+| Lanes | One through the middle, one 14 to each side. The outer two bend back to the bases behind their towers |
+| Towers | One per team in each lane, 20 from the centre |
+| Bases and hero starts | 37 and 33 from the centre |
+| Waves | 4 minions per team in every lane, every 30 s |
+
+A base is protected until **one** of its towers has fallen. After 10 minutes, the healthier buildings win, all towers and the base together.
+
+A lane bends instead of using walls, so there is nothing to walk around except buildings. Pathfinding is not needed.
+
+![Five against five on the three-lane map](images/three-lanes.png)
+
 ## Combat
 
 - **Basic attack:** hits instantly, then the hero stands still for 0.25 s. Without that cost, running while shooting would beat everything else.

@@ -84,7 +84,7 @@ Not shown yet: how the game feels. No person has played a whole match and judged
 | # | Step | Must be shown | Result |
 |---|---|---|---|
 | 1 | **Teams** of several heroes | A duel is unchanged; teams are exact mirrors; teams can train | Yes |
-| 2 | **Three lanes** on a larger map | The same, with bots that finish whole matches | |
+| 2 | **Three lanes** on a larger map | The same, with bots that finish whole matches | Yes, 3v3 and 5v5. Equal teams of bots draw exactly |
 | 3 | **Jungle** with camps and an objective | A camp is worth fighting, and neither team gains from the slot order | |
 | 4 | **Fog of war** | Nothing hidden reaches an agent, a bot or a client | |
 | 5 | **More heroes** with different roles | Every ability and passive tested, usable by agents, bots and people | |

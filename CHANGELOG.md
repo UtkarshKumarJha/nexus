@@ -16,6 +16,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.7.2 - 2026-12-25: three lanes
+
+- A larger map with three lanes, a tower for each team in every lane, and matches of up to ten minutes: `--map three-lanes`.
+- A base can be attacked as soon as one of its three towers has fallen, so a team can win through any lane.
+- Bots spread over the lanes and play whole matches of 3v3 and 5v5.
+
 ### 0.7.1 - 2026-12-25: teams
 
 - Any number of heroes per team, in the game, in training, in evaluation and on screen (`--heroes 2`).
