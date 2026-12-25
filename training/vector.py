@@ -208,10 +208,9 @@ def _play_one(
     """One decision of every seat, held for DECISION_TICKS. Returns the outcome and the tick."""
     seats = len(players)
     commands, events = np.zeros(seats, COMMAND), np.zeros(MAX_EVENTS, EVENT)
-    before, after = np.zeros((TEAMS, len(HINTS))), np.zeros((TEAMS, len(HINTS)))
-    for team in range(TEAMS):
-        standing(units, team, before[team])
+    before, after = np.zeros((seats, len(HINTS))), np.zeros((seats, len(HINTS)))
     for seat in range(seats):
+        standing(units, rules, seat, before[seat])
         _choose(
             units,
             rules,
@@ -230,11 +229,9 @@ def _play_one(
         tick += 1
         if outcome != Outcome.ONGOING:
             break
-    for team in range(TEAMS):
-        standing(units, team, after[team])
     for seat in range(seats):
-        team = units[seat]["team"]
-        reward(before[team], after[team], outcome, team, discount, parts[seat])
+        standing(units, rules, seat, after[seat])
+        reward(before[seat], after[seat], outcome, units[seat]["team"], discount, parts[seat])
     return outcome, tick
 
 

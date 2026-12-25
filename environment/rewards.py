@@ -1,9 +1,12 @@
 """What agents are rewarded for: winning, and small hints on the way there.
 
 The hints are potential-based (Ng, Harada and Russell, 1999). A state is scored by how far ahead a
-team is, and only the change of that score is paid. Over a match the discounted hints cancel out
-exactly, so they can guide an agent but never make it prefer anything over winning. One team's
-reward is always the other team's loss.
+hero and its team are, and only the change of that score is paid. Over a match the discounted hints
+cancel out exactly, so they can guide an agent but never make it prefer anything over winning.
+
+Winning and buildings count for the whole team. Hp, deaths and levels are the hero's own, compared
+with the average enemy, so that each hero feels what it did itself. All rewards of both teams add up
+to zero.
 """
 
 import numpy as np
@@ -11,6 +14,7 @@ import numpy.typing as npt
 from numba import njit
 
 from simulation.contracts import Kind, Outcome, Records, Team
+from simulation.levels import progress
 
 type Parts = npt.NDArray[np.float64]
 
@@ -20,12 +24,13 @@ WEIGHTS = (0.30, 0.20, 0.05, 0.02, 0.02)  # of the hints; a win is worth 1
 
 
 @njit
-def standing(entities: Records, team: int, out: Parts) -> None:
-    """How far ahead a team is, one number per hint. Positive is good, an even match is zero."""
+def standing(entities: Records, rules: np.void, slot: int, out: Parts) -> None:
+    """How far ahead a hero is, one number per hint. Positive is good, an even match is zero."""
     totals = np.zeros((2, len(WEIGHTS)))  # enemies, own team
     counts = np.zeros((2, len(WEIGHTS)))
-    for unit in entities:
-        own = int(unit["team"] == team)
+    for other in range(len(entities)):
+        unit = entities[other]
+        own = int(unit["team"] == entities[slot]["team"])
         health = unit["hp"] / max(unit["max_hp"], 1.0)
         if unit["kind"] == Kind.BASE:
             totals[own, 0] += health
@@ -33,13 +38,11 @@ def standing(entities: Records, team: int, out: Parts) -> None:
         elif unit["kind"] == Kind.TOWER:
             totals[own, 1] += health
             counts[own, 1] += 1.0
-        elif unit["kind"] == Kind.HERO:
+        elif unit["kind"] == Kind.HERO and (not own or other == slot):
             totals[own, 2] += health
-            counts[own, 2] += 1.0
             totals[own, 3] -= unit["deaths"]
-            totals[own, 4] += unit["level"]
-            counts[own, 4] += 1.0
-            counts[own, 3] = 1.0  # deaths are counted, not averaged
+            totals[own, 4] += unit["level"] + progress(unit, rules["level_experience"])
+            counts[own, 2:] += 1.0
     for hint in range(len(WEIGHTS)):
         ahead = totals[1, hint] / counts[1, hint] - totals[0, hint] / counts[0, hint]
         out[hint] = WEIGHTS[hint] * ahead

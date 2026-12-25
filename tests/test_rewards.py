@@ -18,9 +18,9 @@ from tests.helpers import BLUE_BASE, RED_BASE, RED_HERO, RED_TOWER
 DISCOUNT = 0.995
 
 
-def score(state: MatchState, team: Team = Team.BLUE) -> dict[str, float]:
+def score(state: MatchState, slot: int = 0) -> dict[str, float]:
     out = np.zeros(len(HINTS))
-    standing(state.entities, team, out)
+    standing(state.entities, state.rules, slot, out)
     return dict(zip(HINTS, out.tolist(), strict=True))
 
 
@@ -42,6 +42,26 @@ def test_each_hint_reacts_only_to_its_own_unit(
 ) -> None:
     match.entities["hp"][slot] /= 2
     assert score(match) == pytest.approx(dict.fromkeys(HINTS, 0.0) | {hint: expected})
+
+
+def test_experience_counts_before_it_makes_a_level(match: MatchState) -> None:
+    match.entities["experience"][0] = 50.0  # half of the way to level 2
+    assert score(match)["levels"] == pytest.approx(0.5 * WEIGHTS[4])
+
+
+def test_a_hero_answers_for_itself_and_everyone_for_the_buildings() -> None:
+    match = new_match(MatchConfig(heroes_per_team=2), 0)
+    units = match.entities
+    units["hp"][0], units["deaths"][2], units["level"][1] = 300.0, 1, 3  # two blue, one red hero
+    units["experience"][1] = 300.0  # as much as level 3 takes
+    units["hp"][5] = 500.0  # red's tower
+    own = [score(match, slot) for slot in range(4)]
+    assert [round(hero["hero_hp"], 4) for hero in own] == [-0.025, 0.0125, 0.0, 0.0125]
+    assert [round(hero["deaths"], 4) for hero in own] == [0.0, 0.01, -0.02, 0.01]
+    assert [round(hero["levels"], 4) for hero in own] == [-0.02, 0.04, -0.02, 0.0]
+    assert [round(hero["tower"], 4) for hero in own] == [0.1, -0.1, 0.1, -0.1]
+    for hint in HINTS:
+        assert sum(hero[hint] for hero in own) == pytest.approx(0.0)
 
 
 def test_deaths_count_each_time(match: MatchState) -> None:
@@ -69,13 +89,13 @@ def rewards_of_a_match(blue: Bot, red: Bot, seed: int) -> tuple[Outcome, np.ndar
     while state.outcome is Outcome.ONGOING:
         for slot, bot in enumerate((blue, red)):
             bot(state.entities, state.rules, state.tick, slot, seed, commands[slot])
-            standing(state.entities, slot, before[slot])
+            standing(state.entities, state.rules, slot, before[slot])
         for _ in range(DECISION_TICKS):
             if state.outcome is Outcome.ONGOING:
                 step(state, commands)
         parts = np.zeros((2, len(PARTS)))
         for team in Team:
-            standing(state.entities, team, after[team])
+            standing(state.entities, state.rules, team, after[team])
             reward(before[team], after[team], state.outcome, team, DISCOUNT, parts[team])
         log.append(parts)
     return state.outcome, np.array(log)

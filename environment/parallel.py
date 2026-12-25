@@ -97,10 +97,9 @@ class NexusLane(ParallelEnv):  # type: ignore[misc] # PettingZoo ships no types
         if not agents:
             raise RuntimeError("the match is over: call reset first")
         commands = np.zeros(len(agents), COMMAND)
-        before, after = np.zeros((2, len(HINTS))), np.zeros((2, len(HINTS)))
-        for team in Team:
-            standing(match.entities, team, before[team])
+        before, after = np.zeros((2, len(agents), len(HINTS)))
         for slot, agent in enumerate(agents):
+            standing(match.entities, match.rules, slot, before[slot])
             choice = np.asarray(actions[agent], np.int64)
             if not self.action_spaces[agent].contains(choice):
                 raise ValueError(f"{agent}: {actions[agent]} is not in {self.action_spaces[agent]}")
@@ -110,11 +109,12 @@ class NexusLane(ParallelEnv):  # type: ignore[misc] # PettingZoo ships no types
             if match.outcome is not Outcome.ONGOING:
                 break
 
-        parts = np.zeros((2, len(PARTS)))
-        for team in Team:
-            standing(match.entities, team, after[team])
-            reward(before[team], after[team], match.outcome, team, self.discount, parts[team])
-        gains = {agent: parts[seat.team] for agent, seat in zip(agents, self._seats, strict=True)}
+        parts = np.zeros((len(agents), len(PARTS)))
+        for slot, seat in enumerate(self._seats):
+            standing(match.entities, match.rules, slot, after[slot])
+            result = match.outcome, seat.team, self.discount
+            reward(before[slot], after[slot], *result, parts[slot])
+        gains = dict(zip(agents, parts, strict=True))
         over = match.outcome is not Outcome.ONGOING
         self.agents = [] if over else agents
         return (

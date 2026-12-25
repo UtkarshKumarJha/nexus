@@ -11,7 +11,7 @@ from numba import njit
 from simulation.abilities import price
 from simulation.combat import can_attack, gap
 from simulation.contracts import NEUTRAL, Action, Kind, Records
-from simulation.levels import experience_for
+from simulation.levels import progress
 from simulation.movement import side
 from simulation.vision import sees_place, visible
 
@@ -215,8 +215,6 @@ def _match_and_self(entities: Records, rules: np.void, tick: int, slot: int, out
             targeted |= not fallen and tower["target"] == slot
     alive, level = me["hp"] > 0.0, me["level"]
     longest_death = rules["respawn_time"] + (level - 1) * rules["respawn_per_level"]
-    reached = experience_for(level, rules["level_experience"])
-    needed = experience_for(level + 1, rules["level_experience"]) - reached
     values = (
         1.0 - tick / rules["time_limit"],
         1.0 - (tick % rules["wave_interval"]) / rules["wave_interval"],
@@ -237,7 +235,7 @@ def _match_and_self(entities: Records, rules: np.void, tick: int, slot: int, out
         1.0 * in_reach,
         1.0 * targeted,
         level / rules["max_level"],
-        min((me["experience"] - reached) / needed, 1.0),
+        progress(me, rules["level_experience"]),
     )
     for i in range(len(values)):
         out[i] = values[i]

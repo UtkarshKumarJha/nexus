@@ -14,6 +14,14 @@ def experience_for(level: int, step: float) -> float:
 
 
 @njit
+def progress(hero: np.void, step: float) -> float:
+    """The share of the way from this level to the next one."""
+    reached = experience_for(hero["level"], step)
+    needed = experience_for(hero["level"] + 1, step) - reached
+    return float(min((hero["experience"] - reached) / needed, 1.0))
+
+
+@njit
 def share_experience(entities: Records, log: Log, rules: np.void) -> None:
     """Living heroes near an enemy's death share its bounty, whoever landed the last hit."""
     events, used = log
