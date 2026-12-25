@@ -28,7 +28,7 @@ from simulation.config import MAPS
 from training.lane import Lane
 from training.past import Past
 from training.ppo import PPOConfig, collect, update
-from training.vector import HELD_OUT, Matches, Player
+from training.vector import HELD_OUT, Matches, Player, Rewards
 
 THREADS = 4  # more are no faster on the development laptop (benchmarks/vector.py)
 
@@ -40,6 +40,7 @@ class RunConfig:
     heroes: int = 1  # in each team
     map: str = "lane"
     buildings: float = 1.0  # how much of their hp they have; less makes a short game for beginners
+    rewards: str = "hints"  # or points, or contest: environment/rewards.py
     matches: int = 64
     start: str | None = None  # begin with the agent of this run instead of an untrained one
     lessons: int = 0  # updates in which the pusher gives advice, fading from full weight to none
@@ -64,7 +65,8 @@ def make_lane(config: RunConfig) -> Lane:
         for building in (game.tower, game.base)
     )
     game = replace(game, tower=tower, base=base)
-    return Lane(Matches(players, config.seed, game, config.ppo.discount))
+    rewards = Rewards[config.rewards.upper()]
+    return Lane(Matches(players, config.seed, game, config.ppo.discount, rewards))
 
 
 def train(folder: Path, config: RunConfig | None = None, stop_after: int | None = None) -> Policy:
@@ -222,6 +224,7 @@ def main() -> None:
     parser.add_argument("--heroes", type=int, default=1, help="in each team")
     parser.add_argument("--map", choices=MAPS, default="lane")
     parser.add_argument("--buildings", type=float, default=1.0, help="share of their hp")
+    parser.add_argument("--rewards", choices=[r.name.lower() for r in Rewards], default="hints")
     parser.add_argument("--lessons", type=int, default=0, help="updates with a bot's advice")
     parser.add_argument("--discount", type=float, default=PPOConfig().discount)
     parser.add_argument("--threads", type=int, default=THREADS, help="2 each for several runs")
@@ -234,6 +237,7 @@ def main() -> None:
         given.heroes,
         given.map,
         buildings=given.buildings,
+        rewards=given.rewards,
         start=given.start,
         lessons=given.lessons,
         updates=given.updates,

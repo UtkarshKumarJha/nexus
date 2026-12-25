@@ -2,10 +2,22 @@ import numpy as np
 import pytest
 
 from agents.scripted import Bot, pusher, random
-from environment.rewards import HINTS, PARTS, WEIGHTS, reward, standing
+from environment.rewards import (
+    ACHIEVEMENTS,
+    HINTS,
+    PARTS,
+    POINT,
+    WEIGHTS,
+    compete,
+    points,
+    reward,
+    standing,
+)
 from simulation import (
     COMMAND,
     DECISION_TICKS,
+    EVENT,
+    EventKind,
     Kind,
     MatchConfig,
     MatchState,
@@ -124,3 +136,62 @@ def test_hints_cancel_out_over_a_match_and_leave_only_the_result(blue: Bot, red:
     assert totals[:, 1:] == pytest.approx(0.0, abs=1e-12)
     result = {Outcome.BLUE_WIN: 1, Outcome.RED_WIN: -1, Outcome.DRAW: 0}[outcome]
     assert totals[0, 0] == pytest.approx(result * discounts[-1])
+
+
+def earn(match: MatchState, *events: tuple[EventKind, int, int, float]) -> np.ndarray:
+    """What each hero gets for these events, in points. Shape: hero, achievement."""
+    earned = np.zeros((2 * match.config.heroes_per_team, len(ACHIEVEMENTS)))
+    points(match.entities, np.array(list(events), EVENT), len(events), earned)
+    return earned / POINT
+
+
+def pair_match() -> MatchState:
+    """Heroes 0 and 2 are blue, 1 and 3 red, everybody far from everybody."""
+    match = new_match(MatchConfig(heroes_per_team=2), 0)
+    match.entities["x"][:4] = [-20.0, 0.0, 15.0, 25.0]
+    return match
+
+
+def test_points_pay_the_hero_who_did_it_and_the_whole_team_for_buildings() -> None:
+    match = pair_match()
+    units = match.entities
+    tower, base = (
+        int(np.flatnonzero((units["kind"] == kind) & (units["team"] == Team.RED))[0])
+        for kind in (Kind.TOWER, Kind.BASE)
+    )
+    minion = len(units) - 1
+    units["kind"][minion], units["team"][minion] = Kind.MINION, Team.RED
+    tenth = float(units["max_hp"][1]) / 10.0
+    for event, column, expected in (
+        ((EventKind.DEATH, 0, minion, 0.0), "minions", [1.0, 0.0, 0.0, 0.0]),
+        ((EventKind.DAMAGE, 0, 1, tenth), "hero_damage", [0.5, 0.0, 0.0, 0.0]),
+        ((EventKind.DEATH, 0, 1, 0.0), "kills", [5.0, 0.0, 0.0, 0.0]),
+        ((EventKind.DEATH, minion, tower, 0.0), "tower", [10.0, 0.0, 10.0, 0.0]),
+        ((EventKind.DEATH, 0, base, 0.0), "base", [20.0, 0.0, 20.0, 0.0]),
+    ):
+        earned = earn(match, event)
+        assert earned[:, ACHIEVEMENTS.index(column)] == pytest.approx(expected), column
+        assert earned.sum() == pytest.approx(sum(expected)), column
+
+
+def test_a_kill_with_a_living_teammate_close_by_pays_both_more() -> None:
+    match, kill = pair_match(), (EventKind.DEATH, 0, 1, 0.0)
+    kills = ACHIEVEMENTS.index("kills")
+    match.entities["x"][2] = 3.0  # the teammate comes to the victim
+    assert earn(match, kill)[:, kills].tolist() == pytest.approx([7.0, 0.0, 2.0, 0.0])
+    match.entities["hp"][2] = 0.0
+    assert earn(match, kill)[:, kills].tolist() == pytest.approx([5.0, 0.0, 0.0, 0.0])
+
+
+def test_nobody_is_paid_for_what_no_hero_did_or_for_creatures() -> None:
+    match, minion = pair_match(), len(pair_match().entities) - 1
+    match.entities["kind"][minion], match.entities["team"][minion] = Kind.CAMP, 2
+    creature, by_minion = (EventKind.DEATH, 0, minion, 0.0), (EventKind.DEATH, minion, 1, 0.0)
+    assert not earn(match, creature, by_minion, (EventKind.RESPAWN, -1, 1, 0.0)).any()
+
+
+def test_in_a_contest_the_enemies_points_count_against_you() -> None:
+    match = pair_match()
+    earned = earn(match, (EventKind.DEATH, 0, 1, 0.0))
+    compete(match.entities, earned)
+    assert earned.sum(axis=1).tolist() == pytest.approx([5.0, -2.5, 0.0, -2.5])

@@ -9,7 +9,7 @@ from agents.scripted import pusher, random
 from environment.parallel import NexusLane
 from environment.rewards import PARTS
 from simulation import MatchConfig, Outcome, new_match
-from training.vector import Matches, Player
+from training.vector import Matches, Player, Rewards
 
 SHORT = MatchConfig(time_limit=30.0)
 
@@ -105,3 +105,19 @@ def test_the_number_of_threads_never_changes_a_result() -> None:
 
 def test_reward_parts_have_names() -> None:
     assert Matches([(Player.IDLE, Player.IDLE)], seed=0).reward_parts.shape == (1, 2, len(PARTS))
+
+
+def test_other_rewards_change_the_pay_but_not_the_match() -> None:
+    config = MatchConfig(time_limit=90.0)
+    players = [(Player.PUSHER, Player.HUNTER), (Player.PUSHER, Player.IDLE)]
+    games = {r: Matches(players, seed=4, config=config, rewards=r) for r in Rewards}
+    nothing, paid = np.zeros((2, 2, 3), np.int64), {r: np.zeros((2, 2)) for r in Rewards}
+    for _ in range(440):  # just before the end
+        for rewards, game in games.items():
+            assert not game.step(nothing).any()
+            paid[rewards] += game.reward_parts.sum(axis=2)
+    hints, points, contest = (games[r] for r in Rewards)
+    assert (hints.entities == points.entities).all() and (hints.entities == contest.entities).all()
+    assert (paid[Rewards.POINTS] >= 0.0).all() and paid[Rewards.POINTS][:, 0].min() > 0.1
+    difference = paid[Rewards.POINTS] - paid[Rewards.POINTS][:, ::-1]
+    assert paid[Rewards.CONTEST] == pytest.approx(difference)

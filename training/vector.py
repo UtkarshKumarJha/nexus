@@ -15,7 +15,7 @@ from numba import njit, prange
 from agents.scripted import hunter, idle, pusher, random
 from environment.actions import MOVES, find_masks, give_order, read_order
 from environment.observation import feature_names, find_rows, observe, row_names
-from environment.rewards import HINTS, PARTS, reward, standing
+from environment.rewards import HINTS, PARTS, compete, points, reward, standing
 from simulation import (
     COMMAND,
     DECISION_TICKS,
@@ -49,6 +49,14 @@ class Player(IntEnum):
     PAST = 5  # an earlier version of the learner
 
 
+class Rewards(IntEnum):
+    """What the learner is paid for, besides winning. See environment/rewards.py."""
+
+    HINTS = 0
+    POINTS = 1  # fixed prices for achievements
+    CONTEST = 2  # the same, minus what the enemies achieved
+
+
 HELD_OUT = Player.HUNTER  # only for evaluation: training against it would spoil the evidence
 
 
@@ -67,9 +75,10 @@ class Matches:
         seed: int,
         config: MatchConfig | None = None,
         discount: float = 0.995,
+        rewards: Rewards = Rewards.HINTS,
     ) -> None:
         self.config = config or MatchConfig()
-        self.discount = discount
+        self.discount, self.rewards = discount, rewards
         self.players = np.tile(np.array(players, np.int64), self.config.heroes_per_team)
         self._seeds = np.random.default_rng(seed)
 
@@ -112,6 +121,7 @@ class Matches:
             decisions,
             self._rows,
             self.discount,
+            int(self.rewards),
             self.reward_parts,
             self.stats,
         )
@@ -185,6 +195,7 @@ def _play(
     decisions: Array,
     rows: Array,
     discount: float,
+    rewards: int,
     parts: Array,
     stats: Array,
 ) -> None:
@@ -200,6 +211,7 @@ def _play(
             decisions[i],
             rows[i],
             discount,
+            rewards,
             parts[i],
             stats[i],
         )
@@ -217,6 +229,7 @@ def _play_one(
     decisions: Array,
     rows: Array,
     discount: float,
+    rewards: int,
     parts: Array,
     stats: Array,
 ) -> tuple[Outcome, int]:
@@ -224,6 +237,7 @@ def _play_one(
     seats = len(players)
     commands, events = np.zeros(seats, COMMAND), np.zeros(MAX_EVENTS, EVENT)
     before, after = np.zeros((seats, len(HINTS))), np.zeros((seats, len(HINTS)))
+    earned = np.zeros((seats, len(HINTS)))
     for seat in range(seats):
         standing(units, rules, seat, before[seat])
         _choose(
@@ -241,12 +255,17 @@ def _play_one(
     for _ in range(DECISION_TICKS):
         outcome, used = advance(units, projectiles, wave, commands, events, rules, tick)
         record(units, commands, events, used, rules, stats)
+        points(units, events, used, earned)
         tick += 1
         if outcome != Outcome.ONGOING:
             break
+    if rewards == Rewards.CONTEST:
+        compete(units, earned)
     for seat in range(seats):
         standing(units, rules, seat, after[seat])
         reward(before[seat], after[seat], outcome, units[seat]["team"], discount, parts[seat])
+        if rewards != Rewards.HINTS:
+            parts[seat, 1:] = earned[seat]
     return outcome, tick
 
 

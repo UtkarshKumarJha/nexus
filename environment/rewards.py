@@ -10,13 +10,17 @@ to zero.
 
 A building has as much hp as in a duel for each hero of a team, and its hints count as many times.
 So the same damage to a building is worth the same to a hero in a team of any size.
+
+`points` is another way, on trial in training: fixed prices for what heroes achieve. These are never
+paid back, so they can make an agent prefer something over winning.
 """
 
 import numpy as np
 import numpy.typing as npt
 from numba import njit
 
-from simulation.contracts import Kind, Outcome, Records, Team
+from simulation.combat import gap
+from simulation.contracts import NEUTRAL, EventKind, Kind, Outcome, Records, Team
 from simulation.levels import progress
 
 type Parts = npt.NDArray[np.float64]
@@ -24,6 +28,12 @@ type Parts = npt.NDArray[np.float64]
 HINTS = ("base", "tower", "hero_hp", "deaths", "levels")
 PARTS = ("win", *HINTS)
 WEIGHTS = (0.30, 0.20, 0.05, 0.02, 0.02)  # of the hints; a win is worth 1
+
+ACHIEVEMENTS = ("base", "tower", "hero_damage", "kills", "minions")  # instead of the hints
+PRICES = (20.0, 10.0, 5.0, 5.0, 1.0)  # in points; damage: for the full hp of a hero
+TOGETHER = 2.0  # points for everyone who is there when teammates kill a hero
+POINT = 0.02  # so a tower is worth as much as with hints
+CLOSE = 8.0  # between two bodies: about as far as a hero can strike
 
 
 @njit
@@ -60,3 +70,52 @@ def reward(
         out[0] = 1.0 if won else -1.0
     for hint in range(len(WEIGHTS)):
         out[1 + hint] = (0.0 if over else discount * after[hint]) - before[hint]
+
+
+@njit
+def points(entities: Records, events: Records, used: int, earned: Parts) -> None:
+    """Add what each hero achieved in one tick to `earned`, shape (hero, achievement).
+
+    Buildings pay the whole team. A minion pays whoever killed it, a hero also those who helped.
+    """
+    heroes = len(earned)
+    for event in events[:used]:
+        source, target = event["source"], event["target"]
+        if target < 0 or entities[target]["team"] == NEUTRAL:
+            continue
+        victim, by_hero = entities[target], 0 <= source < heroes
+        if event["kind"] == EventKind.DAMAGE and by_hero and victim["kind"] == Kind.HERO:
+            earned[source, 2] += POINT * PRICES[2] * event["amount"] / victim["max_hp"]
+        elif event["kind"] == EventKind.DEATH:
+            if victim["kind"] in (Kind.BASE, Kind.TOWER):
+                column = 0 if victim["kind"] == Kind.BASE else 1
+                for hero in range(heroes):
+                    if entities[hero]["team"] != victim["team"]:
+                        earned[hero, column] += POINT * PRICES[column]
+            elif by_hero and victim["kind"] == Kind.MINION:
+                earned[source, 4] += POINT * PRICES[4]
+            elif by_hero:
+                earned[source, 3] += POINT * PRICES[3]
+                helpers = 0
+                for hero in range(heroes):
+                    ally = entities[hero]
+                    if (
+                        hero != source
+                        and ally["team"] == entities[source]["team"]
+                        and ally["hp"] > 0.0
+                        and gap(ally, victim) <= CLOSE
+                    ):
+                        earned[hero, 3] += POINT * TOGETHER
+                        helpers += 1
+                if helpers:
+                    earned[source, 3] += POINT * TOGETHER
+
+
+@njit
+def compete(entities: Records, earned: Parts) -> None:
+    """Take from each hero what the average enemy earned, so that both teams add up to zero."""
+    totals = np.zeros((2, earned.shape[1]))
+    for hero in range(len(earned)):
+        totals[entities[hero]["team"]] += earned[hero]
+    for hero in range(len(earned)):
+        earned[hero] -= totals[1 - entities[hero]["team"]] / (len(earned) // 2)
