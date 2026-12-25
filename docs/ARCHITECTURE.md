@@ -34,6 +34,7 @@ Inside `simulation/`:
 | `combat.py` | Reach, attacks, collecting and settling damage |
 | `abilities.py` | Casting, and projectiles in flight |
 | `lanes.py` | Where the lanes run |
+| `creatures.py` | Camps and Wardens: resting, fighting back, the reward for a Warden |
 | `levels.py` | Experience from deaths nearby, and what a level gives |
 | `match.py` | `new_match`, `step`, `state_hash` |
 | `replay.py` | Recording a match and playing it again |
@@ -70,7 +71,8 @@ One row per unit in a NumPy structured array. Every field is 8 bytes.
 | `attack_damage`, `attack_range`, `attack_period` | Basic attack. The period is in ticks |
 | `kills`, `deaths`, `level`, `experience` | Of a hero, during this match |
 | `bounty` | Experience its death is worth |
-| `kind`, `team` | `HERO`, `TOWER`, `BASE` or `MINION`; `BLUE` or `RED` |
+| `kind`, `team` | `HERO`, `TOWER`, `BASE`, `MINION`, `CAMP` or `WARDEN`; `BLUE`, `RED` or `NEUTRAL` |
+| `home_x`, `home_y`, `strong_until` | Where a creature returns to, and until when a hero deals more damage |
 | `attack_ready`, `ability_1_ready`, `ability_2_ready`, `locked_until`, `respawn_at` | Ticks at which a unit may attack, cast, walk, or live again |
 | `dash_until`, `dash_x`, `dash_y` | A dash in progress |
 | `target` | Whom a tower or minion goes for: an entity slot, or -1 |
@@ -78,7 +80,7 @@ One row per unit in a NumPy structured array. Every field is 8 bytes.
 
 Timers store the tick when something becomes ready, not a countdown, so idle timers cost nothing to update.
 
-**Slot order matters.** Heroes come first, and the teams alternate, so `slot ^ 1` is always a unit's mirrored counterpart. The layout is heroes, towers, bases, minions. In a duel that is heroes 0-1, towers 2-3 and bases 4-5. Minions fill a fixed block at the end (12 per team in each lane), and a dead minion's slot is reused. Teammates are therefore 2 slots apart.
+**Slot order matters.** Heroes come first, and the teams alternate, so `slot ^ 1` is always a unit's mirrored counterpart. The layout is heroes, towers, bases, creatures, minions. In a duel that is heroes 0-1, towers 2-3 and bases 4-5. Minions fill a fixed block at the end (12 per team in each lane), and a dead minion's slot is reused. Teammates are therefore 2 slots apart.
 
 ### Command record
 
@@ -98,7 +100,7 @@ AI, scripts and humans all use this record. Click-to-move turns a clicked point 
 | Field | Meaning |
 |---|---|
 | `kind` | `DAMAGE`, `DEATH`, `RESPAWN`, `CAST`, `LEVEL_UP` |
-| `source`, `target` | Entity slots, or -1. A death is credited to the first unit that hit on that tick, and heroes act first |
+| `source`, `target` | Entity slots, or -1. A death is credited to the first unit that hit on that tick, and heroes act first. If both teams hit a creature, the one that did more damage gets it, and a tie goes to nobody |
 | `amount` | Damage dealt, which ability was cast, or the level reached |
 
 A full buffer raises, because losing an event would silently corrupt rewards.

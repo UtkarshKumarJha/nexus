@@ -16,6 +16,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.7.3 - 2026-12-25: the jungle
+
+- Four camps between the lanes give experience. They fight back when hurt, give up a chase that leads too far, and return a minute after their defeat.
+- From the second minute on, two Wardens guard the middle. The team that defeats one deals 25% more damage for a minute.
+- A creature hit by both teams at once goes to the team that did more damage in that tick. A tie goes to nobody, so blue gains nothing from being processed first.
+
 ### 0.7.2 - 2026-12-25: three lanes
 
 - A larger map with three lanes, a tower for each team in every lane, and matches of up to ten minutes: `--map three-lanes`.

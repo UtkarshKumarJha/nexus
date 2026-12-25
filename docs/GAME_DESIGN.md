@@ -33,6 +33,19 @@ An 80 x 44 map for teams, `three_lanes()` in the config. Everything not named he
 
 A base is protected until **one** of its towers has fallen. After 10 minutes, the healthier buildings win, all towers and the base together.
 
+### Jungle
+
+Creatures live halfway between the lanes and belong to nobody. They leave everyone alone until they are hurt. Then they go for the nearest hero who hurt them, until it dies or they are 6 units from home. Left alone, they recover quickly.
+
+| Creature | Number | HP | Damage | Speed | Experience | Returns after |
+|---|---|---|---|---|---|---|
+| Camp | 4, two on each side | 700 | 35 per second | 3.0 | 80 | 60 s |
+| Warden | 2, in the middle, from 120 s on | 2500 | 90 per second | 3.0 | 200 | 120 s |
+
+The team that defeats a Warden deals 25% more damage for 60 seconds, dead heroes included once they return. Against one hero a Warden wins, so it takes a team.
+
+### Shape
+
 A lane bends instead of using walls, so there is nothing to walk around except buildings. Pathfinding is not needed.
 
 ![Five against five on the three-lane map](images/three-lanes.png)
