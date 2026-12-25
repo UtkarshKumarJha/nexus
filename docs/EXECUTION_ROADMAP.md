@@ -87,7 +87,7 @@ Not shown yet: how the game feels. No person has played a whole match and judged
 | 2 | **Three lanes** on a larger map | The same, with bots that finish whole matches | Yes, 3v3 and 5v5. Equal teams of bots draw exactly |
 | 3 | **Jungle** with camps and an objective | A camp is worth fighting, and neither team gains from the slot order | Yes. Bots ignore the jungle, so its value is for trained teams to show |
 | 4 | **Fog of war** | Nothing hidden reaches an agent, a bot or a client | Yes. Moving a hidden enemy changes nothing that the other side gets |
-| 5 | **More heroes** with different roles | Every ability and passive tested, usable by agents, bots and people | |
+| 5 | **More heroes** with different roles | Every ability and passive tested, usable by agents, bots and people | Yes. Balance between the heroes is not measured |
 | 6 | **Spectators** can follow a team match | Minimap, events, scoreboard, what agents are doing | |
 | 7 | **Trained teams**, from 2v2 to 5v5 | With 3 seeds each: beat teams of every bot, and their own earlier versions | |
 

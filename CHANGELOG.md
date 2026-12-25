@@ -16,6 +16,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.7.5 - 2026-12-25: three heroes
+
+- **Bastion**, a sturdy protector: Quake hurts and stuns everyone around it, Bulwark absorbs damage.
+- **Willow**, a supporter: Snare holds an enemy in place, Mend heals the ally in most need.
+- On the large map, each hero also has a passive ability. A team gets Kestrel, Bastion and Willow, then the same again.
+- New in the rules: stuns, roots, shields and healing.
+- Agents see who every hero is and what affects it, bots use all abilities, and the client shows them.
+
 ### 0.7.4 - 2026-12-25: fog of war
 
 - On the large map, a team sees only what is near its living units. Buildings are always visible.

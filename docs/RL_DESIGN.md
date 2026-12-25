@@ -8,7 +8,7 @@ An agent decides every 4 ticks, 5 times per second, and its command is held in b
 
 ## What an agent sees
 
-111 numbers, mostly between -1 and 1 and never beyond 5. Positions are multiplied by the team's side, so every agent sees itself attacking to the right and one network plays both teams. `environment/observation.py` names every number.
+111 numbers, mostly between -1 and 1 and never beyond 7. Positions are multiplied by the team's side, so every agent sees itself attacking to the right and one network plays both teams. `environment/observation.py` names every number.
 
 | Group | Contents | Count |
 |---|---|---|
@@ -19,6 +19,8 @@ An agent decides every 4 ticks, 5 times per second, and its command is held in b
 | Allies | 7 rows of 5: the same without attack reach | 35 |
 
 Enemy rows are always hero, five nearest minions, tower, base. Ally rows are the same without the hero. In teams there is a row for every enemy hero and every teammate, so the count grows with the team: 130 numbers for 2v2. Missing or dead units are zeros with `present` = 0.
+
+On the large map there are also rows for the two nearest creatures, and six numbers for every hero: which of the three it is, how long it stays strengthened, how long it is held, and its shield. That makes 222 numbers for 3v3 and 286 for 5v5.
 
 Enemy cooldowns are left out because a player would not see them. On the map with fog, rows of units out of sight are zeros, and one more number per enemy hero says that it is alive but hidden.
 
@@ -32,7 +34,7 @@ Enemy cooldowns are left out because a player would not see them. On the map wit
 
 That is 21 outputs instead of 288 combinations. The action is chosen first. The target choice is then masked for that action, because Lance reaches further than an attack. Lance aims at the target's position; aiming ahead can be added if agents never learn to hit with it.
 
-Slipstep goes in the walking direction. Masks remove only what cannot work: cooldown, mana, range, missing target. They never remove merely bad ideas. A choice that becomes ready within the 4 ticks an order is held is allowed.
+The two abilities are those of the agent's hero. Quake needs no target, Bulwark and Mend choose for themselves, and Slipstep goes in the walking direction. Masks remove only what cannot work: cooldown, mana, range, missing target. They never remove merely bad ideas. A choice that becomes ready within the 4 ticks an order is held is allowed.
 
 ## Rewards
 

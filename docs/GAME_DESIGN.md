@@ -65,9 +65,19 @@ A lane bends instead of using walls, so there is nothing to walk around except b
 - **Fountain:** within 4 units of the start point, a hero recovers 10% of maximum hp and mana per second. Retreating has to be worth something.
 - **Mana:** 4 per second everywhere.
 
-### First hero: Kestrel
+### Heroes
 
-A fragile ranged skirmisher. Both teams play it, so results measure skill and not match-ups.
+Both teams always get the same heroes, so results measure skill and not match-ups. The lane has Kestrel only.
+
+| Hero | Role | HP | Mana | Speed | Damage | Range |
+|---|---|---|---|---|---|---|
+| Kestrel | Fragile ranged skirmisher | 600 | 300 | 3.5 | 55 | 5.0 |
+| Bastion | Sturdy protector, fights up close | 850 | 250 | 3.4 | 62 | 1.3 |
+| Willow | Supporter who heals and holds | 520 | 350 | 3.4 | 42 | 5.5 |
+
+![Bastion under its Bulwark, facing a Willow](images/heroes.png)
+
+### Kestrel
 
 | Ability | Effect | Mana | Cooldown |
 |---|---|---|---|
@@ -75,6 +85,30 @@ A fragile ranged skirmisher. Both teams play it, so results measure skill and no
 | Slipstep | Dash 3.5 units in the aimed direction over 0.2 s, even during the pause after an attack | 40 | 10 s |
 
 Lance rewards aim and a clear line; Slipstep rewards timing. Together they give an agent something to learn beyond standing and trading hits.
+
+### Bastion
+
+| Ability | Effect | Mana | Cooldown |
+|---|---|---|---|
+| Quake | 90 damage to every enemy within 3 units, who can do nothing for 0.75 s. Ignores buildings | 60 | 8 s |
+| Bulwark | Absorbs 180 damage for up to 3 s | 50 | 12 s |
+
+### Willow
+
+| Ability | Effect | Mana | Cooldown |
+|---|---|---|---|
+| Snare | Projectile: 12 units/s, 8 range, 0.35 radius. 70 damage, and the target can neither walk nor dash for 1.25 s. It can still fight | 50 | 8 s |
+| Mend | Heals 130 hp of the hero with the smallest share of hp left within 7 units, itself included | 70 | 8 s |
+
+### Passive abilities
+
+Only on the large map, so the lane and its agents stay as they are.
+
+| Hero | Passive |
+|---|---|
+| Kestrel | Keen Eye: basic attacks do 25% more damage to targets below 40% hp |
+| Bastion | Old Stone: takes 25% less damage while below 40% hp |
+| Willow | Grove's Breath: heroes of its team within 6 units recover 1% of their hp per second |
 
 ### Levels
 
@@ -86,7 +120,7 @@ Heroes start at level 1 and can reach 6. When an enemy dies within 10 units, liv
 | Ranged minion | 40 |
 | Hero | 100 |
 
-The first level costs 100, the next 200, then 300, and so on. Each level adds 50 hp, 5 attack damage and 12 Lance damage. A hero who dies misses the experience of the wave, comes back later, and hands the enemy a bounty.
+The first level costs 100, the next 200, then 300, and so on. Each level adds 50 hp, 5 attack damage, and 12 to the damage or healing of abilities. A hero who dies misses the experience of the wave, comes back later, and hands the enemy a bounty.
 
 ### Bodies
 

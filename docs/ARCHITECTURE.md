@@ -32,7 +32,8 @@ Inside `simulation/`:
 | `towers.py` | Whom towers shoot, and defending their hero |
 | `movement.py` | Walking, dashing, solid bodies |
 | `combat.py` | Reach, attacks, collecting and settling damage |
-| `abilities.py` | Casting, and projectiles in flight |
+| `abilities.py` | What each hero can cast, and projectiles in flight |
+| `passives.py` | What each hero is good at all the time |
 | `lanes.py` | Where the lanes run |
 | `creatures.py` | Camps and Wardens: resting, fighting back, the reward for a Warden |
 | `levels.py` | Experience from deaths nearby, and what a level gives |
@@ -73,6 +74,8 @@ One row per unit in a NumPy structured array. Every field is 8 bytes.
 | `kills`, `deaths`, `level`, `experience` | Of a hero, during this match |
 | `bounty` | Experience its death is worth |
 | `kind`, `team` | `HERO`, `TOWER`, `BASE`, `MINION`, `CAMP` or `WARDEN`; `BLUE`, `RED` or `NEUTRAL` |
+| `hero` | Which hero this is: `KESTREL`, `BASTION` or `WILLOW` |
+| `stunned_until`, `rooted_until`, `shield`, `shield_until` | What abilities have done to a unit |
 | `home_x`, `home_y`, `strong_until` | Where a creature returns to, and until when a hero deals more damage |
 | `attack_ready`, `ability_1_ready`, `ability_2_ready`, `locked_until`, `respawn_at` | Ticks at which a unit may attack, cast, walk, or live again |
 | `dash_until`, `dash_x`, `dash_y` | A dash in progress |
@@ -100,9 +103,9 @@ AI, scripts and humans all use this record. Click-to-move turns a clicked point 
 
 | Field | Meaning |
 |---|---|
-| `kind` | `DAMAGE`, `DEATH`, `RESPAWN`, `CAST`, `LEVEL_UP` |
+| `kind` | `DAMAGE`, `DEATH`, `RESPAWN`, `CAST`, `LEVEL_UP`, `HEAL` |
 | `source`, `target` | Entity slots, or -1. A death is credited to the first unit that hit on that tick, and heroes act first. If both teams hit a creature, the one that did more damage gets it, and a tie goes to nobody |
-| `amount` | Damage dealt, which ability was cast, or the level reached |
+| `amount` | Damage dealt, hp healed, which ability was cast, or the level reached |
 
 A full buffer raises, because losing an event would silently corrupt rewards.
 

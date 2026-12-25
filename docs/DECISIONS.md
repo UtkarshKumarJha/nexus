@@ -109,7 +109,7 @@ After every tick the server sends everything a client needs to draw that moment,
 
 ## D-014 Teams share one network, and only the critic sees more than one hero
 
-One network for every seat learns from every hero's experience, and it is why agents that were trained as blue can play red.
+One network for every seat learns from every hero's experience, and it is why agents that were trained as blue can play red. Heroes with different abilities can share it because each one sees which hero it is.
 
 The critic gets the views of its team, not the full state with everything the enemy hides. What a team cannot know should not decide how its choices are judged, and it needs no second description of the state to keep in step with the first.
 
