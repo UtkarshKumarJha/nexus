@@ -6,13 +6,20 @@ The project is built in lines, one per milestone, and each line finishes before 
 |---|---|---|
 | 1.0.0 | The finished game: 5v5, playable by people and AI | Planned |
 | 0.7.x | Full MOBA: teams, three lanes, jungle, more heroes, fog of war | Planned |
-| 0.6.x | Playing it yourself: human controls, spectator, replays | Planned |
+| [0.6.x](#06x-playing-it-yourself) | Playing it yourself: human controls, spectator, replays | **In progress** |
 | [0.5.x](#05x-seeing-it) | Seeing it: the Godot client | Finished, `0.5.1` |
 | [0.4.x](#04x-self-play) | Self-play: agents that improve against each other | Finished with a known limit, `0.4.4` |
 | [0.3.x](#03x-learning) | Learning: the first trained agent | Finished, `0.3.5` |
 | [0.2.x](#02x-environment) | Environment: what agents see, do and are rewarded for | Finished, `0.2.4` |
 | [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | Finished, `0.1.7` |
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
+
+## 0.6.x: playing it yourself
+
+### 0.6.1 - 2026-12-25: matches that can be played again
+
+- A match can be saved as its seed, settings and commands, and played again exactly, in `simulation/replay.py`.
+- Every recording carries a fingerprint of the state for every 5 seconds. If the rules have changed since, playing it stops with an error instead of showing a different match.
 
 ## 0.5.x: seeing it
 
