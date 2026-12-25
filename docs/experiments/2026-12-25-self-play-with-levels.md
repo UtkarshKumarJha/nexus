@@ -2,6 +2,8 @@
 
 **Question:** with levels, where a death costs experience and time, does self-play beat agents that only met bots, with every seed?
 
+**Answer:** more often, but still not with every seed, so **the rule below was not met**. All seeds beat every bot, and agents die less than without levels. But one of three loses to a baseline agent, and another loses to earlier versions of itself.
+
 ## Setup
 
 - **Baseline:** seeds 21, 22 and 23, trained against idle, random and pusher for 800 updates. Never used in the training of others.
@@ -22,3 +24,36 @@ The last version of **every** self-play seed must
 3. win more than half against its own versions after 250 and 500 updates.
 
 And averaged over the seeds, it must die less often than in 0.4.1, where it was 7.2 times per match against the pusher and 9.3 against the hunter.
+
+## Result
+
+Code `v0.4.2-0-gc7cecf9`, 11 million decisions per self-play run. Wins in 200 matches, last version, on seeds never used in training. In brackets, the 95% interval where it matters.
+
+| The last version against | Seed 31 | Seed 32 | Seed 33 |
+|---|---|---|---|
+| Baseline, seed 21 | 56% (49.1-62.7) | 57.5% (50.6-64.1) | 72.5% |
+| Baseline, seed 22 | 79% | 86% | 93.5% |
+| Baseline, seed 23 | 65% | 54% (47.1-60.8) | **46%** (39.2-52.9) |
+| Itself after 250 updates | **36.5%** (30.1-43.4) | 69% | 100% |
+| Itself after 500 updates | **27.5%** (21.8-34.1) | 88.5% | 66.5% |
+| Itself after 750 updates | 56.5% | 66.5% | 56% |
+| Pusher | 200 of 200 | 200 of 200 | 199 of 200 |
+| Hunter, never met in training | 199 of 200 | 200 of 200 | 200 of 200 |
+| Random, idle | 200 of 200 each | 200 of 200 each | 200 of 200 each |
+| Own deaths per match, pusher / hunter | 4.7 / 10.9 | 5.4 / 9.2 | 4.0 / 5.7 |
+
+| Part of the rule | Met? |
+|---|---|
+| 1. Beats each baseline agent | No: seed 33 loses to one of three |
+| 2. Beats every bot | Yes |
+| 3. Beats its own versions 250 and 500 | No: seed 31 loses to both |
+| Fewer deaths than in 0.4.1 | Yes: 4.7 instead of 7.2 against the pusher, 8.6 instead of 9.3 against the hunter |
+
+## What it means
+
+- **Seed 31 went in a circle.** It learned something that its version 500 already knew how to beat. Earlier versions are drawn at random, whether they are dangerous or not, so a dangerous one seldom comes back.
+- **A third of the practice is wasted.** The pusher loses every match after a third of the run, and still gets a third of all matches.
+
+## Next
+
+Draw earlier versions by how often they still win, as AlphaStar's league did (Vinyals and others, 2019), and give them half of all matches. Repeat with new seeds and the same rule.

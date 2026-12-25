@@ -16,6 +16,10 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.4.x: self-play
 
+### 0.4.3 - 2026-12-25: self-play with levels
+
+- With levels, agents die a third less often against the pusher. Every self-play agent still beats every bot, but one of three loses to an agent trained on bots, and another to its own past. The goal for this step is **not reached yet**. The [experiment](docs/experiments/2026-12-25-self-play-with-levels.md) has every number.
+
 ### 0.4.2 - 2026-12-25: levels
 
 - Heroes gain experience from enemies that die nearby, up to level 6. Each level brings more hp and damage, and a longer wait after death.

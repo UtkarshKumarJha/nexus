@@ -54,7 +54,8 @@ Five steps, 0.3.1 to 0.3.5: many matches at once, PPO, training runs, evaluation
 |---|---|---|---|
 | 1 | **Self-play** against the current and earlier versions | With 3 seeds: beats the agents of Milestone 3 head to head, still beats every bot, and later versions beat earlier ones | **Partly.** Bots and earlier versions: all seeds. The first agents: 2 of 3 seeds ([experiment](experiments/2026-12-25-self-play.md)). Decided in step 3 |
 | 2 | **Levels**: experience from deaths nearby | Exact mirror, random matches and speed target still hold | Yes: 138,000 ticks/s on one core, target 100,000 |
-| 3 | **Self-play with levels** | The same as step 1, against bots and earlier versions, with fewer deaths per match than in step 1. "First agents" then means a baseline trained on bots with levels | |
+| 3 | **Self-play with levels** | The same as step 1, against bots and earlier versions, with fewer deaths per match than in step 1. "First agents" then means a baseline trained on bots with levels | **Partly.** Fewer deaths, and all bots beaten. One of 3 seeds loses to a baseline agent, another to its own past ([experiment](experiments/2026-12-25-self-play-with-levels.md)) |
+| 4 | **Dangerous opponents come back**: earlier versions are drawn by how often they still win | The rule of step 3, with new seeds | |
 
 ## Known limits today
 
