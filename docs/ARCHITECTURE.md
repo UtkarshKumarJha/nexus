@@ -159,7 +159,8 @@ Messages are JSON objects with a `type`:
 | From | Type | Contents |
 |---|---|---|
 | Server | `welcome` | First, and at every new match: protocol version, names, seed, map, time limit |
-| Server | `snapshot` | After every tick: units, flying Lances, events, outcome. About 1.7 kB |
+| Server | `snapshot` | After every tick: units, projectiles, events, outcome. About 1.7 kB for a duel |
+| Server | `stats` | Damage and healing of every hero: each second to spectators, after the match to players |
 | Server | `seats` | Which heroes wait for a person |
 | Server | `seat`, `refused` | The answer to `join`, or why a message was not accepted |
 | Client | `join` | `seat`: the number of a free hero |
@@ -176,7 +177,8 @@ People may give a new order every tick, agents only every fourth. An agent plays
 | `connection.gd` | WebSocket, version check, reconnecting |
 | `world.gd` | Units between two snapshots, camera, mouse to world |
 | `scenery.gd`, `unit_art.gd`, `effects.gd` | Everything visible, drawn in code: no image files |
-| `hud.gd` | Clock, health, abilities, seats, result |
+| `hud.gd`, `minimap.gd`, `feed.gd`, `scoreboard.gd` | Clock, health, abilities, seats, result, and an overview of team matches |
+| `fog.gd` | Darkens what the own team does not see |
 | `orders.gd` | Mouse and keys to orders |
 
 With fog of war, snapshots and observations are built for one team and leave out what it cannot see, so a changed client cannot reveal more. `simulation/vision.py` decides for both.

@@ -35,7 +35,15 @@ godot --path godot_client                              # in another terminal
 
 ![A person plays blue against the scripted pusher](docs/images/playing.png)
 
-Right click walks or attacks, Q throws the Lance, W slipsteps, S stops. Keys 1, 2 and 0 follow blue, follow red, or show the whole lane. Several clients can watch the same match. `--save` keeps recordings in `replays/`, and `--replay FILE` shows one again.
+Right click walks or attacks, Q and W use the hero's two abilities, S stops. Keys 1 to 9 follow a hero, 0 shows the whole map, and Tab the scoreboard. Several clients can watch the same match. `--save` keeps recordings in `replays/`, and `--replay FILE` shows one again.
+
+Teams of up to five play on a map with three lanes, a jungle and fog of war:
+
+```bash
+uv run python -m backend --map three-lanes --heroes 5 --blue hunter --red pusher,hunter,pusher,hunter,hunter
+```
+
+![The end of a match of three against three](docs/images/spectator.png)
 
 The client needs [Godot 4.7](https://godotengine.org/download/linux/) or later. It is a single file: put it in `.godot-bin/godot`, and the tests find it there too.
 

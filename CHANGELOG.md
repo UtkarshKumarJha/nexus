@@ -16,6 +16,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.7.6 - 2026-12-25: following a team match
+
+- A minimap, a feed of what just happened, and a scoreboard (Tab, and after every match) with damage and healing.
+- For the hero in the middle of the picture: its abilities, and what its agent has decided to do right now. Players see this for their own team only.
+- Training, evaluation and the ladder work on both maps: `--heroes 3 --map three-lanes`.
+
 ### 0.7.5 - 2026-12-25: three heroes
 
 - **Bastion**, a sturdy protector: Quake hurts and stuns everyone around it, Bulwark absorbs damage.
