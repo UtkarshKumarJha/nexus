@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 
-from agents.scripted import best_target
+from agents.scripted import best_target, walk_over_bridge
 from environment.seat import Seat
 from simulation import Action, MatchState
 from simulation.combat import can_attack
@@ -64,12 +64,12 @@ class Human:
             elif can_attack(units, seat.slot, self._target):
                 command["action"], command["target"] = Action.ATTACK, self._target
             else:
-                _walk(command, me, float(target["x"]), float(target["y"]))
+                _walk(command, match, me, float(target["x"]), float(target["y"]))
         elif self._walk_to is not None:
             if math.dist(self._walk_to, (me["x"], me["y"])) <= ARRIVED:
                 self._walk_to = None
             else:
-                _walk(command, me, *self._walk_to)
+                _walk(command, match, me, *self._walk_to)
         else:  # standing around: hit whatever comes into reach
             near = int(best_target(units, seat.slot))
             if near >= 0:
@@ -80,10 +80,12 @@ class Human:
             command["aim_x"], command["aim_y"] = x - me["x"], y - me["y"]
 
 
-def _walk(command: np.void, me: np.void, x: float, y: float) -> None:
-    distance = max(math.dist((x, y), (me["x"], me["y"])), 1e-9)
-    command["move_x"] = (x - me["x"]) / distance  # full speed all the way
-    command["move_y"] = (y - me["y"]) / distance
+def _walk(command: np.void, match: MatchState, me: np.void, x: float, y: float) -> None:
+    command["move_x"], command["move_y"] = x - me["x"], y - me["y"]
+    walk_over_bridge(me, match.rules, command)
+    distance = max(math.hypot(command["move_x"], command["move_y"]), 1e-9)
+    command["move_x"] /= distance  # full speed all the way
+    command["move_y"] /= distance
 
 
 def _point(message: dict[str, Any]) -> tuple[float, float]:

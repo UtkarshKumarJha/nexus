@@ -18,7 +18,7 @@ from simulation.contracts import (
     Team,
 )
 from simulation.kernel import advance
-from simulation.lanes import lane_centre, lane_y
+from simulation.lanes import lane_centre, lane_y, river_x
 
 MAX_EVENTS = 512  # in one tick; far more than every unit attacking and dying at once
 
@@ -104,7 +104,7 @@ def _creatures(config: MatchConfig) -> Records:
     homes = [
         (Kind.CAMP, config.camp, config.camp_x, between),
         (Kind.CAMP, config.camp, config.camp_x, -between),
-        (Kind.WARDEN, config.warden, 0.0, between),
+        (Kind.WARDEN, config.warden, river_x(between), between),
     ]
     creatures = np.zeros(len(homes) * 2 * config.jungle, ENTITY)
     for i, unit in enumerate(creatures):

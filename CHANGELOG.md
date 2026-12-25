@@ -16,6 +16,24 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.8.5 - 2026-12-25: heroes cannot walk on water
+
+- The river stops heroes, also while they dash. They cross it on the lane. Shots fly over it, and minions wade through.
+- It has a new curve, because the old one was not the same for both sides. The minimap shows it too.
+- The hunter, and the hero of a person who clicks beyond the river, walk along the bank to the lane and cross there.
+- The client gets the river from the server, so the protocol is now version 8. An older recording in which a hero went through the water stops with an error.
+
+Agents that were trained without the river, 400 matches each:
+
+| Agent | Against | Won before | Won now |
+|---|---|---|---|
+| `r5-careful94@250` | pusher | 99.8% | 99.8% |
+| `r5-careful96-self@500` | hunter | 100% | 100%, but only 50% by destroying the base instead of 89% |
+| `r2-hints92-self@500` | hunter | 100% | 100% |
+| `r5-careful96-self@500` | `r2-hints92-self@500` | 35% | 37% |
+
+`r5-careful96-self` spends 15% of a match with the hunter leaning against the bank. It has to learn about the river in a new training.
+
 ### 0.8.4 - 2026-12-25: the window does less for the same picture
 
 The window's share of one core while somebody watches a live match, at 1920x1200:

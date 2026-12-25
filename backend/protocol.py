@@ -9,12 +9,13 @@ from simulation import Action, EventKind, Kind, MatchConfig, MatchState
 from simulation.abilities import missile
 from simulation.config import DT, TICKS_PER_SECOND
 from simulation.contracts import Hero, Records
-from simulation.lanes import BEND, lane_y
+from simulation.lanes import BEND, lane_y, river_x
 from simulation.match import lane_centres
 from simulation.vision import sees, sees_place, sight
 from training.telemetry import STATS
 
-PROTOCOL = 7
+PROTOCOL = 8
+RIVER_SHOWN = 70  # how far the river is described, to both sides of the middle
 
 ABILITIES = {
     Hero.KESTREL: ("Lance", "Slipstep"),
@@ -67,6 +68,12 @@ def welcome(live: Shown) -> Message:
                 [[x, lane_y(centre, x, live.match.rules)] for x in _turns(config)]
                 for centre in lane_centres(config)
             ],
+            "river": {
+                "half_width": config.river,
+                "bridge": config.bridge,
+                # Every whole y, and on beyond the edge of the map, where only the eye goes.
+                "x": [round(river_x(float(y)), 3) for y in range(-RIVER_SHOWN, RIVER_SHOWN + 1)],
+            },
             "fountain_x": config.hero_spawn_x,
             "fountain_radius": config.fountain_radius,
         },

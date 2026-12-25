@@ -13,7 +13,7 @@ from numba import njit
 from simulation.abilities import is_ready, missile, weakest_ally
 from simulation.combat import can_attack, gap
 from simulation.contracts import NEUTRAL, Action, Hero, Kind, Records
-from simulation.lanes import lane_centre, lane_y
+from simulation.lanes import lane_centre, lane_y, nearest_lane, river_x
 from simulation.movement import side
 from simulation.vision import sees
 
@@ -143,6 +143,16 @@ def walk_around_base(me: np.void, rules: np.void, command: np.void) -> None:
 
 
 @njit(cache=True)
+def walk_over_bridge(me: np.void, rules: np.void, command: np.void) -> None:
+    """If the river is on the way and no lane, go along the bank to the nearest lane."""
+    to_x, to_y = me["x"] + command["move_x"], me["y"] + command["move_y"]
+    here, there = me["x"] - river_x(me["y"]), to_x - river_x(to_y)
+    beside = me["y"] - nearest_lane(me["y"], rules)
+    if here * there < 0.0 and abs(beside) > rules["bridge"] - me["radius"]:
+        command["move_y"] = -beside
+
+
+@njit(cache=True)
 def helps_now(entities: Records, rules: np.void, slot: int, enemy: int) -> bool:
     """Whether a Bulwark or a Mend is worth its mana. Kestrel keeps its Slipstep for escapes."""
     me = entities[slot]
@@ -182,6 +192,7 @@ def hunter(
         command["move_x"], command["move_y"] = 0.0, 0.0
     else:
         command["move_x"], command["move_y"] = max(target["x"] * home, reach) * home - me["x"], y
+        walk_over_bridge(me, rules, command)
         walk_around_base(me, rules, command)
     if command["action"] in (Action.ABILITY_1, Action.ABILITY_2):
         return

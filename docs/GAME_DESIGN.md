@@ -14,6 +14,8 @@ A 66 x 16 lane along the x axis. Distances from the centre are the same for both
 
 Heroes walk 3.5 units/s, so they meet in the middle after about 9 seconds. A tower reaches a hero whose centre is within 10 units, which leaves 10 units of neutral ground between the towers. It reaches further than every hero, so whoever attacks it without minions in front is shot. Items may change that later: a hero with enough range could then hurt a tower from safety. Ranges are measured between the edges of bodies.
 
+**The river** winds through the middle, 3.4 wide, and stops heroes, also while they dash. They cross it on the lane, which is 8 wide there. Shots fly over it. Minions wade through: they keep to the lane anyway, and would be stuck when somebody lures them away from it. Both sides see exactly the same river.
+
 **Winning:** destroy the enemy base. After 5 minutes, the team whose tower and base have more hp left in total wins. It is a draw if they are equal, or if both bases fall on the same tick.
 
 **Built so far:** walking, basic attacks, both abilities, minion waves, death and respawn, the fountain, mana, winning and draws. Bodies are solid, towers shoot, and a base is safe while its tower stands. All rules of the 1v1 lane are in place.
@@ -35,7 +37,7 @@ A base is protected until **one** of its towers has fallen. After 10 minutes, th
 
 ### Jungle
 
-Creatures live halfway between the lanes and belong to nobody. They leave everyone alone until they are hurt. Then they go for the nearest hero who hurt them, until it dies or they are 6 units from home. Left alone, they recover quickly.
+Creatures live halfway between the lanes, the Wardens in the river, and belong to nobody. They leave everyone alone until they are hurt. Then they go for the nearest hero who hurt them, until it dies or they are 6 units from home. Left alone, they recover quickly.
 
 | Creature | Number | HP | Damage | Speed | Experience | Returns after |
 |---|---|---|---|---|---|---|

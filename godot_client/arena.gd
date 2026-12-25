@@ -55,9 +55,14 @@ func _ground() -> void:
 	for i in plan.get_width():
 		for j in plan.get_height():
 			var spot := (Vector2(i, j) + Vector2.ONE * 0.5) / DETAIL - _half
-			plan.set_pixel(i, j, Color(_edge(_to_lane(spot), 4.0), _edge(_to_square(spot), 0.0), 0))
+			plan.set_pixel(i, j, Color(_edge(_to_lane(spot), _map.river.bridge), _edge(_to_square(spot), 0.0), 0))
+	var bends := Image.create(_map.river.x.size(), 1, false, Image.FORMAT_RH)
+	for i in bends.get_width():
+		bends.set_pixel(i, 0, Color(_map.river.x[i], 0, 0))
 	var material := ShaderMaterial.new()
 	material.shader = GROUND
+	material.set_shader_parameter("river", ImageTexture.create_from_image(bends))
+	material.set_shader_parameter("river_half", _map.river.half_width)
 	material.set_shader_parameter("plan", ImageTexture.create_from_image(plan))
 	material.set_shader_parameter("pattern", PATTERN)
 	material.set_shader_parameter("half_size", _half)
@@ -69,6 +74,11 @@ func _ground() -> void:
 ## 0.5 at the edge of something, more inside. `width` is the distance of the edge from its middle.
 func _edge(distance: float, width: float) -> float:
 	return clampf(0.5 + (width - distance) / 5.0, 0.0, 1.0)
+
+
+func _river_x(y: float) -> float:
+	var all: Array = _map.river.x
+	return all[clampi(roundi(y) + all.size() / 2, 0, all.size() - 1)]
 
 
 func _to_lane(spot: Vector2) -> float:
@@ -106,7 +116,7 @@ func _grow(spot: Vector2) -> void:
 		if beyond > 0.7 and _chance.randf() < 0.4:
 			_put(ROCKS, spot, _chance.randf_range(3.0, 6.0))
 		return
-	if absf(spot.x) < 3.6:  # the stream goes on
+	if absf(spot.x - _river_x(spot.y)) < _map.river.half_width + 1.4:
 		return
 	if beyond > 12.0 and _chance.randf() < 0.085:
 		_put(HILLS, spot, _chance.randf_range(3.5, 5.5))
@@ -121,7 +131,8 @@ func _meadow() -> void:
 		var spot := Vector2(
 			_chance.randf_range(-_half.x - 5, _half.x + 5), _chance.randf_range(-_half.y - 5, _half.y + 5)
 		)
-		if absf(spot.x) < 3.2 or _to_lane(spot) < 4.6 or _to_square(spot) < 0.5:
+		var bank: float = _map.river.half_width + 0.8
+		if absf(spot.x - _river_x(spot.y)) < bank or _to_lane(spot) < 4.6 or _to_square(spot) < 0.5:
 			continue
 		if _chance.randf() < 0.035:
 			_put(ROCKS, spot, _chance.randf_range(1.5, 3.0))
@@ -147,7 +158,7 @@ func _meadow() -> void:
 		add_child(made)
 	for i in int(_half.y * 2.5):
 		var y := _chance.randf_range(-_half.y - 12, _half.y + 12)
-		var middle := -(sin(y * 0.33) * 0.9 + sin(y * 0.12 + 1.0) * 0.8)
+		var middle := _river_x(y)
 		if _to_lane(Vector2(middle, y)) > 5.5:
 			_put(LILIES, Vector2(middle + _chance.randf_range(-1.1, 1.1), y), _chance.randf_range(3.0, 5.0))
 

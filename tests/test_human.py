@@ -40,6 +40,15 @@ def test_a_click_on_the_ground_walks_there_and_stops(game: tuple[LiveMatch, Huma
     assert (hero["vx"], hero["vy"]) == (0.0, 0.0)
 
 
+def test_a_click_beyond_the_river_leads_over_the_lane(game: tuple[LiveMatch, Human]) -> None:
+    live, human = game
+    place(live.match, BLUE_HERO, -6.0, 6.0)
+    human.order(live.match, {"order": "walk", "x": 6.0, "y": 6.0})
+    play(live, 120)
+    hero = live.match.entities[BLUE_HERO]
+    assert (hero["x"], hero["y"]) == pytest.approx((6.0, 6.0), abs=0.2)
+
+
 def test_a_click_on_an_enemy_walks_into_reach_and_keeps_attacking(
     game: tuple[LiveMatch, Human],
 ) -> None:

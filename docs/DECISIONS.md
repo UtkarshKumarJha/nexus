@@ -152,3 +152,11 @@ Measured in 0.8.3 for duels against itself, earlier versions and the pusher:
 The batches are small, so threads spend most of their time waiting for each other, and they wait by spinning. Several runs with one thread each use the same cores far better, and experiments need several seeds anyway.
 
 **Revisit if** networks or batches become several times larger.
+
+## D-019 The river belongs to the rules
+
+Until 0.8.4 the stream was paint: the client drew it, and heroes walked through it. The owner found that wrong. Now `simulation/lanes.py` says where it runs, `movement.py` keeps heroes out, and `welcome` sends its shape, so the client cannot draw it anywhere else.
+
+The curve that the client had drawn was not the same for both sides, which would have broken D-004. The new one is, to the last bit, and uses no sine: the last digits of a sine can differ between computers, and recordings compare all of them.
+
+**Agents** need no new input. They know where they are, and the river never moves. Those trained before 0.8.5 did not learn about it, and some lean against the bank.

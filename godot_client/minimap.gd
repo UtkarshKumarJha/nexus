@@ -15,6 +15,10 @@ static func draw(on: CanvasItem, world: Node3D, corner: Vector2) -> void:
 
 	on.draw_set_transform_matrix(to_map)
 	on.draw_rect(Rect2(-half, half * 2.0), Palette.PANEL)
+	var river := PackedVector2Array()
+	for y in range(-int(half.y), int(half.y) + 1):
+		river.append(Vector2(map.river.x[y + map.river.x.size() / 2], y))
+	on.draw_polyline(river, Color(Palette.MANA, 0.35), 2.0 * map.river.half_width)
 	for lane: Array in map.lanes:
 		var points := PackedVector2Array()
 		for point: Array in lane:

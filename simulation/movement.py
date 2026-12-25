@@ -12,6 +12,7 @@ from numba import njit
 
 from simulation.config import DT
 from simulation.contracts import NEUTRAL, Kind, Records, Team
+from simulation.lanes import nearest_lane, river_x
 
 
 @njit(cache=True)
@@ -40,6 +41,8 @@ def resolve(
             limit_y = rules["half_width"] - unit["radius"]
             unit["x"] = min(max(unit["x"], -limit_x), limit_x)
             unit["y"] = min(max(unit["y"], -limit_y), limit_y)
+            if unit["kind"] == Kind.HERO:
+                keep_out_of_river(unit, before_x[slot], before_y[slot], rules)
         unit["vx"] = (unit["x"] - before_x[slot]) / DT
         unit["vy"] = (unit["y"] - before_y[slot]) / DT
 
@@ -131,3 +134,19 @@ def keep_out_of_buildings(entities: Records, unit: np.void) -> None:
             unit["y"] = building["y"] + dy / distance * reach
         else:
             unit["x"] = building["x"] + side(unit) * reach
+
+
+@njit(cache=True)
+def keep_out_of_river(unit: np.void, before_x: float, before_y: float, rules: np.void) -> None:
+    """Back to where it came from: onto the bank, or onto the bridge. It slides along either."""
+    bank, room = rules["river"] + unit["radius"], rules["bridge"] - unit["radius"]
+    middle = river_x(unit["y"])
+    if rules["river"] == 0.0 or abs(unit["x"] - middle) >= bank:
+        return
+    if abs(unit["y"] - nearest_lane(unit["y"], rules)) <= room:
+        return
+    lane = nearest_lane(before_y, rules)
+    if abs(before_y - lane) <= room + 1e-9:  # rounding must not throw it from the bridge
+        unit["y"] = min(max(unit["y"], lane - room), lane + room)
+    else:
+        unit["x"] = middle + (bank if before_x >= river_x(before_y) else -bank)

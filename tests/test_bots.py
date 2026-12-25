@@ -46,6 +46,18 @@ def test_bots_find_the_way_past_their_own_base_and_back(config: MatchConfig, bot
     assert (np.hypot(home, units["y"][slots]) <= config.fountain_radius).all()
 
 
+def test_the_hunter_reaches_an_enemy_beyond_the_river() -> None:
+    """Bastion must come close. At the bank it would be shot without an answer."""
+    config = MatchConfig(roster=("bastion",), waves_at_once=0)
+    match, commands = new_match(config, seed=0), np.zeros(2, COMMAND)
+    units = match.entities
+    units["x"][:2], units["y"][:2] = (-5.0, 5.0), 6.0
+    for _ in range(100):
+        hunter(units, match.rules, match.tick, 0, 0, commands[0])
+        step(match, commands)
+    assert units["hp"][1] < units["max_hp"][1]
+
+
 def test_two_pushers_stay_exact_mirrors_to_the_end() -> None:
     state = new_match(MatchConfig(), seed=0)
     commands, seed = np.zeros(2, COMMAND), 0

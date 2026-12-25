@@ -69,6 +69,8 @@ class MatchConfig:
 
     half_length: float = 33.0
     half_width: float = 8.0
+    river: float = 1.7  # half its width; heroes cannot walk through it
+    bridge: float = 4.0  # half the width of a lane, where it crosses the river
     base_x: float = 25.0
     hero_spawn_x: float = 29.5  # behind the base
     tower_x: float = 15.0
@@ -221,7 +223,7 @@ class MatchConfig:
             bounty=200.0,
         )
     )
-    camp_x: float = 11.0  # the Wardens live at x = 0; everyone halfway between two lanes
+    camp_x: float = 11.0  # the Wardens live in the river; everyone halfway between two lanes
     camp_respawn: float = 60.0
     warden_first: float = 120.0  # when the Wardens appear
     warden_respawn: float = 120.0
@@ -279,6 +281,8 @@ class MatchConfig:
                 "tower, base and hero spawn must lie in that order between the centre "
                 "and the edge of the map without overlapping"
             )
+        if self.bridge <= max(hero.radius for hero in heroes):
+            raise ValueError("a bridge must be wider than a hero")
         outermost = self.lane_gap if self.lanes == 3 else 0.0
         width = max(outermost + self.tower.radius, self.base.radius, spawn_width)
         if width > self.half_width:

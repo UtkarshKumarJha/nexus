@@ -32,11 +32,11 @@ Inside `simulation/`:
 | `kernel.py` | One compiled tick: the order of phases, recovery, outcome |
 | `minions.py` | Waves, whom minions go for, how they march |
 | `towers.py` | Whom towers shoot, and defending their hero |
-| `movement.py` | Walking, dashing, solid bodies |
+| `movement.py` | Walking, dashing, solid bodies, the river |
 | `combat.py` | Reach, attacks, collecting and settling damage |
 | `abilities.py` | What each hero can cast, and projectiles in flight |
 | `passives.py` | What each hero is good at all the time |
-| `lanes.py` | Where the lanes run |
+| `lanes.py` | Where the lanes and the river run |
 | `creatures.py` | Camps and Wardens: resting, fighting back, the reward for a Warden |
 | `levels.py` | Experience from deaths nearby, and what a level gives |
 | `vision.py` | What a team sees |
