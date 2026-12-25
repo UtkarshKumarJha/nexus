@@ -55,6 +55,7 @@ class Rewards(IntEnum):
     HINTS = 0
     POINTS = 1  # fixed prices for achievements
     CONTEST = 2  # the same, minus what the enemies achieved
+    STAKES = 3  # points, and own deaths and lost buildings cost some
 
 
 HELD_OUT = Player.HUNTER  # only for evaluation: training against it would spoil the evidence
@@ -255,7 +256,7 @@ def _play_one(
     for _ in range(DECISION_TICKS):
         outcome, used = advance(units, projectiles, wave, commands, events, rules, tick)
         record(units, commands, events, used, rules, stats)
-        points(units, events, used, earned)
+        points(units, events, used, rewards == Rewards.STAKES, earned)
         tick += 1
         if outcome != Outcome.ONGOING:
             break

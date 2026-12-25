@@ -116,8 +116,9 @@ def test_other_rewards_change_the_pay_but_not_the_match() -> None:
         for rewards, game in games.items():
             assert not game.step(nothing).any()
             paid[rewards] += game.reward_parts.sum(axis=2)
-    hints, points, contest = (games[r] for r in Rewards)
-    assert (hints.entities == points.entities).all() and (hints.entities == contest.entities).all()
+    for game in games.values():
+        assert (game.entities == games[Rewards.HINTS].entities).all()
     assert (paid[Rewards.POINTS] >= 0.0).all() and paid[Rewards.POINTS][:, 0].min() > 0.1
     difference = paid[Rewards.POINTS] - paid[Rewards.POINTS][:, ::-1]
     assert paid[Rewards.CONTEST] == pytest.approx(difference)
+    assert (paid[Rewards.STAKES] <= paid[Rewards.POINTS]).all()

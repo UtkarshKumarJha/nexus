@@ -31,6 +31,7 @@ WEIGHTS = (0.30, 0.20, 0.05, 0.02, 0.02)  # of the hints; a win is worth 1
 
 ACHIEVEMENTS = ("base", "tower", "hero_damage", "kills", "minions")  # instead of the hints
 PRICES = (20.0, 10.0, 5.0, 5.0, 1.0)  # in points; damage: for the full hp of a hero
+DEATH = 5.0  # points a hero loses by dying, whoever killed it, when losses count
 TOGETHER = 2.0  # points for everyone who is there when teammates kill a hero
 POINT = 0.02  # so a tower is worth as much as with hints
 CLOSE = 8.0  # between two bodies: about as far as a hero can strike
@@ -73,10 +74,11 @@ def reward(
 
 
 @njit
-def points(entities: Records, events: Records, used: int, earned: Parts) -> None:
+def points(entities: Records, events: Records, used: int, losses: bool, earned: Parts) -> None:
     """Add what each hero achieved in one tick to `earned`, shape (hero, achievement).
 
     Buildings pay the whole team. A minion pays whoever killed it, a hero also those who helped.
+    With `losses`, a team pays the same for its own buildings, and a hero for its own death.
     """
     heroes = len(earned)
     for event in events[:used]:
@@ -92,7 +94,12 @@ def points(entities: Records, events: Records, used: int, earned: Parts) -> None
                 for hero in range(heroes):
                     if entities[hero]["team"] != victim["team"]:
                         earned[hero, column] += POINT * PRICES[column]
-            elif by_hero and victim["kind"] == Kind.MINION:
+                    elif losses:
+                        earned[hero, column] -= POINT * PRICES[column]
+                continue
+            if losses and target < heroes:
+                earned[target, 3] -= POINT * DEATH
+            if by_hero and victim["kind"] == Kind.MINION:
                 earned[source, 4] += POINT * PRICES[4]
             elif by_hero:
                 earned[source, 3] += POINT * PRICES[3]

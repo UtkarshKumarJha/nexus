@@ -138,10 +138,12 @@ def test_hints_cancel_out_over_a_match_and_leave_only_the_result(blue: Bot, red:
     assert totals[0, 0] == pytest.approx(result * discounts[-1])
 
 
-def earn(match: MatchState, *events: tuple[EventKind, int, int, float]) -> np.ndarray:
+def earn(
+    match: MatchState, *events: tuple[EventKind, int, int, float], losses: bool = False
+) -> np.ndarray:
     """What each hero gets for these events, in points. Shape: hero, achievement."""
     earned = np.zeros((2 * match.config.heroes_per_team, len(ACHIEVEMENTS)))
-    points(match.entities, np.array(list(events), EVENT), len(events), earned)
+    points(match.entities, np.array(list(events), EVENT), len(events), losses, earned)
     return earned / POINT
 
 
@@ -188,6 +190,24 @@ def test_nobody_is_paid_for_what_no_hero_did_or_for_creatures() -> None:
     match.entities["kind"][minion], match.entities["team"][minion] = Kind.CAMP, 2
     creature, by_minion = (EventKind.DEATH, 0, minion, 0.0), (EventKind.DEATH, minion, 1, 0.0)
     assert not earn(match, creature, by_minion, (EventKind.RESPAWN, -1, 1, 0.0)).any()
+
+
+def test_with_stakes_own_deaths_and_lost_buildings_cost_as_much() -> None:
+    match = pair_match()
+    units, minion = match.entities, len(match.entities) - 1
+    tower, base = (
+        int(np.flatnonzero((units["kind"] == kind) & (units["team"] == Team.RED))[0])
+        for kind in (Kind.TOWER, Kind.BASE)
+    )
+    units["kind"][minion], units["team"][minion] = Kind.MINION, Team.BLUE
+    for event, expected in (
+        ((EventKind.DEATH, 0, 1, 0.0), [5.0, -5.0, 0.0, 0.0]),
+        ((EventKind.DEATH, minion, 1, 0.0), [0.0, -5.0, 0.0, 0.0]),  # also killed by a minion
+        ((EventKind.DEATH, minion, tower, 0.0), [10.0, -10.0, 10.0, -10.0]),
+        ((EventKind.DEATH, 0, base, 0.0), [20.0, -20.0, 20.0, -20.0]),
+        ((EventKind.DEATH, 1, minion, 0.0), [0.0, 1.0, 0.0, 0.0]),  # lost minions cost nothing
+    ):
+        assert earn(match, event, losses=True).sum(axis=1).tolist() == pytest.approx(expected)
 
 
 def test_in_a_contest_the_enemies_points_count_against_you() -> None:

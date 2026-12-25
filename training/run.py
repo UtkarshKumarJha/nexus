@@ -40,7 +40,7 @@ class RunConfig:
     heroes: int = 1  # in each team
     map: str = "lane"
     buildings: float = 1.0  # how much of their hp they have; less makes a short game for beginners
-    rewards: str = "hints"  # or points, or contest: environment/rewards.py
+    rewards: str = "hints"  # or points, contest, stakes: environment/rewards.py
     matches: int = 64
     start: str | None = None  # begin with the agent of this run instead of an untrained one
     lessons: int = 0  # updates in which the pusher gives advice, fading from full weight to none
