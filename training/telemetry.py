@@ -28,6 +28,7 @@ STATS = (
     "idle_ticks",  # alive, ordered neither to walk nor to act
     "fountain_ticks",  # alive, within reach of the own fountain
     "together_ticks",  # alive, with a teammate close by
+    "tower_damage_taken",
     "ticks",
     "level",  # at the end
 )
@@ -49,6 +50,7 @@ STATS = (
     IDLE,
     FOUNTAIN,
     TOGETHER,
+    TOWER_FIRE,
     TICKS,
     LEVEL,
 ) = range(len(STATS))
@@ -82,6 +84,9 @@ def record(
             lance = event["amount"] >= rules["lance_damage"]  # no attack is that strong
             if kind == Kind.HERO and lance and entities[source]["hero"] == Hero.KESTREL:
                 stats[source, HITS] += 1.0
+        elif event["kind"] == EventKind.DAMAGE and target < seats:
+            if entities[source]["kind"] == Kind.TOWER:
+                stats[target, TOWER_FIRE] += event["amount"]
         elif event["kind"] == EventKind.DEATH and target < seats:
             stats[target, DEATHS] += 1.0
             if source < seats:

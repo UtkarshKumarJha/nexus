@@ -132,7 +132,7 @@ def test_a_person_plays_over_the_network_and_the_match_waits_for_them(tmp_path: 
             while (last := until(watcher, "snapshot"))["outcome"] == "ongoing":
                 pass
             walked = next(unit for unit in last["units"] if unit["id"] == 0)
-            assert walked["x"] > -5.0  # it started near -23
+            assert walked["x"] > -10.0  # it started near -30, behind its base
             until(watcher, "welcome")
         assert not arena.ready.is_set()  # the person has left
 

@@ -16,6 +16,16 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.7.9 - 2026-12-25: a safer home and stronger towers
+
+Agents trained before this version know another map. They still play, but not as well as measured.
+
+- Heroes start and heal behind their base instead of in front of it, on both maps.
+- Towers reach 8.5 instead of 6.5.
+- Slipstep is ready again after 5 seconds instead of 10.
+- Training can pay for achievements instead of hints (`--rewards`), on trial. The newest way, `careful`, also pays for tower damage and for healing at home when hp is low, and takes points for tower fire and every death. See [the experiment](docs/experiments/2026-12-25-rewards.md).
+- New statistic: damage taken from towers.
+
 ### 0.7.8 - 2026-12-25: choosing the speed
 
 - Buttons in the game window set the speed while watching: 0.5x, 1x, 2x, 3x, 5x, 10x, 50x, 100x, and one step slower or faster. While people play, the speed is fixed and there are no buttons.

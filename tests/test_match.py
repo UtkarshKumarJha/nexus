@@ -27,6 +27,7 @@ from tests.helpers import (
     Records,
     order,
     orders,
+    place,
     play,
     position,
 )
@@ -48,6 +49,7 @@ def test_seed_decides_the_starting_positions() -> None:
 
 
 def test_hero_covers_its_move_speed_in_one_second(match: MatchState) -> None:
+    place(match, BLUE_HERO, -10.0, 0.0)  # nothing in the way
     before = position(match, BLUE_HERO)
     play(match, TICKS_PER_SECOND, blue=order(move=(1, 0)))
     np.testing.assert_allclose(

@@ -15,7 +15,16 @@ from numba import njit, prange
 from agents.scripted import hunter, idle, pusher, random
 from environment.actions import MOVES, find_masks, give_order, read_order
 from environment.observation import feature_names, find_rows, observe, row_names
-from environment.rewards import HINTS, PARTS, compete, points, reward, standing
+from environment.rewards import (
+    HINTS,
+    PARTS,
+    compete,
+    points,
+    pushing,
+    recovery,
+    reward,
+    standing,
+)
 from simulation import (
     COMMAND,
     DECISION_TICKS,
@@ -56,6 +65,7 @@ class Rewards(IntEnum):
     POINTS = 1  # fixed prices for achievements
     CONTEST = 2  # the same, minus what the enemies achieved
     STAKES = 3  # points, and own deaths and lost buildings cost some
+    CAREFUL = 4  # contest, and what pushing a tower brings and costs, and healing when low
 
 
 HELD_OUT = Player.HUNTER  # only for evaluation: training against it would spoil the evidence
@@ -238,7 +248,8 @@ def _play_one(
     seats = len(players)
     commands, events = np.zeros(seats, COMMAND), np.zeros(MAX_EVENTS, EVENT)
     before, after = np.zeros((seats, len(HINTS))), np.zeros((seats, len(HINTS)))
-    earned = np.zeros((seats, len(HINTS)))
+    earned, own = np.zeros((seats, len(HINTS))), np.zeros((seats, len(HINTS)))
+    hp = units["hp"][:seats].copy()
     for seat in range(seats):
         standing(units, rules, seat, before[seat])
         _choose(
@@ -257,11 +268,16 @@ def _play_one(
         outcome, used = advance(units, projectiles, wave, commands, events, rules, tick)
         record(units, commands, events, used, rules, stats)
         points(units, events, used, rewards == Rewards.STAKES, earned)
+        pushing(units, events, used, own)
         tick += 1
         if outcome != Outcome.ONGOING:
             break
-    if rewards == Rewards.CONTEST:
+    if rewards in (Rewards.CONTEST, Rewards.CAREFUL):
         compete(units, earned)
+    if rewards == Rewards.CAREFUL:
+        earned += own
+        for seat in range(seats):
+            earned[seat, 2] += recovery(units[seat], hp[seat], rules)
     for seat in range(seats):
         standing(units, rules, seat, after[seat])
         reward(before[seat], after[seat], outcome, units[seat]["team"], discount, parts[seat])

@@ -99,6 +99,7 @@ def summary(won: Any, drawn: Any, in_time: Any, stats: Any) -> dict[str, float]:
         "minion_damage_per_minute": total["minion_damage"] / minutes,
         "building_damage_per_minute": total["building_damage"] / minutes,
         "creature_damage_per_minute": total["creature_damage"] / minutes,
+        "tower_damage_taken_per_minute": total["tower_damage_taken"] / minutes,
         "lances_per_minute": total["lances"] / minutes,
         "lance_hero_hit_rate": total["lances_that_hit_the_hero"] / max(total["lances"], 1.0),
         "slipsteps_per_minute": total["slipsteps"] / minutes,

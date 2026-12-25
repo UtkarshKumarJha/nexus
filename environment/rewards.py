@@ -15,6 +15,8 @@ So the same damage to a building is worth the same to a hero in a team of any si
 paid back, so they can make an agent prefer something over winning.
 """
 
+import math
+
 import numpy as np
 import numpy.typing as npt
 from numba import njit
@@ -22,6 +24,7 @@ from numba import njit
 from simulation.combat import gap
 from simulation.contracts import NEUTRAL, EventKind, Kind, Outcome, Records, Team
 from simulation.levels import progress
+from simulation.movement import side
 
 type Parts = npt.NDArray[np.float64]
 
@@ -34,6 +37,10 @@ PRICES = (20.0, 10.0, 5.0, 5.0, 1.0)  # in points; damage: for the full hp of a 
 DEATH = 5.0  # points a hero loses by dying, whoever killed it, when losses count
 TOGETHER = 2.0  # points for everyone who is there when teammates kill a hero
 POINT = 0.02  # so a tower is worth as much as with hints
+TOWER_DAMAGE = 5.0  # points for all of a tower's hp, on top of its price when it falls
+TOWER_FIRE = 5.0  # points a hero loses for its full hp in damage by towers
+RECOVERY = 2.0  # points for its full hp of healing at home, while it is low
+LOW = 0.4  # share of hp
 CLOSE = 8.0  # between two bodies: about as far as a hero can strike
 
 
@@ -126,3 +133,35 @@ def compete(entities: Records, earned: Parts) -> None:
         totals[entities[hero]["team"]] += earned[hero]
     for hero in range(len(earned)):
         earned[hero] -= totals[1 - entities[hero]["team"]] / (len(earned) // 2)
+
+
+@njit
+def pushing(entities: Records, events: Records, used: int, earned: Parts) -> None:
+    """Pay each hero for hurting towers in one tick, and take what they did to it.
+
+    For `careful` rewards. A death that no hero caused costs here, others through `compete`.
+    """
+    heroes = len(earned)
+    for event in events[:used]:
+        source, target = event["source"], event["target"]
+        if event["kind"] == EventKind.DAMAGE and 0 <= source < heroes:
+            if entities[target]["kind"] == Kind.TOWER:
+                share = event["amount"] / entities[target]["max_hp"]
+                earned[source, 1] += POINT * TOWER_DAMAGE * share
+        if not 0 <= target < heroes:
+            continue
+        if event["kind"] == EventKind.DAMAGE and entities[source]["kind"] == Kind.TOWER:
+            earned[target, 2] -= POINT * TOWER_FIRE * event["amount"] / entities[target]["max_hp"]
+        elif event["kind"] == EventKind.DEATH and not 0 <= source < heroes:
+            earned[target, 3] -= POINT * DEATH
+
+
+@njit
+def recovery(hero: np.void, hp_before: float, rules: np.void) -> float:
+    """What a hero earns for healing at home since `hp_before`, up to where it is no longer low."""
+    home_x = rules["hero_spawn_x"] * side(hero)
+    at_home = math.hypot(hero["x"] - home_x, hero["y"]) <= rules["fountain_radius"]
+    if hp_before <= 0.0 or not at_home:
+        return 0.0
+    healed = min(hero["hp"], LOW * hero["max_hp"]) - hp_before
+    return float(POINT * RECOVERY * max(healed, 0.0) / hero["max_hp"])

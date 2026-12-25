@@ -63,7 +63,7 @@ def test_enemies_are_described_by_where_they_are_from_here(match: MatchState) ->
     assert view["enemy.hero_0.gap"] == pytest.approx(4 / 15)
     assert view["enemy.hero_0.in_reach"] == 1.0
     assert view["enemy.tower_0.in_reach"] == 0.0
-    assert view["enemy.base_0.dx"] == pytest.approx(27 / 15)
+    assert view["enemy.base_0.dx"] == pytest.approx(25 / 15)
     assert view["ally.tower_0.dx"] == pytest.approx(-1.0)
 
     match.entities["hp"][RED_HERO] = 0.0

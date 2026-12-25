@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from agents.scripted import Bot, pusher, random
+from agents.scripted import Bot, hunter, pusher, random
 from environment.rewards import (
     ACHIEVEMENTS,
     HINTS,
@@ -10,6 +10,8 @@ from environment.rewards import (
     WEIGHTS,
     compete,
     points,
+    pushing,
+    recovery,
     reward,
     standing,
 )
@@ -27,7 +29,7 @@ from simulation import (
     step,
 )
 from simulation.config import three_lanes
-from tests.helpers import BLUE_BASE, RED_BASE, RED_HERO, RED_TOWER
+from tests.helpers import BLUE_BASE, BLUE_HERO, RED_BASE, RED_HERO, RED_TOWER, place
 
 DISCOUNT = 0.995
 
@@ -125,7 +127,7 @@ def rewards_of_a_match(blue: Bot, red: Bot, seed: int) -> tuple[Outcome, np.ndar
     return state.outcome, np.array(log)
 
 
-@pytest.mark.parametrize(("blue", "red"), [(pusher, random), (random, pusher), (random, random)])
+@pytest.mark.parametrize(("blue", "red"), [(pusher, random), (random, pusher), (hunter, random)])
 def test_hints_cancel_out_over_a_match_and_leave_only_the_result(blue: Bot, red: Bot) -> None:
     outcome, parts = rewards_of_a_match(blue, red, seed=5)
     assert (parts.sum(axis=1) == 0.0).all()  # one team's reward is the other's loss
@@ -215,3 +217,35 @@ def test_in_a_contest_the_enemies_points_count_against_you() -> None:
     earned = earn(match, (EventKind.DEATH, 0, 1, 0.0))
     compete(match.entities, earned)
     assert earned.sum(axis=1).tolist() == pytest.approx([5.0, -2.5, 0.0, -2.5])
+
+
+def test_pushing_pays_for_tower_damage_and_costs_what_the_tower_does(lane: MatchState) -> None:
+    units, minion = lane.entities, 6
+    units["kind"][minion] = Kind.MINION
+    for event, expected in (
+        ((EventKind.DAMAGE, BLUE_HERO, RED_TOWER, 100.0), 0.5),  # a tenth of its hp
+        ((EventKind.DAMAGE, RED_TOWER, BLUE_HERO, 120.0), -1.0),  # a fifth of the hero's
+        ((EventKind.DAMAGE, RED_HERO, BLUE_HERO, 120.0), 0.0),
+        ((EventKind.DEATH, RED_TOWER, BLUE_HERO, 0.0), -5.0),
+        ((EventKind.DEATH, minion, BLUE_HERO, 0.0), -5.0),
+        ((EventKind.DEATH, RED_HERO, BLUE_HERO, 0.0), 0.0),  # `compete` takes these 5
+        ((EventKind.DAMAGE, BLUE_HERO, RED_BASE, 100.0), 0.0),
+    ):
+        earned = np.zeros((2, len(ACHIEVEMENTS)))
+        pushing(units, np.array([event], EVENT), 1, earned)
+        assert (earned.sum(axis=1) / POINT).tolist() == pytest.approx([expected, 0.0]), event
+
+
+def test_healing_pays_only_at_home_and_while_hp_is_low(match: MatchState) -> None:
+    hero, home = match.entities[BLUE_HERO], -match.config.hero_spawn_x
+    for x, before, now, tenths in (
+        (home, 60.0, 120.0, 1.0),
+        (home, 210.0, 270.0, 0.5),  # low is less than 240 of 600
+        (home, 300.0, 360.0, 0.0),
+        (home, 120.0, 60.0, 0.0),
+        (home, 0.0, 600.0, 0.0),  # it came back to life
+        (0.0, 60.0, 120.0, 0.0),
+    ):
+        place(match, BLUE_HERO, x, 0.0)
+        hero["hp"] = now
+        assert recovery(hero, before, match.rules) / POINT == pytest.approx(0.2 * tenths)

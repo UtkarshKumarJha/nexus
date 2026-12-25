@@ -80,7 +80,8 @@ def revive_and_recover(entities: Records, heroes: int, log: Log, rules: np.void,
         home_x = rules["hero_spawn_x"] * side(hero)
         if hero["hp"] <= 0.0:
             if tick >= hero["respawn_at"]:
-                hero["x"], hero["y"] = home_x, 0.0
+                # Beside the middle: straight ahead is the own base.
+                hero["x"], hero["y"] = home_x, side(hero)
                 hero["hp"], hero["mana"] = hero["max_hp"], hero["max_mana"]
                 hero["locked_until"] = hero["dash_until"] = tick
                 hero["stunned_until"] = hero["rooted_until"] = hero["shield_until"] = tick

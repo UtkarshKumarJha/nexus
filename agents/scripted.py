@@ -27,6 +27,7 @@ WAIT_AHEAD = 3.0  # where to wait for a wave, in front of the own tower
 BEHIND_WAVE = 1.5
 ACTIONS = len(Action)
 LANE = 2.0  # walk beside the centre line, where no building is in the way
+DETOUR = 3.0  # how far beside the own base to pass it
 
 
 @njit
@@ -99,12 +100,14 @@ def pusher(
         chased = enemy >= 0 and gap(me, entities[enemy]) < rules["lance_range"]
         escape = (chased and not at_home) or me["hero"] == Hero.WILLOW
         order(command, to_x, to_y, Action.ABILITY_2 if escape else Action.NONE, -1, to_x, to_y)
+        walk_around_base(me, rules, command)
         return
 
     x, y = where_to_stand(entities, rules, slot)
     to_x, to_y = x - me["x"], y - me["y"]
     if is_ready(me, Action.ABILITY_2, rules, tick) and helps_now(entities, rules, slot, enemy):
         order(command, to_x, to_y, Action.ABILITY_2, -1, 0.0, 0.0)
+        walk_around_base(me, rules, command)
         return
     reach = rules["quake_radius"] if me["hero"] == Hero.BASTION else LANCE_FROM
     if (
@@ -117,10 +120,26 @@ def pusher(
         aim_x = target["x"] + target["vx"] * flight - me["x"]
         aim_y = target["y"] + target["vy"] * flight - me["y"]
         order(command, to_x, to_y, Action.ABILITY_1, -1, aim_x, aim_y)
+        walk_around_base(me, rules, command)
         return
     target_slot = best_target(entities, slot)
     action = Action.ATTACK if target_slot >= 0 else Action.NONE
     order(command, to_x, to_y, action, target_slot, 0.0, 0.0)
+    walk_around_base(me, rules, command)
+
+
+@njit
+def walk_around_base(me: np.void, rules: np.void, command: np.void) -> None:
+    """Heroes start behind their own base: if it is on the way, pass it on the nearer side."""
+    home = side(me)
+    here = me["x"] * home - rules["base_x"]
+    there = here + command["move_x"] * home
+    if here * there >= 0.0:
+        return
+    beyond = 1.0 if there > 0.0 else -1.0  # aim past it, or a bot would slow down beside it
+    beside = DETOUR if me["y"] * home >= 0.0 else -DETOUR
+    command["move_x"] = (beyond - here) * home
+    command["move_y"] = beside * home - me["y"]
 
 
 @njit
@@ -163,6 +182,7 @@ def hunter(
         command["move_x"], command["move_y"] = 0.0, 0.0
     else:
         command["move_x"], command["move_y"] = max(target["x"] * home, reach) * home - me["x"], y
+        walk_around_base(me, rules, command)
     if command["action"] in (Action.ABILITY_1, Action.ABILITY_2):
         return
     if can_attack(entities, slot, enemy):

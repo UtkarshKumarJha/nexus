@@ -67,10 +67,10 @@ class MatchConfig:
     lanes: int = 1  # or 3, which needs a map as wide as `three_lanes` makes it
     lane_gap: float = 14.0  # between the middles of neighbouring lanes
 
-    half_length: float = 30.0
+    half_length: float = 33.0
     half_width: float = 8.0
-    base_x: float = 27.0
-    hero_spawn_x: float = 23.0
+    base_x: float = 25.0
+    hero_spawn_x: float = 29.5  # behind the base
     tower_x: float = 15.0
     spawn_jitter: float = 1.0
     time_limit: float = 300.0
@@ -79,7 +79,7 @@ class MatchConfig:
     respawn_per_level: float = 2.0  # longer for every level after the first
     attack_lock: float = 0.25  # a hero stands still this long after an attack
     mana_regen: float = 4.0  # per second
-    fountain_radius: float = 4.0  # around the hero spawn
+    fountain_radius: float = 3.0  # around the hero spawn
     fountain_rate: float = 0.1  # share of maximum hp and mana per second
 
     max_level: int = 6
@@ -100,7 +100,7 @@ class MatchConfig:
     slipstep_distance: float = 3.5
     slipstep_time: float = 0.2
     slipstep_mana: float = 40.0
-    slipstep_cooldown: float = 10.0
+    slipstep_cooldown: float = 5.0
     quake_damage: float = 90.0
     quake_radius: float = 3.0
     quake_stun: float = 0.75
@@ -164,16 +164,17 @@ class MatchConfig:
             bounty=100.0,
         )
     )
-    # Towers and bases have this many hp for each hero in a team.
+    # Towers and bases have this many hp for each hero in a team. A tower reaches further than any
+    # hero: whoever attacks one without minions in front is shot.
     tower: UnitStats = field(
         default=UnitStats(
-            max_hp=1000.0, radius=1.0, attack_damage=120.0, attack_range=6.5, attack_period=1.0
+            max_hp=1000.0, radius=1.0, attack_damage=120.0, attack_range=8.5, attack_period=1.0
         )
     )
     base: UnitStats = field(default=UnitStats(max_hp=1500.0, radius=1.5))
 
     wave_interval: float = 30.0
-    wave_x: float = 24.0
+    wave_x: float = 22.0
     wave_lane: float = 2.0  # how far from the centre line the innermost minions march
     minion_sight: float = 6.0
     waves_at_once: int = 3  # room for this many full waves per team
@@ -270,12 +271,12 @@ class MatchConfig:
         spawn_width = spawn_reach + 2.0 * self.hero.radius * (self.heroes_per_team - 1)
         if not (
             0.0 < self.tower_x - self.tower.radius
-            and self.tower_x + self.tower.radius <= self.hero_spawn_x - spawn_reach
-            and self.hero_spawn_x + spawn_reach <= self.base_x - self.base.radius
-            and self.base_x + self.base.radius <= self.half_length
+            and self.tower_x + self.tower.radius <= self.base_x - self.base.radius
+            and self.base_x + self.base.radius <= self.hero_spawn_x - spawn_reach
+            and self.hero_spawn_x + spawn_reach <= self.half_length
         ):
             raise ValueError(
-                "tower, hero spawn and base must lie in that order between the centre "
+                "tower, base and hero spawn must lie in that order between the centre "
                 "and the edge of the map without overlapping"
             )
         outermost = self.lane_gap if self.lanes == 3 else 0.0
@@ -300,12 +301,12 @@ def three_lanes(heroes_per_team: int = 5) -> MatchConfig:
         fog=1,
         passives=1,
         roster=("kestrel", "bastion", "willow"),
-        half_length=40.0,
+        half_length=43.0,
         half_width=22.0,
-        base_x=37.0,
-        hero_spawn_x=33.0,
+        base_x=35.0,
+        hero_spawn_x=39.5,
         tower_x=20.0,
-        wave_x=34.0,
+        wave_x=32.0,
         time_limit=600.0,
     )
 

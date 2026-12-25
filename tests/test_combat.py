@@ -102,19 +102,28 @@ def test_a_dead_hero_returns_home_at_full_strength_after_the_respawn_time(duel: 
     assert events["kind"].tolist() == [EventKind.RESPAWN]
     hero = duel.entities[RED_HERO]
     assert (hero["hp"], hero["mana"]) == (hero["max_hp"], hero["max_mana"])
-    assert position(duel, RED_HERO).tolist() == [duel.config.hero_spawn_x, 0.0]
+    assert position(duel, RED_HERO).tolist() == [duel.config.hero_spawn_x, 1.0]
 
 
 def test_fountain_heals_only_at_home_and_never_past_the_maximum(match: MatchState) -> None:
     units, config = match.entities, match.config
     units["hp"][[BLUE_HERO, RED_HERO]] = 100.0
-    place(match, BLUE_HERO, -config.hero_spawn_x + config.fountain_radius - 0.01, 0.0)
-    place(match, RED_HERO, config.hero_spawn_x - config.fountain_radius - 0.01, 0.0)
+    edge = config.fountain_radius  # to the side: in front of it stands the base
+    place(match, BLUE_HERO, -config.hero_spawn_x, edge - 0.01)
+    place(match, RED_HERO, config.hero_spawn_x, edge + 0.01)
     play(match, TICKS_PER_SECOND)
     healed = 100.0 + config.fountain_rate * config.hero.max_hp
     np.testing.assert_allclose(units["hp"][[BLUE_HERO, RED_HERO]], [healed, 100.0])
     play(match, 20 * TICKS_PER_SECOND)
     assert units["hp"][BLUE_HERO] == config.hero.max_hp
+
+
+def test_nobody_heals_in_the_enemys_fountain(match: MatchState) -> None:
+    match.entities["hp"][RED_HERO] = 100.0
+    place(match, BLUE_HERO, 0.0, 0.0)
+    place(match, RED_HERO, -match.config.hero_spawn_x, 1.0)
+    play(match, 5 * TICKS_PER_SECOND)
+    assert match.entities["hp"][RED_HERO] == 100.0
 
 
 def test_mana_returns_slowly_everywhere_but_not_to_the_dead(duel: MatchState) -> None:

@@ -1,6 +1,7 @@
 import pytest
 
-from simulation import EventKind, MatchState
+from simulation import EventKind, MatchConfig, MatchState
+from simulation.config import HEROES, three_lanes
 from tests.helpers import (
     BLUE_HERO,
     RED_BASE,
@@ -76,7 +77,7 @@ def test_tower_ignores_fights_out_of_its_reach(match: MatchState) -> None:
 
 
 def test_base_cannot_be_hurt_while_its_tower_stands(match: MatchState) -> None:
-    place(match, BLUE_HERO, 23.5, 5.0)
+    place(match, BLUE_HERO, 25.5, 5.0)
     place(match, RED_HERO, 0.0, 0.0)
     log = play(match, 25, blue=attack(RED_BASE))
     assert not any((events["kind"] == EventKind.DAMAGE).any() for events in log)
@@ -88,10 +89,24 @@ def test_base_cannot_be_hurt_while_its_tower_stands(match: MatchState) -> None:
 def test_minions_leave_a_protected_base_alone_and_attack_it_once_exposed(siege: MatchState) -> None:
     place(siege, BLUE_HERO, 0.0, 0.0)
     place(siege, RED_HERO, 0.0, 7.0)
-    place(siege, BLUE_MINION, 24.0, 2.0)
+    place(siege, BLUE_MINION, 22.0, 2.0)
     play(siege, 1, red=order(move=(0, 1)))
     assert siege.entities["target"][BLUE_MINION] != RED_BASE
     siege.entities["hp"][RED_TOWER] = 0.0
     play(siege, 60)
     assert siege.entities["target"][BLUE_MINION] == RED_BASE
     assert siege.entities["hp"][RED_BASE] < siege.config.base.max_hp
+
+
+def test_a_tower_keeps_shooting_a_hero_when_minions_arrive_later(siege: MatchState) -> None:
+    place(siege, BLUE_MINION, 0.0, 2.0)
+    play(siege, 1)
+    assert target(siege) == BLUE_HERO
+    place(siege, BLUE_MINION, 13.0, 2.0)
+    play(siege, 1)
+    assert target(siege) == BLUE_HERO
+
+
+@pytest.mark.parametrize("config", [MatchConfig(), three_lanes(3)])
+def test_towers_outrange_every_hero(config: MatchConfig) -> None:
+    assert all(config.tower.attack_range > config.stats_of(hero).attack_range for hero in HEROES)

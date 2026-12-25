@@ -5,8 +5,9 @@ import pytest
 from numba import njit
 
 from agents.arena import play_match
-from agents.scripted import hunter, idle, pusher, random
+from agents.scripted import Bot, hunter, idle, pusher, random
 from simulation import COMMAND, DECISION_TICKS, Kind, MatchConfig, Outcome, new_match, step
+from simulation.config import three_lanes
 from tests.helpers import Records
 from tests.test_match import assert_exact_mirror
 
@@ -21,6 +22,28 @@ def test_the_pusher_beats_the_idle_bot_from_either_side() -> None:
 def test_the_pusher_beats_the_random_bot() -> None:
     wins = sum(play_match(pusher, random, seed).outcome is Outcome.BLUE_WIN for seed in range(20))
     assert wins >= 19
+
+
+@pytest.mark.parametrize("bot", [pusher, hunter])
+@pytest.mark.parametrize("config", [MatchConfig(), three_lanes(3)])
+def test_bots_find_the_way_past_their_own_base_and_back(config: MatchConfig, bot: Bot) -> None:
+    match, slots = new_match(config, seed=0), range(2 * config.heroes_per_team)
+    commands, units = np.zeros(len(slots), COMMAND), match.entities
+    units["x"][slots], units["y"][slots] = np.array([-1, 1] * config.heroes_per_team), 0.0
+    units["x"][slots] *= config.hero_spawn_x  # exactly behind the base
+
+    def walk(seconds: int) -> None:
+        for _ in range(20 * seconds):
+            for slot in slots:
+                bot(units, match.rules, match.tick, slot, 0, commands[slot])
+            step(match, commands)
+
+    walk(5)
+    assert (np.abs(units["x"][slots]) < config.base_x - config.base.radius).all()
+    units["hp"][slots] = 10.0  # so little that a Mend does not send anyone back to fight
+    walk(6)
+    home = np.abs(np.abs(units["x"][slots]) - config.hero_spawn_x)
+    assert (np.hypot(home, units["y"][slots]) <= config.fountain_radius).all()
 
 
 def test_two_pushers_stay_exact_mirrors_to_the_end() -> None:

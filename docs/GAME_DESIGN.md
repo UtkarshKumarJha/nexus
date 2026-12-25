@@ -4,15 +4,15 @@ Starting values, not balanced ones. [`simulation/config.py`](../simulation/confi
 
 ## The 1v1 lane
 
-A 60 x 16 lane along the x axis. Distances from the centre are the same for both teams.
+A 66 x 16 lane along the x axis. Distances from the centre are the same for both teams.
 
 | Thing | Distance from centre | HP | Radius | Damage | Range | Attack every |
 |---|---|---|---|---|---|---|
-| Tower | 15 | 1000 | 1.0 | 120 | 6.5 | 1 s |
-| Hero start | 23, moved up to 1 in x and y by the seed | 600 (300 mana) | 0.5 | 55 | 5.0 | 1 s |
-| Base | 27 | 1500 | 1.5 | - | - | - |
+| Tower | 15 | 1000 | 1.0 | 120 | 8.5 | 1 s |
+| Hero start | 29.5, behind the base, moved up to 1 in x and y by the seed | 600 (300 mana) | 0.5 | 55 | 5.0 | 1 s |
+| Base | 25 | 1500 | 1.5 | - | - | - |
 
-Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. A tower reaches a hero whose centre is within 8 units, which leaves 14 units of neutral ground between the towers. Ranges are measured between the edges of bodies.
+Heroes walk 3.5 units/s, so they meet in the middle after about 9 seconds. A tower reaches a hero whose centre is within 10 units, which leaves 10 units of neutral ground between the towers. It reaches further than every hero, so whoever attacks it without minions in front is shot. Items may change that later: a hero with enough range could then hurt a tower from safety. Ranges are measured between the edges of bodies.
 
 **Winning:** destroy the enemy base. After 5 minutes, the team whose tower and base have more hp left in total wins. It is a draw if they are equal, or if both bases fall on the same tick.
 
@@ -22,13 +22,13 @@ Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. A tow
 
 ## The three-lane map
 
-An 80 x 44 map for teams, `three_lanes()` in the config. Everything not named here is as in the 1v1 lane.
+An 86 x 44 map for teams, `three_lanes()` in the config. Everything not named here is as in the 1v1 lane.
 
 | Thing | Where |
 |---|---|
 | Lanes | One through the middle, one 14 to each side. The outer two bend back to the bases behind their towers |
 | Towers | One per team in each lane, 20 from the centre |
-| Bases and hero starts | 37 and 33 from the centre |
+| Bases and hero starts | 35 and 39.5 from the centre |
 | Waves | 4 minions per team in every lane, every 30 s |
 
 A base is protected until **one** of its towers has fallen. After 10 minutes, the healthier buildings win, all towers and the base together.
@@ -61,8 +61,8 @@ A lane bends instead of using walls, so there is nothing to walk around except b
 - **Basic attack:** hits instantly, then the hero stands still for 0.25 s. Without that cost, running while shooting would beat everything else.
 - **Tower targeting:** the nearest minion, or a hero if there is none, until the target dies or leaves. A tower switches at once to a hero in its reach who hurts its own hero.
 - **Protected base:** takes no damage while its tower stands.
-- **Death:** respawn at the start point after 8 s, and 2 s more for every level after the first.
-- **Fountain:** within 4 units of the start point, a hero recovers 10% of maximum hp and mana per second. Retreating has to be worth something.
+- **Death:** respawn at the start point, one unit beside the middle, after 8 s, and 2 s more for every level after the first.
+- **Fountain:** behind the base, within 3 units of the start point, a hero recovers 10% of maximum hp and mana per second. Retreating has to be worth something.
 - **Mana:** 4 per second everywhere.
 
 ### Heroes
@@ -82,7 +82,7 @@ Both teams always get the same heroes, so results measure skill and not match-up
 | Ability | Effect | Mana | Cooldown |
 |---|---|---|---|
 | Lance | Projectile in the aimed direction: 14 units/s, 8 range, 0.3 radius. Deals 130 to the first enemy hero or minion on its path. Ignores buildings | 50 | 6 s |
-| Slipstep | Dash 3.5 units in the aimed direction over 0.2 s, even during the pause after an attack | 40 | 10 s |
+| Slipstep | Dash 3.5 units in the aimed direction over 0.2 s, even during the pause after an attack | 40 | 5 s |
 
 Lance rewards aim and a clear line; Slipstep rewards timing. Together they give an agent something to learn beyond standing and trading hits.
 
