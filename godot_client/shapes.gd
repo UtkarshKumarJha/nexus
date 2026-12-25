@@ -45,6 +45,28 @@ static func glow(color: Color, strength := 2.0) -> StandardMaterial3D:
 	return material
 
 
+## A soft shine around something that glows. It always faces the camera.
+static func halo(size: float, color: Color) -> MeshInstance3D:
+	var fade := Gradient.new()
+	fade.set_color(0, Color.WHITE)
+	fade.set_color(1, Color.BLACK)
+	var picture := GradientTexture2D.new()
+	picture.gradient = fade
+	picture.fill = GradientTexture2D.FILL_RADIAL
+	picture.fill_from = Vector2(0.5, 0.5)
+	picture.fill_to = Vector2(1.0, 0.5)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_texture = picture
+	material.albedo_color = color
+	var plane := QuadMesh.new()
+	plane.size = Vector2.ONE * size
+	return thing(plane, material)
+
+
 static func thing(mesh: Mesh, material: Material) -> MeshInstance3D:
 	var made := MeshInstance3D.new()
 	made.mesh = mesh

@@ -103,8 +103,9 @@ func _missile(team: int) -> Node3D:
 	var tip := Shapes.light(Shapes.crystal(0.55), Palette.PALE[team], 3.0)
 	tip.rotation.x = -PI / 2
 	whole.add_child(tip)
+	whole.add_child(Shapes.halo(2.2, Palette.TEAM[team]))
 	for i in 5:
-		var tail := Shapes.light(Shapes.ball(0.2 - i * 0.03), Color(Palette.TEAM[team], 0.75 - i * 0.13), 2.4)
+		var tail := Shapes.light(Shapes.ball(0.2 - i * 0.03), Color(Palette.TEAM[team], 0.9 - i * 0.14), 0.7)
 		tail.position.z = 0.45 + i * 0.4
 		whole.add_child(tail)
 	return whole

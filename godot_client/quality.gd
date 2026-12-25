@@ -8,13 +8,12 @@ const ENOUGH := 0.9  ## of the frames that the screen can show; project.godot st
 const ROOM := 5.0  ## milliseconds a frame, below which more polish fits in
 const BUSY := 10.0  ## below this, polish is not what holds the frames up: a hidden window, for example
 const LEVELS := [
-	{"smooth": Viewport.MSAA_DISABLED, "glow": false, "shadows": false, "size": 0.7},
-	{"smooth": Viewport.MSAA_DISABLED, "glow": false, "shadows": true, "size": 1.0},
-	{"smooth": Viewport.MSAA_2X, "glow": true, "shadows": true, "size": 1.0},
+	{"smooth": Viewport.MSAA_DISABLED, "shadows": false, "size": 0.7},
+	{"smooth": Viewport.MSAA_DISABLED, "shadows": true, "size": 1.0},
+	{"smooth": Viewport.MSAA_2X, "shadows": true, "size": 1.0},
 ]
 
 var level := LEVELS.size() - 1
-var air: Environment
 var sun: DirectionalLight3D
 var _passed := -SPAN  ## the first moments are for loading
 var _frames := 0
@@ -56,6 +55,4 @@ func _apply(what: Dictionary) -> void:
 	var picture := get_viewport()
 	picture.msaa_3d = what.smooth
 	picture.scaling_3d_scale = what.size
-	air.glow_enabled = what.glow
-	air.adjustment_enabled = what.glow
 	sun.shadow_enabled = what.shadows

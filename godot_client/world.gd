@@ -45,7 +45,6 @@ func _ready() -> void:
 	camera.far = 400.0
 	quality.sun = _sun()
 	var sky := _sky()
-	quality.air = sky.environment
 	for child: Node in [camera, effects, fog, _ruins, sun, sky, quality]:
 		add_child(child)
 
@@ -67,14 +66,8 @@ func _sky() -> WorldEnvironment:
 	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	air.ambient_light_color = Color("a9c4ee")
 	air.ambient_light_energy = 0.42
+	# No glow and no adjustments: either costs one more pass over the whole picture.
 	air.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	air.tonemap_exposure = 0.92
-	air.glow_enabled = true
-	air.glow_intensity = 0.35
-	air.glow_bloom = 0.0
-	air.adjustment_enabled = true
-	air.adjustment_contrast = 1.08
-	air.adjustment_saturation = 1.12
 	var node := WorldEnvironment.new()
 	node.environment = air
 	return node

@@ -16,6 +16,11 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.8.8 - 2026-12-26: the same picture without the extra pass
+
+- Glow and stronger colours were worked out on the finished picture, which cost one more pass over all of it. The colours are now in the materials themselves, and a flying Lance has a shine of its own.
+- The graphics chip needs 7.0 ms instead of 8.9 ms for a picture of a 1v1 at 1920x1200. Edge smoothing is the largest single cost left, about 2 ms, and the client still drops it by itself on a chip that cannot keep up.
+
 ### 0.8.7 - 2026-12-26: small textures for simple colours
 
 - The textures of the characters and buildings are only strips of colour. They are now loaded at 256 pixels instead of 1024, and look the same.

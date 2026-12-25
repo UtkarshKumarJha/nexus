@@ -1,6 +1,8 @@
 shader_type spatial;
 // Meadow, paved lanes, stone squares and a stream, all from world coordinates.
 
+#include "res://shaders/vivid.gdshaderinc"
+
 uniform sampler2D plan : filter_linear, repeat_disable; // red: lane, green: stone square
 uniform sampler2D pattern : filter_linear_mipmap_anisotropic, repeat_enable; // see assets/README.md
 uniform sampler2D river : filter_linear, repeat_disable; // its middle, a pixel for each unit of z
@@ -65,7 +67,7 @@ void fragment() {
 		shine = mix(shine, 0.18, water);
 	}
 
-	ALBEDO = color;
+	ALBEDO = vivid(color);
 	ROUGHNESS = shine;
 	SPECULAR = 0.3;
 }

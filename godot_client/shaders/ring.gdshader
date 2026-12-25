@@ -19,5 +19,5 @@ void fragment() {
 	}
 	float inner = smoothstep(radius, radius - soft, d) * filling * (0.35 + 0.65 * d / radius);
 	ALBEDO = color.rgb;
-	ALPHA = color.a * max(edge, inner);
+	ALPHA = min(1.35 * color.a * max(edge, inner), 1.0);
 }
