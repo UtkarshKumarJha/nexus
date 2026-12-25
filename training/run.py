@@ -18,17 +18,16 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import numba
-import numpy as np
 import torch
 from torch.utils.tensorboard import SummaryWriter
 
 from agents.policy import Policy
 from training.lane import Lane
+from training.past import Past
 from training.ppo import PPOConfig, collect, update
 from training.vector import HELD_OUT, Matches, Player
 
 RUNS = Path("runs")
-RIVALS = 4  # past versions that play at the same time
 THREADS = 4  # more are no faster on the development laptop (benchmarks/vector.py)
 
 
@@ -66,12 +65,12 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
         (folder / "config.json").write_text(json.dumps(described, indent=2) + "\n")
 
     torch.manual_seed(config.seed)
-    lane = make_lane(config)
+    lane, past = make_lane(config), Past(config.seed)
     policy = lane.new_policy(config.hidden)
     optimiser = torch.optim.Adam(policy.parameters(), lr=config.ppo.learning_rate, eps=1e-5)
     if new:
-        save(folder, 0, policy, optimiser, lane)
-    done = restore(checkpoints(folder)[-1], policy, optimiser, lane)
+        save(folder, 0, policy, optimiser, lane, past)
+    done = restore(checkpoints(folder)[-1], policy, optimiser, lane, past)
 
     log = folder / "metrics.jsonl"
     earlier = log.read_text().splitlines(keepends=True) if log.exists() else []
@@ -79,9 +78,14 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
     last = min(config.updates, stop_after or config.updates)
     with log.open("a") as lines, SummaryWriter(folder, purge_step=done + 1) as board:
         for number in range(done + 1, last + 1):
-            new_rivals = not lane.rivals or (number - 1) % config.save_every == 0
-            if "past" in config.opponents and new_rivals:
-                lane.rivals = draw_rivals(folder, config, number)
+            if (number - 1) % config.save_every == 0:
+                past.remember(lane.against)
+                lane.against.clear()
+                lane.rivals = {}
+            if "past" in config.opponents and not lane.rivals:  # new ones, or after a resume
+                for version in past.draw((number - 1) // config.save_every):
+                    path = checkpoint_path(folder, version * config.save_every)
+                    lane.rivals[version] = load_policy(path)
             for group in optimiser.param_groups:
                 group["lr"] = config.ppo.learning_rate * (1 - (number - 1) / config.updates)
             row = {"update": number} | improve(policy, optimiser, lane, config.ppo)
@@ -95,7 +99,7 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
             for name, value in row.items():
                 board.add_scalar(name, value, number)
             if number % config.save_every == 0 or number == last:
-                save(folder, number, policy, optimiser, lane)
+                save(folder, number, policy, optimiser, lane, past)
     return policy
 
 
@@ -115,15 +119,6 @@ def improve(
     }
 
 
-def draw_rivals(folder: Path, config: RunConfig, number: int) -> list[Policy]:
-    """The newest checkpoint before this update and random earlier ones, the same after a resume."""
-    newest = (number - 1) // config.save_every
-    draw = np.random.default_rng((config.seed, newest))
-    earlier = draw.choice(newest, size=min(RIVALS - 1, newest), replace=False)
-    chosen = [newest, *earlier.tolist()]
-    return [load_policy(checkpoint_path(folder, n * config.save_every)) for n in chosen]
-
-
 def win_rates(lane: Lane) -> dict[str, float]:
     """Share of finished matches won and lost against each opponent. What is left was drawn."""
     rates = {}
@@ -137,7 +132,12 @@ def win_rates(lane: Lane) -> dict[str, float]:
 
 
 def save(
-    folder: Path, number: int, policy: Policy, optimiser: torch.optim.Optimizer, lane: Lane
+    folder: Path,
+    number: int,
+    policy: Policy,
+    optimiser: torch.optim.Optimizer,
+    lane: Lane,
+    past: Past,
 ) -> None:
     """Write a checkpoint completely or not at all, even if the machine stops halfway."""
     state = {
@@ -147,6 +147,8 @@ def save(
         "optimiser": optimiser.state_dict(),
         "matches": lane.matches.state(),
         "results": dict(lane.results),
+        "against": dict(lane.against),
+        "points": dict(past.points),
         "random": torch.get_rng_state(),
     }
     path = checkpoint_path(folder, number)
@@ -154,13 +156,20 @@ def save(
     os.replace(path.with_suffix(".unfinished"), path)
 
 
-def restore(checkpoint: Path, policy: Policy, optimiser: torch.optim.Optimizer, lane: Lane) -> int:
+def restore(
+    checkpoint: Path,
+    policy: Policy,
+    optimiser: torch.optim.Optimizer,
+    lane: Lane,
+    past: Past,
+) -> int:
     """Go back to exactly when a checkpoint was made. Returns the number of updates done."""
     state = torch.load(checkpoint, weights_only=False)  # our own file
     policy.load_state_dict(state["policy"])
     optimiser.load_state_dict(state["optimiser"])
     lane.matches.restore(state["matches"])
-    lane.results = Counter(state["results"])
+    lane.results, lane.against = Counter(state["results"]), Counter(state["against"])
+    past.points = dict(state["points"])
     torch.set_rng_state(state["random"])
     return int(state["update"])
 
@@ -177,7 +186,8 @@ def checkpoints(folder: Path) -> list[Path]:
 def load_policy(checkpoint: Path) -> Policy:
     """The policy in a checkpoint."""
     state = torch.load(checkpoint, weights_only=False)  # our own file
-    policy = Policy(**state["sizes"])
+    with torch.random.fork_rng(devices=[]):  # a run must not notice that a rival was loaded
+        policy = Policy(**state["sizes"])
     policy.load_state_dict(state["policy"])
     return policy
 

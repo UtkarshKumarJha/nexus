@@ -43,7 +43,7 @@ def evaluate(
     seats = np.arange(matches) % 2
     lane = Lane(
         Matches([(me, other) if seat == 0 else (other, me) for seat in seats], seed),
-        rivals=[opponent] if isinstance(opponent, Policy) else [],
+        rivals={0: opponent} if isinstance(opponent, Policy) else {},
     )
     torch.manual_seed(seed)
     decisions = torch.zeros((int(lane.seats.sum()), 3), dtype=torch.long)

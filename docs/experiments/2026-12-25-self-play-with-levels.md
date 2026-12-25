@@ -57,3 +57,15 @@ Code `v0.4.2-0-gc7cecf9`, 11 million decisions per self-play run. Wins in 200 ma
 ## Next
 
 Draw earlier versions by how often they still win, as AlphaStar's league did (Vinyals and others, 2019), and give them half of all matches. Repeat with new seeds and the same rule.
+
+# Second attempt: dangerous versions come back
+
+## Setup, written before the runs
+
+- **Changed:** eight earlier versions play at a time instead of four. The newest is always among them. The others are drawn by how badly the learner did when it last met them (`training/past.py`). Half of all matches are against earlier versions, a quarter against itself, a quarter against the pusher.
+- **Self-play:** new seeds 41, 42 and 43, for 1,000 updates.
+- **Unchanged:** the game, the baseline agents of seeds 21 to 23, and the rule above.
+
+```bash
+uv run python -m training.run league-seed41 --seed 41 --updates 1000 --opponents self past past pusher --threads 2
+```

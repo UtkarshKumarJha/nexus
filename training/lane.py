@@ -1,7 +1,7 @@
 """The learner's side of the matches: PyTorch tensors for its seats, and a tally of results."""
 
 from collections import Counter
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 
 import numpy as np
 import numpy.typing as npt
@@ -16,14 +16,15 @@ from training.vector import Matches, Player
 class Lane:
     """Every seat held by the learner is one decision maker.
 
-    `rivals` are the policies that play the PAST seats. They share those matches equally.
+    `rivals` are the policies that play the PAST seats, by version. They share those seats equally.
     """
 
-    def __init__(self, matches: Matches, rivals: Sequence[Policy] = ()) -> None:
+    def __init__(self, matches: Matches, rivals: dict[int, Policy] | None = None) -> None:
         self.matches = matches
-        self.rivals = rivals
+        self.rivals = rivals or {}
         self.seats = matches.players == Player.LEARNER
         self.results: Counter[tuple[Player, str]] = Counter()  # since it was last cleared
+        self.against: Counter[tuple[int, str]] = Counter()  # the same for each rival
 
     def new_policy(self, hidden: int) -> Policy:
         """An untrained policy of the right shape."""
@@ -52,16 +53,24 @@ class Lane:
         return torch.from_numpy(rewards).float(), torch.from_numpy(ended)
 
     def _rival_seats(self) -> Iterator[tuple[Policy, npt.NDArray[np.bool_]]]:
-        past = self.matches.players == Player.PAST
-        pair = np.cumsum(past.any(axis=1)) - 1  # neighbours have the rival on opposite sides
-        for i, rival in enumerate(self.rivals):
-            seats = past & (pair // 2 % len(self.rivals) == i)[:, None]
+        versions, past = self._versions(), self.matches.players == Player.PAST
+        for version, rival in self.rivals.items():
+            seats = past & (versions == version)[:, None]
             if seats.any():
                 yield rival, seats
+
+    def _versions(self) -> npt.NDArray[np.int64]:
+        """Which version plays in each match. Only means something where a rival plays."""
+        pair = np.cumsum((self.matches.players == Player.PAST).any(axis=1)) - 1
+        versions = np.array([*self.rivals] or [-1])
+        return versions[pair // 2 % len(versions)]  # neighbours have it on opposite sides
 
     def _count(self, match: int) -> None:
         outcome = self.matches.outcomes[match]
         for seat in np.flatnonzero(self.seats[match]):
             won = Outcome.BLUE_WIN if seat == 0 else Outcome.RED_WIN
             result = "draw" if outcome == Outcome.DRAW else "win" if outcome == won else "loss"
-            self.results[Player(self.matches.players[match, 1 - seat]), result] += 1
+            opponent = Player(self.matches.players[match, 1 - seat])
+            self.results[opponent, result] += 1
+            if opponent == Player.PAST:
+                self.against[int(self._versions()[match]), result] += 1

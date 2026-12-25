@@ -1,4 +1,5 @@
 import json
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from simulation import (
     step,
 )
 from training.lane import Lane
+from training.past import RIVALS, Past
 from training.ppo import PPOConfig
 from training.run import RunConfig, checkpoints, load_policy, read_config, train
 from training.telemetry import STATS
@@ -41,16 +43,19 @@ def numbers(folder: Path) -> list[dict[str, float]]:
     return [{name: row[name] for name in row if name not in TIMINGS} for row in rows]
 
 
-@pytest.mark.parametrize("opponents", [("pusher", "random"), ("self", "past")])
+@pytest.mark.parametrize(
+    ("opponents", "stop_after"), [(("pusher", "random"), 2), (("self", "past"), 2), (("past",), 3)]
+)
 def test_a_resumed_run_ends_exactly_like_one_that_never_stopped(
-    tmp_path: Path, opponents: tuple[str, ...]
+    tmp_path: Path, opponents: tuple[str, ...], stop_after: int
 ) -> None:
     through, stopped = tmp_path / "through", tmp_path / "stopped"
     config = replace(SMALL, opponents=opponents)
     train(through, config)
-    train(stopped, config, stop_after=2)
+    train(stopped, config, stop_after=stop_after)
     with (stopped / "metrics.jsonl").open("a") as log:
-        log.write('{"update": 3}\n')  # an update that ran after the checkpoint and was lost
+        # An update that ran after the checkpoint and was lost.
+        log.write(json.dumps({"update": stop_after + 1}) + "\n")
     train(stopped)
     assert numbers(through) == numbers(stopped)
     assert [int(path.stem[-6:]) for path in checkpoints(through)] == [0, 2, 4]
@@ -114,3 +119,35 @@ def test_stats_agree_with_the_events_of_the_same_match() -> None:
     assert counted["deaths"] == match.entities["deaths"][0]
     assert counted["ticks"] == match.tick
     assert (matches.stats == 0.0).all()  # the next match starts from zero
+
+
+def test_versions_that_still_win_come_back_and_beaten_ones_hardly_ever() -> None:
+    past = Past(seed=0)
+    assert past.draw(0) == [0]
+    assert sorted(past.draw(5)) == [0, 1, 2, 3, 4, 5]
+    everyone = {(v, "loss" if v in (3, 17) else "win"): 9 for v in range(40)}
+    past.remember(Counter(everyone | {(5, "win"): 1, (5, "draw"): 2}))
+    assert past.points[3] == 0.0
+    assert past.points[4] == 1.0
+    assert past.points[5] == pytest.approx(2 / 3)
+    draws = []
+    for seed in range(200):
+        past.seed = seed
+        draws.append(past.draw(40))
+    assert all(draw[0] == 40 and len(set(draw)) == RIVALS for draw in draws)
+    times = Counter(version for draw in draws for version in draw)
+    assert min(times[3], times[17]) > 3 * max(times[v] for v in range(40) if v not in (3, 5, 17))
+
+
+def test_results_are_counted_for_each_rival() -> None:
+    game = MatchConfig(time_limit=1.0)
+    lane = Lane(
+        Matches([(Player.LEARNER, Player.PAST), (Player.PAST, Player.LEARNER)] * 4, 0, game)
+    )
+    policy = lane.new_policy(hidden=8)
+    lane.rivals = {3: policy, 7: policy}
+    for _ in range(5):
+        lane.step(policy.act(lane.views())[0])
+    assert sum(lane.against.values()) == 8
+    for version in (3, 7):
+        assert sum(lane.against[version, result] for result in ("win", "draw", "loss")) == 4
