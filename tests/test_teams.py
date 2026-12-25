@@ -105,6 +105,12 @@ def test_bots_can_play_as_teams() -> None:
     assert play_match(hunter, random, 0, PAIRS).outcome is Outcome.BLUE_WIN
 
 
+def test_an_agent_refuses_a_game_it_was_not_trained_for() -> None:
+    policy = Lane(Matches([(Seat.LEARNER, Seat.IDLE)], 0, PAIRS)).new_policy(hidden=8)
+    with pytest.raises(ValueError, match="another map, team size or version"):
+        evaluate(policy, Seat.IDLE, matches=2)
+
+
 def test_evaluation_counts_whole_teams() -> None:
     report = evaluate(Seat.PUSHER, Seat.IDLE, matches=4, game=PAIRS)
     assert report["win"] == report["win_as_red"] == 1.0

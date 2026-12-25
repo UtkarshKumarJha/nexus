@@ -72,6 +72,12 @@ class Policy(nn.Module):
 
     def _choices(self, views: Views) -> tuple[Tensor, Tensor, Tensor]:
         """Log-probabilities of moves (B, 9), actions (B, 4) and targets by action (B, 4, T)."""
+        seen, known = views.observations.shape[1], self.sizes["features"]
+        if seen != known:
+            raise ValueError(
+                f"this agent sees {known} numbers, but this game shows {seen}: it was trained for "
+                "another map, team size or version (--map, --heroes)"
+            )
         moves, actions = self.sizes["moves"], self.sizes["actions"]
         logits = self.actor(views.observations)
         return (
