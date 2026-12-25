@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4nqeklwioh54"
-path="res://.godot/imported/mage_mage_texture.png-ea4113ea17621fddbf73c3a45aa5d454.ctex"
+uid="uid://bntdu3amdasp1"
+path="res://.godot/imported/skeleton_skin.png-49addeeb85de67ee8c7905c148bf0e9d.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "4929e1d8419d602df7a7be89ce778863"
+"md5": "661544b1e8ba10b5a0c98b638eae6d0b"
 }
 
 [deps]
 
-source_file="res://assets/characters/mage_mage_texture.png"
-dest_files=["res://.godot/imported/mage_mage_texture.png-ea4113ea17621fddbf73c3a45aa5d454.ctex"]
+source_file="res://assets/characters/skeleton_skin.png"
+dest_files=["res://.godot/imported/skeleton_skin.png-49addeeb85de67ee8c7905c148bf0e9d.ctex"]
 
 [params]
 

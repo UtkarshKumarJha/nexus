@@ -16,6 +16,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.8.1 - 2026-12-25: smooth on weak computers
+
+- The picture takes about a third less work to draw. A full 5v5 at 1920x1200 on the built-in graphics of the laptop that NEXUS is made on went from 40-44 to 61-67 frames per second.
+- At 5x and 10x the match no longer stutters. The server was never late; there were too few frames.
+- If frames still get lost, the client takes away polish by itself, and gives it back when there is room: first edge smoothing and glow, then shadows and sharpness. The simplest picture takes 40% of the work of the full one.
+- The client stops at 60 frames per second, which leaves the rest of the computer alone.
+
 ### 0.8.0 - 2026-12-25: a world in 3D
 
 - The client shows the match in 3D: animated heroes, minions and creatures, light and shadows, a paved lane, a stream, a forest, castles and stone towers. The rules did not change.

@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c1dpsvd0hwauj"
-path="res://.godot/imported/skeleton_texture.png-e17495813f524f73774dbfda979f4555.ctex"
+uid="uid://h8082vym2mdr"
+path="res://.godot/imported/mage_skin.png-a12cdd9245a2152be126d240083fb307.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "4929e1d8419d602df7a7be89ce778863"
 }
 
 [deps]
 
-source_file="res://assets/weapons/skeleton_texture.png"
-dest_files=["res://.godot/imported/skeleton_texture.png-e17495813f524f73774dbfda979f4555.ctex"]
+source_file="res://assets/characters/mage_skin.png"
+dest_files=["res://.godot/imported/mage_skin.png-a12cdd9245a2152be126d240083fb307.ctex"]
 
 [params]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

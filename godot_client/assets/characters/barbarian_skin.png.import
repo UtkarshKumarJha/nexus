@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3yx310v5vfqp"
-path="res://.godot/imported/skeleton_mage_skeleton_texture.png-21c9a67f4761c694b02cc887360745a1.ctex"
+uid="uid://b6qx8mow7cjdt"
+path="res://.godot/imported/barbarian_skin.png-f03a4ab8b9cac5fbd7d749c74f01e051.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "661544b1e8ba10b5a0c98b638eae6d0b"
+"md5": "267533c91145eeae53d251a78b53814c"
 }
 
 [deps]
 
-source_file="res://assets/characters/skeleton_mage_skeleton_texture.png"
-dest_files=["res://.godot/imported/skeleton_mage_skeleton_texture.png-21c9a67f4761c694b02cc887360745a1.ctex"]
+source_file="res://assets/characters/barbarian_skin.png"
+dest_files=["res://.godot/imported/barbarian_skin.png-f03a4ab8b9cac5fbd7d749c74f01e051.ctex"]
 
 [params]
 

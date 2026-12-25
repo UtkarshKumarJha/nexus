@@ -7,10 +7,10 @@ const GROUND := preload("res://shaders/ground.gdshader")
 const GRASS := preload("res://shaders/grass.gdshader")
 const PATTERN := preload("res://assets/world/pattern.png")
 const FOREST := 34.0  ## how far the forest reaches beyond the edge
+const BLOCK := 18.0  ## what stands in one block is drawn, or left out, together
 const DETAIL := 3.0  ## pixels of the plan per world unit
 const TREES := [
-	preload("res://assets/world/trees_A_medium.gltf"), preload("res://assets/world/trees_B_medium.gltf"),
-	preload("res://assets/world/trees_A_large.gltf"), preload("res://assets/world/trees_B_large.gltf"),
+	preload("res://assets/world/tree_single_A.gltf"), preload("res://assets/world/tree_single_A.gltf"),
 	preload("res://assets/world/tree_single_A.gltf"), preload("res://assets/world/tree_single_B.gltf"),
 ]
 const HILLS := [
@@ -28,8 +28,6 @@ const LILIES := [
 	preload("res://assets/world/waterlily_A.gltf"), preload("res://assets/world/waterlily_B.gltf"),
 	preload("res://assets/world/waterplant_A.gltf"), preload("res://assets/world/waterplant_B.gltf"),
 ]
-## The models come from different sets. This brings their colours together.
-const TINTS := {TREES: Color("cfc58a"), ROCKS: Color("a9a59c")}
 const WALL := preload("res://assets/world/wall_straight.gltf")
 const FLAGS := [
 	preload("res://assets/world/flag_blue.gltf"), preload("res://assets/world/flag_red.gltf"),
@@ -90,13 +88,13 @@ func _to_square(spot: Vector2) -> float:
 
 
 func _forest() -> void:
-	var step := 2.7
+	var step := 2.15
 	var reach := _half + Vector2.ONE * FOREST
 	var x := -reach.x
 	while x < reach.x:
 		var y := -reach.y
 		while y < reach.y:
-			_grow(Vector2(x + _chance.randf_range(-0.9, 0.9), y + _chance.randf_range(-0.9, 0.9)))
+			_grow(Vector2(x + _chance.randf_range(-0.7, 0.7), y + _chance.randf_range(-0.7, 0.7)))
 			y += step
 		x += step
 
@@ -111,15 +109,15 @@ func _grow(spot: Vector2) -> void:
 		return
 	if absf(spot.x) < 3.6:  # the stream goes on
 		return
-	if beyond > 12.0 and _chance.randf() < 0.13:
+	if beyond > 12.0 and _chance.randf() < 0.085:
 		_put(HILLS, spot, _chance.randf_range(3.5, 5.5))
 	elif _chance.randf() < 0.86:
-		_put(TREES, spot, _chance.randf_range(2.3, 3.3))
+		_put(TREES, spot, _chance.randf_range(2.6, 4.0))
 
 
 ## Small things on the grass: tufts, stones, and lilies on the water.
 func _meadow() -> void:
-	var tufts: Array[Transform3D] = []
+	var tufts := []
 	for i in int(_half.x * _half.y * 9.0):
 		var spot := Vector2(
 			_chance.randf_range(-_half.x - 5, _half.x + 5), _chance.randf_range(-_half.y - 5, _half.y + 5)
@@ -133,7 +131,7 @@ func _meadow() -> void:
 		tufts.append(Transform3D(turn, Vector3(spot.x, 0, spot.y)))
 	var material := ShaderMaterial.new()
 	material.shader = GRASS
-	add_child(_many(_tuft(), tufts, material))
+	_many(_tuft(), tufts, material, false)
 	for i in int(_half.y * 2.5):
 		var y := _chance.randf_range(-_half.y - 12, _half.y + 12)
 		var middle := -(sin(y * 0.33) * 0.9 + sin(y * 0.12 + 1.0) * 0.8)
@@ -171,42 +169,52 @@ func _put(models: Array, spot: Vector2, size: float) -> void:
 	_plots.get_or_add(model, []).append(Transform3D(turn, Vector3(spot.x, 0, spot.y)))
 
 
-## All copies of a model in one go, which is much faster than one node for each.
+## All copies of a model in a few goes, which is much faster than one node for each.
 func _plant(model: PackedScene, places: Array) -> void:
 	var example: Node = model.instantiate()
 	var part: MeshInstance3D = example.find_children("*", "MeshInstance3D", true, false)[0]
-	var made := _many(part.mesh, places, null)
-	for kind: Array in TINTS:
-		if model not in kind:
-			continue
-		var paint: BaseMaterial3D = part.mesh.surface_get_material(0).duplicate()
-		paint.albedo_color = TINTS[kind]
-		made.material_override = paint
-	if model in HILLS:  # yellow grass becomes green, as cloth takes the colour of a team
-		var turf := ShaderMaterial.new()
-		turf.shader = Figure.SKIN
-		turf.set_shader_parameter("skin", part.mesh.surface_get_material(0).albedo_texture)
-		turf.set_shader_parameter("cloth", Vector2(0.1, 0.25))
-		turf.set_shader_parameter("team", Color("4f8a2c"))
-		turf.set_shader_parameter("shade", 0.5)
-		made.material_override = turf
-	made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	add_child(made)
+	_many(part.mesh, places, _paint(model, part.mesh.surface_get_material(0)), true)
 	example.free()
 
 
-func _many(mesh: Mesh, places: Array, material: Material) -> MultiMeshInstance3D:
-	var all := MultiMesh.new()
-	all.transform_format = MultiMesh.TRANSFORM_3D
-	all.mesh = mesh
-	all.instance_count = places.size()
-	for i in places.size():
-		all.set_instance_transform(i, places[i])
-	var made := MultiMeshInstance3D.new()
-	made.multimesh = all
-	made.material_override = material
-	made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return made
+## The models come from different sets. This brings their colours together.
+func _paint(model: PackedScene, own: BaseMaterial3D) -> Material:
+	if model in HILLS:  # yellow grass becomes green, as cloth takes the colour of a team
+		var turf := ShaderMaterial.new()
+		turf.shader = Figure.SKIN
+		turf.set_shader_parameter("skin", own.albedo_texture)
+		turf.set_shader_parameter("cloth", Vector2(0.1, 0.25))
+		turf.set_shader_parameter("team", Color("4f8a2c"))
+		turf.set_shader_parameter("shade", 0.5)
+		return turf
+	var paint: BaseMaterial3D = own.duplicate()
+	if model in TREES:
+		paint.albedo_color = Color("cfc58a")
+	elif model in ROCKS:
+		paint.albedo_color = Color("a9a59c")
+	return paint
+
+
+## Blocks outside the picture cost nothing. Shadows are only worth their price near the lanes.
+func _many(mesh: Mesh, places: Array, material: Material, shadows: bool) -> void:
+	var blocks := {}
+	for place: Transform3D in places:
+		var spot := Vector2(place.origin.x, place.origin.z)
+		var near := absf(spot.x) < _half.x + 6.0 and absf(spot.y) < _half.y + 6.0
+		blocks.get_or_add([(spot / BLOCK).floor(), near], []).append(place)
+	for block: Array in blocks:
+		var all := MultiMesh.new()
+		all.transform_format = MultiMesh.TRANSFORM_3D
+		all.mesh = mesh
+		all.instance_count = blocks[block].size()
+		for i in all.instance_count:
+			all.set_instance_transform(i, blocks[block][i])
+		var made := MultiMeshInstance3D.new()
+		made.multimesh = all
+		made.material_override = material
+		if not (shadows and block[1]):
+			made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(made)
 
 
 func _tuft() -> ArrayMesh:

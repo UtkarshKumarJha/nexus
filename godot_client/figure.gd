@@ -6,57 +6,43 @@ const SKIN := preload("res://shaders/figure.gdshader")
 const TURN := 14.0  ## how fast a figure turns
 const FLASH := 0.14
 const LOOPS := ["Idle", "Running_A", "2H_Melee_Idle", "Idle_Combat", "Walking_D_Skeletons"]
-const HANDS := {"r": "handslot.r", "l": "handslot.l"}
 
-## What each unit looks like. `keep` names the weapons that stay in its hands; `cloth` are the hues
-## that take the team's colour, and `dye` gives other parts a share of it. Attacks and casts are [animation, seconds to skip, speed].
+## What each unit looks like. `cloth` are the hues that take the team's colour. Attacks and casts are
+## [animation, seconds to skip, speed].
 const LOOKS := {
 	"kestrel": {
-		"model": preload("res://assets/characters/ranger.glb"), "size": 1.0,
-		"keep": ["2H_Crossbow", "Rogue"], "cloth": Vector2(0.40, 0.53),
+		"model": preload("res://assets/characters/ranger.glb"), "size": 1.0, "cloth": Vector2(0.40, 0.53),
 		"idle": "Idle", "walk": "Running_A", "die": "Death_A", "attack": ["2H_Ranged_Shoot", 0.1, 1.4],
 		"casts": [["Throw", 0.35, 1.5], ["Dodge_Forward", 0.0, 1.8]],
 	},
 	"bastion": {
-		"model": preload("res://assets/characters/knight.glb"), "size": 1.12,
-		"keep": ["1H_Sword", "Badge_Shield", "Knight"], "drop": ["1H_Sword_Offhand"],
-		"dye": {"Knight_Body": 0.6, "Badge_Shield": 0.75, "Knight_Helmet": 0.18},
-		"cloth": Vector2(0.93, 1.03),
+		"model": preload("res://assets/characters/knight.glb"), "size": 1.12, "cloth": Vector2(0.93, 1.03),
 		"idle": "Idle", "walk": "Running_A", "die": "Death_A",
 		"attack": ["1H_Melee_Attack_Slice_Diagonal", 0.35, 1.5],
 		"casts": [["1H_Melee_Attack_Chop", 0.35, 1.3], ["Block", 0.0, 1.0]],
 	},
 	"willow": {
-		"model": preload("res://assets/characters/mage.glb"), "size": 0.98,
-		"keep": ["2H_Staff", "Mage"], "cloth": Vector2(0.62, 0.97),
+		"model": preload("res://assets/characters/mage.glb"), "size": 0.98, "cloth": Vector2(0.62, 0.97),
 		"idle": "Idle", "walk": "Running_A", "die": "Death_A", "attack": ["Spellcast_Shoot", 0.3, 1.6],
 		"casts": [["Spellcast_Shoot", 0.25, 1.2], ["Spellcast_Raise", 0.2, 1.3]],
 	},
 	"minion": {
-		"model": preload("res://assets/characters/skeleton.glb"), "size": 0.66,
-		"hold": {
-			"r": preload("res://assets/weapons/Skeleton_Blade.gltf"),
-			"l": preload("res://assets/weapons/Skeleton_Shield_Small_A.gltf"),
-		},
-		"dye": {"Skeleton_Minion_Cloak": 1.0, "Skeleton_Minion_Body": 0.35},
-		"cloth": Vector2(0.85, 0.98), "idle": "Idle_Combat", "walk": "Walking_D_Skeletons",
-		"die": "Death_C_Skeletons", "attack": ["1H_Melee_Attack_Chop", 0.3, 1.4], "casts": [],
+		"model": preload("res://assets/characters/skeleton.glb"), "size": 0.66, "cloth": Vector2(0.85, 0.98),
+		"idle": "Idle_Combat", "walk": "Walking_D_Skeletons", "die": "Death_C_Skeletons",
+		"attack": ["1H_Melee_Attack_Chop", 0.3, 1.4], "casts": [],
 	},
 	"shooter": {
 		"model": preload("res://assets/characters/skeleton_mage.glb"), "size": 0.66,
-		"hold": {"r": preload("res://assets/weapons/Skeleton_Staff.gltf")},
 		"cloth": Vector2(0.85, 0.98), "idle": "Idle_Combat", "walk": "Walking_D_Skeletons",
 		"die": "Death_C_Skeletons", "attack": ["Spellcast_Shoot", 0.3, 1.5], "casts": [],
 	},
 	"camp": {
-		"model": preload("res://assets/characters/barbarian.glb"), "size": 1.3,
-		"keep": ["2H_Axe", "Barbarian"], "drop": ["Barbarian_Round_Shield"],
-		"cloth": Vector2(0.50, 0.62), "idle": "2H_Melee_Idle", "walk": "Running_A", "die": "Death_A",
+		"model": preload("res://assets/characters/barbarian.glb"), "size": 1.3, "cloth": Vector2(0.50, 0.62),
+		"idle": "2H_Melee_Idle", "walk": "Running_A", "die": "Death_A",
 		"attack": ["2H_Melee_Attack_Chop", 0.4, 1.4], "casts": [],
 	},
 	"warden": {
 		"model": preload("res://assets/characters/skeleton_warrior.glb"), "size": 2.1,
-		"hold": {"r": preload("res://assets/weapons/Skeleton_Axe.gltf")},
 		"cloth": Vector2(0.85, 0.98), "idle": "Idle_Combat", "walk": "Walking_D_Skeletons",
 		"die": "Death_C_Skeletons", "attack": ["2H_Melee_Attack_Slice", 0.4, 1.2], "casts": [],
 	},
@@ -76,7 +62,7 @@ var muzzle := Vector3(0, 1.2, 0)  ## where its shots begin, before it turns
 var _look := {}
 var _model: Node3D
 var _player: AnimationPlayer
-var _skins: Array[ShaderMaterial] = []
+var _skin: ShaderMaterial
 var _busy := 0.0  ## seconds until an attack or a cast has been shown
 var _hit := 0.0
 var _time := 0.0
@@ -115,35 +101,15 @@ func _build_body(look: Dictionary, team: int) -> void:
 	for title: String in LOOPS:
 		if _player.has_animation(title):
 			_player.get_animation(title).loop_mode = Animation.LOOP_LINEAR
-	for part: MeshInstance3D in _model.find_children("*", "MeshInstance3D"):
-		var kept := func(start: String) -> bool: return part.name.begins_with(start)
-		if look.has("keep") and (not look.keep.any(kept) or look.get("drop", []).any(kept)):
-			part.queue_free()
-			continue
-		_dress(part, look, team)
-	for hand: String in look.get("hold", {}):
-		var holder := BoneAttachment3D.new()
-		holder.bone_name = HANDS[hand]
-		(_model.find_children("*", "Skeleton3D")[0] as Skeleton3D).add_child(holder)
-		var weapon: Node3D = look.hold[hand].instantiate()
-		holder.add_child(weapon)
+	var body: MeshInstance3D = _model.find_children("*", "MeshInstance3D")[0]
+	_skin = ShaderMaterial.new()
+	_skin.shader = SKIN
+	_skin.set_shader_parameter("skin", body.mesh.surface_get_material(0).albedo_texture)
+	_skin.set_shader_parameter("team", Palette.TEAM[team])
+	_skin.set_shader_parameter("cloth", look.cloth)
+	body.material_override = _skin
 	_player.play(look.idle)
 	_player.seek(randf() * 0.8)
-
-
-func _dress(part: MeshInstance3D, look: Dictionary, team: int) -> void:
-	for i in part.mesh.get_surface_count():
-		var original: BaseMaterial3D = part.mesh.surface_get_material(i)
-		if original == null or original.emission_enabled:  # glowing eyes stay as they are
-			continue
-		var skin := ShaderMaterial.new()
-		skin.shader = SKIN
-		skin.set_shader_parameter("skin", original.albedo_texture)
-		skin.set_shader_parameter("team", Palette.TEAM[team])
-		skin.set_shader_parameter("cloth", look.cloth)
-		skin.set_shader_parameter("dye", look.get("dye", {}).get(str(part.name), 0.0))
-		part.set_surface_override_material(i, skin)
-		_skins.append(skin)
 
 
 func _build_tower(team: int, unit: Dictionary) -> void:
@@ -277,5 +243,5 @@ func _play(title: String, blend: float, pace := 1.0) -> void:
 
 
 func _tint() -> void:
-	for skin in _skins:
-		skin.set_shader_parameter("hit", _hit / FLASH)
+	if _skin:
+		_skin.set_shader_parameter("hit", _hit / FLASH)

@@ -66,6 +66,11 @@ def test_the_client_shows_a_whole_match_without_errors(tmp_path: Path) -> None:
     assert f"shown {len(messages)} messages, {units} units at the end" in output
 
 
+@needs_godot
+def test_the_picture_gets_simpler_when_drawing_is_too_slow() -> None:
+    assert "quality works" in run_godot("-s", "res://tests/quality.gd")
+
+
 @contextmanager
 def running(arena: Arena) -> Iterator[str]:
     """The address of a server that shows this arena."""

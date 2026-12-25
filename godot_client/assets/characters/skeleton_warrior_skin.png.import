@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bn8hrxj1etca7"
-path="res://.godot/imported/ranger_rogue_texture.png-adb126979b3c35794efc7706447903d2.ctex"
+uid="uid://c3h164fwiags1"
+path="res://.godot/imported/skeleton_warrior_skin.png-4ca751eb80974defd0118feaa6c4edd4.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "5b6fbb4d6c67e8c66dd2dffbb40f8812"
+"md5": "661544b1e8ba10b5a0c98b638eae6d0b"
 }
 
 [deps]
 
-source_file="res://assets/characters/ranger_rogue_texture.png"
-dest_files=["res://.godot/imported/ranger_rogue_texture.png-adb126979b3c35794efc7706447903d2.ctex"]
+source_file="res://assets/characters/skeleton_warrior_skin.png"
+dest_files=["res://.godot/imported/skeleton_warrior_skin.png-4ca751eb80974defd0118feaa6c4edd4.ctex"]
 
 [params]
 

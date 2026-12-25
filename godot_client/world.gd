@@ -27,6 +27,7 @@ var follow := -1  ## the hero in the middle of the picture, or -1
 var whole := false  ## show the whole map
 var mine := -1  ## the hero this client plays, or -1
 var sun := DirectionalLight3D.new()
+var quality := Quality.new()
 var _arena: Arena
 var _ruins := Node3D.new()
 var _reach: Node3D  ## how far the own hero can attack
@@ -42,7 +43,10 @@ var _pointer := Vector2.ZERO  ## the mouse, in window coordinates
 func _ready() -> void:
 	camera.fov = LENS
 	camera.far = 400.0
-	for child: Node in [camera, effects, fog, _ruins, _sun(), _sky()]:
+	quality.sun = _sun()
+	var sky := _sky()
+	quality.air = sky.environment
+	for child: Node in [camera, effects, fog, _ruins, sun, sky, quality]:
 		add_child(child)
 
 

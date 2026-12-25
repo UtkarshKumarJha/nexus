@@ -6,6 +6,7 @@ config_version=5
 config/name="NEXUS"
 config/description="Shows live NEXUS matches. The rules live in the Python simulation, never here."
 run/main_scene="res://main.tscn"
+run/max_fps=60
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [display]
@@ -20,5 +21,6 @@ window/stretch/aspect="expand"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 anti_aliasing/quality/msaa_3d=1
+mesh_lod/lod_change/threshold_pixels=2.0
 lights_and_shadows/directional_shadow/size=2048
 environment/defaults/default_clear_color=Color(0.055, 0.075, 0.095, 1)

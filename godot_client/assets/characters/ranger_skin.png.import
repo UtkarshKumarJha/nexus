@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b18255stmnhf"
-path="res://.godot/imported/knight_knight_texture.png-65568c95069590e45f5ee0d4553684a8.ctex"
+uid="uid://ckua4g8kk2ngd"
+path="res://.godot/imported/ranger_skin.png-1e5e8a080aa8c45fd026be47adbfaa38.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "af4707185c3e9844f7ed166c1a2e24f8"
+"md5": "5b6fbb4d6c67e8c66dd2dffbb40f8812"
 }
 
 [deps]
 
-source_file="res://assets/characters/knight_knight_texture.png"
-dest_files=["res://.godot/imported/knight_knight_texture.png-65568c95069590e45f5ee0d4553684a8.ctex"]
+source_file="res://assets/characters/ranger_skin.png"
+dest_files=["res://.godot/imported/ranger_skin.png-1e5e8a080aa8c45fd026be47adbfaa38.ctex"]
 
 [params]
 

@@ -180,6 +180,7 @@ People may give a new order every tick, agents only every fourth. An agent plays
 | `world.gd` | Units between two snapshots, camera, light, mouse to world |
 | `arena.gd` | Ground, lanes, stream, forest and homes, built from the map in `welcome` |
 | `figure.gd` | One unit: its model, animations, and team colours |
+| `quality.gd` | Makes the picture simpler while there are too few frames |
 | `effects.gd`, `bars.gd` | Shots, sparks and rings in the world. Health and numbers, drawn flat over it |
 | `shapes.gd`, `shaders/` | Rings, crystals and shields that the others share, and how surfaces look |
 | `assets/` | Models by others, in the public domain. Its README lists them |
