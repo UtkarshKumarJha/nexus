@@ -60,13 +60,14 @@ The time limit is a rule of the game and the clock is visible, so a timeout is a
 
 - **Algorithm:** PPO with one shared network, two hidden layers of 256.
 - **Implementation:** a small one of our own in PyTorch. We need masks that depend on the chosen action, plus opponents drawn from a pool, and both fight the design of ready-made libraries (D-010).
+- **Start:** both networks begin with outputs close to zero, so an untrained agent has no favourite action and expects no reward. A critic with large first guesses taught many agents to hide.
 - **Starting discount:** 0.995, which looks about 40 seconds ahead.
 - **Speed:** the full loop runs 12,000-15,000 decisions/s on the busy laptop, 70% of it in network updates. 10 million decisions take about 12 minutes.
 
 | Stage | Opponent |
 |---|---|
 | M3 | Idle, then random, then scripted pusher |
-| M4 | Current self, then a pool of past checkpoints |
+| M4 | First the bots. Then itself, the pusher, and earlier versions of itself, drawn by how often they still win |
 | M7 | Teams, with MAPPO: a critic that sees everything during training, actors that see only their own view |
 
 ## Proving that something was learned

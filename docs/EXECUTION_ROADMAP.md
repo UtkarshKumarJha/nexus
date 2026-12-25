@@ -8,8 +8,8 @@ A milestone is finished when its checks pass, not when its files exist. Mileston
 | Built | **M1 1v1 lane** | A full match plays headless from first wave to destroyed base |
 | Built | **M2 Environment** | PettingZoo's own API test passes; rewards and masks are tested |
 | Built | **M3 First agent** | It beats the scripted pusher across 3 training seeds, with confidence intervals |
-| Next | **M4 Self-play** | New generations beat older ones without forgetting the fixed opponents |
-| | **M5 Godot client** | A live AI match can be watched |
+| Built, with a known limit | **M4 Self-play** | New generations beat older ones without forgetting the fixed opponents |
+| Next | **M5 Godot client** | A live AI match can be watched |
 | | **M6 Human and spectator** | A person can play a full match; replays reproduce it exactly |
 | | **M7 Full MOBA** | 2v2, then three lanes and jungle, then 5v5, each measured before the next |
 
@@ -48,14 +48,14 @@ Five steps, 0.3.1 to 0.3.5: many matches at once, PPO, training runs, evaluation
 | All of 3 seeds win more than half of 200 matches against the pusher | 200 of 200 for each seed |
 | The same against a bot never used in training | 200 of 200 for each seed |
 
-## Milestone 4: self-play (in progress)
+## Milestone 4: self-play (built, with a known limit)
 
 | # | Step | Must be shown | Result |
 |---|---|---|---|
 | 1 | **Self-play** against the current and earlier versions | With 3 seeds: beats the agents of Milestone 3 head to head, still beats every bot, and later versions beat earlier ones | **Partly.** Bots and earlier versions: all seeds. The first agents: 2 of 3 seeds ([experiment](experiments/2026-12-25-self-play.md)). Decided in step 3 |
 | 2 | **Levels**: experience from deaths nearby | Exact mirror, random matches and speed target still hold | Yes: 138,000 ticks/s on one core, target 100,000 |
 | 3 | **Self-play with levels** | The same as step 1, against bots and earlier versions, with fewer deaths per match than in step 1. "First agents" then means a baseline trained on bots with levels | **Partly.** Fewer deaths, and all bots beaten. One of 3 seeds loses to a baseline agent, another to its own past ([experiment](experiments/2026-12-25-self-play-with-levels.md)) |
-| 4 | **Dangerous opponents come back**: earlier versions are drawn by how often they still win | The rule of step 3, with new seeds | |
+| 4 | **Dangerous opponents come back**: earlier versions are drawn by how often they still win | The rule of step 3, with new seeds | **Narrowly missed.** All bots, 8 of 9 pairings with baseline agents, 5 of 6 with their own past. A fault that made beginners hide was found and fixed ([experiment](experiments/2026-12-25-self-play-with-levels.md)) |
 
 ## Known limits today
 

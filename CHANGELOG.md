@@ -8,13 +8,19 @@ The project is built in lines, one per milestone, and each line finishes before 
 | 0.7.x | Full MOBA: teams, three lanes, jungle, more heroes, fog of war | Planned |
 | 0.6.x | Playing it yourself: human controls, spectator, replays | Planned |
 | 0.5.x | Seeing it: the Godot client | Planned |
-| [0.4.x](#04x-self-play) | Self-play: agents that improve against each other | **In progress** |
+| [0.4.x](#04x-self-play) | Self-play: agents that improve against each other | Finished with a known limit, `0.4.4` |
 | [0.3.x](#03x-learning) | Learning: the first trained agent | Finished, `0.3.5` |
 | [0.2.x](#02x-environment) | Environment: what agents see, do and are rewarded for | Finished, `0.2.4` |
 | [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | Finished, `0.1.7` |
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
 
 ## 0.4.x: self-play
+
+### 0.4.4 - 2026-12-25: beginners that dare to fight
+
+- Fixed: many agents learned to hide at home, because an untrained critic promised them large rewards. It now expects nothing at first. With six seeds each, all six then beat the pusher, before it was two of six.
+- Earlier versions that still win come back more often, and a run can begin with the agent of another one (`--start`).
+- Three new agents win all of 200 matches against every bot and die less than before. The goal of this line, to beat every earlier agent with every seed, was **missed narrowly**: one pairing ended with 100 wins, 98 losses and 2 draws, another with 97 wins, 99 losses and 4 draws. After five attempts it stays a [known limit](docs/experiments/2026-12-25-self-play-with-levels.md).
 
 ### 0.4.3 - 2026-12-25: self-play with levels
 

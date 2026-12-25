@@ -2,7 +2,9 @@
 
 **Question:** with levels, where a death costs experience and time, does self-play beat agents that only met bots, with every seed?
 
-**Answer:** more often, but still not with every seed, so **the rule below was not met**. All seeds beat every bot, and agents die less than without levels. But one of three loses to a baseline agent, and another loses to earlier versions of itself.
+**Answer:** usually, but not with every seed, so **the rule below was never met**, in five attempts. The fifth came closest: every agent beats every bot in 200 of 200 matches and wins 8 of 9 pairings with the baseline agents. The ninth was even, and one agent is only level with an earlier version of itself.
+
+On the way, a fault in the learner turned up. Beginners often learned to hide, because the untrained critic expected large rewards ([why](#why-beginners-learned-to-hide)). That is fixed.
 
 ## Setup
 
@@ -153,3 +155,34 @@ uv run python -m training.run league-seed71 --seed 71 --updates 1000 --start sta
 ```
 
 This is the fifth attempt at the same rule. If it is met, that counts for these three seeds. It does not undo the four attempts before.
+
+## Result
+
+Code `v0.4.3-4-ga77398f`. In the first part, all three beginners learned to beat the pusher in about 9 of 10 matches. Wins in 200 matches, on seeds never used in training. In brackets, the 95% interval where it matters.
+
+| The last version against | Seed 71 | Seed 72 | Seed 73 |
+|---|---|---|---|
+| Baseline, seed 21 | 99% | 64.5% | 64.5% |
+| Baseline, seed 22 | 93% | **50%** (43.1-56.9) | 65% |
+| Baseline, seed 23 | 58.5% (51.6-65.1) | 52.5% (45.6-59.3) | 72% |
+| Itself after 250 updates | 65.5% | 68% | 77.5% |
+| Itself after 500 updates | 81.5% | 88% | **48.5%** (41.7-55.4) |
+| Itself after 750 updates | 76% | **38%** (31.6-44.9) | 53.5% |
+| Pusher; hunter, never met; random; idle | 200 of 200 each | 200 of 200 each | 200 of 200 each |
+| Own deaths per match, pusher / hunter | 5.2 / 7.0 | 4.3 / 8.2 | 3.5 / 8.3 |
+
+| Part of the rule | Met? |
+|---|---|
+| Beats all three baseline agents | **No.** Seed 72 won 100, lost 98 and drew 2 against one, and the rule asks for more than half |
+| Beats every bot | Yes, all seeds, all matches |
+| Beats its own versions after 250 and 500 updates | **No.** Seed 73 won 97, lost 99 and drew 4 against the later one |
+| Dies less often than in 0.4.1 | Yes. 4.3 against the pusher and 7.8 against the hunter, before 7.2 and 9.3 |
+
+## What it means
+
+- **Against the baselines, five attempts did not help.** The first agents of this page won 68% of those matches on average, these 69%.
+- **Forgetting got milder.** In the first attempt one agent won only 27.5% against its own past. Here the worst value inside the rule is 48.5%. But seed 72 lost ground at the very end.
+- Practising against bots alone already gives an agent about as strong as some self-play agents, with the same small network and the same rules. In a duel on one lane there may be little left to find.
+- Not tested: larger networks, more matches at once, and much longer runs. Each run here had about an hour on two processor threads.
+
+The rule stays as it was written, and it stays unmet. Teams come next, where there is more to learn.
