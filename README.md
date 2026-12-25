@@ -21,7 +21,7 @@
 - **Agents that learn it.** They learn by playing, first against bots and then against themselves. In a duel they start from random moves. On the large map, a bot gives them lessons first. No GPU is needed.
 - **Something to watch and play.** A Godot client shows live matches and replays, and you can take a seat yourself.
 
-All rules, code and art are original. The art is drawn in code.
+The rules, the code, the shaders and the map are original. The characters and buildings are free models by [Kay Lousberg](https://www.kaylousberg.com), who gave them to the public domain ([details](godot_client/assets/README.md)).
 
 ## The game
 
@@ -68,6 +68,7 @@ You need [uv](https://docs.astral.sh/uv/), which also installs Python, and [Godo
 ```bash
 uv sync                                                # install
 uv run python -m backend --blue human --red pusher     # the match
+.godot-bin/godot --headless --path godot_client --import   # once: prepare the models
 .godot-bin/godot --path godot_client                   # the picture, in another terminal
 ```
 
@@ -79,6 +80,8 @@ Press **Enter** in the client to take your seat.
 | Q, W | The hero's two abilities, towards the pointer |
 | S | Stop |
 | 1 to 9, 0 | Follow a hero, or show the whole map |
+| Escape | Back to your hero, or to the action |
+| Mouse wheel | Closer, or further away |
 | Tab | Scoreboard |
 | Buttons at the bottom | While only agents play: speed from 0.5x to 100x |
 

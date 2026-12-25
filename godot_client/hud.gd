@@ -18,7 +18,7 @@ var towers := [0.0, 0.0]  ## share of hp left, of all of them together
 var bases := [0.0, 0.0]
 var open_seats: Array = []  ## seats that wait for a person
 var mine := -1  ## the hero this client plays, or -1
-var world: Node2D
+var world: Node3D
 var stats: Array = []  ## what each hero did so far, when the server tells
 var _feed := Feed.new()
 
@@ -81,7 +81,7 @@ func _draw() -> void:
 	_team(0, Vector2(MARGIN, MARGIN))
 	_team(1, size - Vector2(WIDTH, _height(1)) - Vector2(MARGIN, MARGIN))
 	_feed.draw(self, Vector2(size.x - MARGIN - 10, MARGIN + 16), time, speed)
-	if world.follow >= 0:
+	if not world.whole and world.map:
 		Minimap.draw(self, world, Vector2(MARGIN, size.y - MARGIN))
 	if outcome != "ongoing":
 		_result()

@@ -10,7 +10,7 @@ const REPEAT := 0.1  ## seconds between orders while the button is held
 
 var hero := -1  ## the hero this client plays, or -1 for a spectator
 var open_seats: Array = []  ## seats that wait for a person
-var world: Node2D
+var world: Node3D
 var _repeat_in := 0.0
 
 
@@ -41,10 +41,10 @@ func _click() -> void:
 	var enemy: Dictionary = world.enemy_at_cursor(hero % 2)
 	if enemy.is_empty():
 		_walk()
-		world.effects.click(Iso.GROUND * world.cursor(), Palette.PALE[hero % 2])
+		world.effects.click(world.cursor(), Palette.PALE[hero % 2])
 	else:
 		ordered.emit({"type": "order", "order": "attack", "target": enemy.id})
-		world.effects.click(Iso.of(enemy), Palette.TEAM[1 - hero % 2])
+		world.effects.click(Vector2(enemy.x, enemy.y), Palette.TEAM[1 - hero % 2])
 
 
 func _walk() -> void:

@@ -1,9 +1,10 @@
-extends Node2D
+extends Node
 ## Passes what the server says on to the world and the heads-up display, and orders back.
 
 @onready var connection: Node = $Connection
 @onready var orders: Node = $Orders
-@onready var world: Node2D = $World
+@onready var world: Node3D = $World
+@onready var bars: Control = $Screen/Bars
 @onready var hud: Control = $Screen/Hud
 @onready var speeds: HBoxContainer = $Screen/Speeds
 
@@ -11,6 +12,7 @@ extends Node2D
 func _ready() -> void:
 	orders.world = world
 	hud.world = world
+	bars.world = world
 	world.happened.connect(hud.tell)
 	orders.ordered.connect(connection.send)
 	speeds.chosen.connect(connection.send)

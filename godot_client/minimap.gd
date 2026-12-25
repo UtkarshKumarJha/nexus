@@ -5,7 +5,7 @@ class_name Minimap
 const WIDTH := 236.0
 
 
-static func draw(on: CanvasItem, world: Node2D, corner: Vector2) -> void:
+static func draw(on: CanvasItem, world: Node3D, corner: Vector2) -> void:
 	var map: Dictionary = world.map
 	var half := Vector2(map.half_length, map.half_width)
 	var scale := WIDTH / (2.0 * Iso.at(half.x, half.y).x)

@@ -46,7 +46,7 @@ func _press(key: Key) -> void:
 
 
 func _click_at(spot: Vector2) -> void:
-	var at: Vector2 = main.world.get_global_transform() * (Iso.GROUND * spot)
+	var at: Vector2 = main.world.on_screen(spot)
 	var motion := InputEventMouseMotion.new()
 	motion.position = at
 	root.push_input(motion, true)

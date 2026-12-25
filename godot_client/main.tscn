@@ -6,8 +6,9 @@
 [ext_resource type="Script" path="res://hud.gd" id="4"]
 [ext_resource type="Script" path="res://orders.gd" id="5"]
 [ext_resource type="Script" path="res://speeds.gd" id="6"]
+[ext_resource type="Script" path="res://bars.gd" id="7"]
 
-[node name="Main" type="Node2D"]
+[node name="Main" type="Node"]
 script = ExtResource("1")
 
 [node name="Connection" type="Node" parent="."]
@@ -16,10 +17,18 @@ script = ExtResource("2")
 [node name="Orders" type="Node" parent="."]
 script = ExtResource("5")
 
-[node name="World" type="Node2D" parent="."]
+[node name="World" type="Node3D" parent="."]
 script = ExtResource("3")
 
 [node name="Screen" type="CanvasLayer" parent="."]
+
+[node name="Bars" type="Control" parent="Screen"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("7")
 
 [node name="Hud" type="Control" parent="Screen"]
 layout_mode = 3

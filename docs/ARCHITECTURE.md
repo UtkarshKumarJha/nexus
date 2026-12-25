@@ -177,8 +177,12 @@ People may give a new order every tick, agents only every fourth. An agent plays
 | File | Contents |
 |---|---|
 | `connection.gd` | WebSocket, version check, reconnecting |
-| `world.gd` | Units between two snapshots, camera, mouse to world |
-| `scenery.gd`, `unit_art.gd`, `effects.gd` | Everything visible, drawn in code: no image files |
+| `world.gd` | Units between two snapshots, camera, light, mouse to world |
+| `arena.gd` | Ground, lanes, stream, forest and homes, built from the map in `welcome` |
+| `figure.gd` | One unit: its model, animations, and team colours |
+| `effects.gd`, `bars.gd` | Shots, sparks and rings in the world. Health and numbers, drawn flat over it |
+| `shapes.gd`, `shaders/` | Rings, crystals and shields that the others share, and how surfaces look |
+| `assets/` | Models by others, in the public domain. Its README lists them |
 | `hud.gd`, `minimap.gd`, `feed.gd`, `scoreboard.gd` | Clock, health, abilities, seats, result, and an overview of team matches |
 | `fog.gd` | Darkens what the own team does not see |
 | `orders.gd` | Mouse and keys to orders |

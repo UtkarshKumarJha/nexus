@@ -120,3 +120,13 @@ The critic gets the views of its team, not the full state with everything the en
 Lanes, jungle and fog are switches in `MatchConfig`, and `three_lanes()` turns them on together. The 1v1 lane keeps its rules, its speed and its trained agents, and stays the place to test ideas in minutes instead of hours. Every step of Milestone 7 was compared with the lane before it, field by field, to show that nothing changed there.
 
 **Cost:** features that only exist on the large map, such as creatures, make the view of an agent depend on the map. An agent can only play the map and team size it was trained for.
+
+## D-016 The client draws in 3D, with models from the public domain
+
+Until 0.7.9 every unit was a flat shape drawn in code. The owner found it not good enough to show anybody, and more flat shapes would not have changed that. Now the same angled view shows real 3D: animated characters, light and shadows. The simulation stays flat, and its messages did not change.
+
+The models are from the KayKit packs, which are CC0: free for every use, with no conditions. Only files the client uses are in the repository, without the animations it does not play, 7 MB in all. What makes the game look like itself is made here: ground, water, team colours, effects and the map.
+
+**Renderer:** Godot's Compatibility renderer, because the client must run next to a training on a laptop without a graphics card.
+
+**Cost:** Godot has to import the models once before the client starts.

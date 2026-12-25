@@ -16,6 +16,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.8.0 - 2026-12-25: a world in 3D
+
+- The client shows the match in 3D: animated heroes, minions and creatures, light and shadows, a paved lane, a stream, a forest, castles and stone towers. The rules did not change.
+- Cloth, armour and shields take the colour of the team.
+- Attacks, abilities, deaths, healing and level-ups have their own animations and effects. A fallen tower leaves a ruin.
+- The camera follows the action by itself. 0 shows the whole map, 1 to 9 follow a hero, Escape returns to the action, and the mouse wheel goes closer.
+- Run `godot --headless --path godot_client --import` once before the first start.
+
 ### 0.7.9 - 2026-12-25: a safer home and stronger towers
 
 Agents trained before this version know another map. They still play, but not as well as measured.

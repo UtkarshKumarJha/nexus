@@ -1,42 +1,102 @@
-extends Node2D
-## Draws the match between the two newest snapshots, so it looks smooth at every speed.
+extends Node3D
+## Shows the match between the two newest snapshots, so it looks smooth at every speed.
 ##
-## Keys: 1 to 9 follow a hero, 0 shows the whole lane. Blue heroes have odd numbers.
+## The camera keeps the living heroes in the picture. Keys: 1 to 9 follow a hero, 0 shows the whole
+## map, Escape returns to the action. The mouse wheel goes closer or further away.
 
 signal happened(event: Dictionary, source: Dictionary, target: Dictionary)
 
-const CLOSE_UP := 2.0
+const LOOKING := Vector3(1, 0, -1) / sqrt(2.0)  ## from the camera, along the ground
+const PITCH := 0.87  ## how steeply it looks down
+const LENS := 30.0  ## degrees from the top of the picture to the bottom
+const CLOSE_UP := 26.0  ## distance from a hero that it follows
+const NEAREST := 36.0  ## and from the action
 const JUMP := 60.0  ## units per second: whoever moved faster did not walk
 
 var map := {}
 var speed := 1.0  ## of the match: 2 is twice as fast
 var units := {}  ## id -> newest state
 var before := {}  ## id -> state one snapshot earlier
-var facing := {}  ## id -> direction on the screen
+var facing := {}  ## id -> direction in world units
+var figures := {}  ## id -> Figure
 var lances: Array = []
-var ruins: Array[Dictionary] = []
 var effects := Effects.new()
-var follow := -1  ## the hero in the middle of the picture, or -1
-var mine := -1  ## the hero this client plays, or -1
 var fog := Fog.new()
+var camera := Camera3D.new()
+var follow := -1  ## the hero in the middle of the picture, or -1
+var whole := false  ## show the whole map
+var mine := -1  ## the hero this client plays, or -1
+var sun := DirectionalLight3D.new()
+var _arena: Arena
+var _ruins := Node3D.new()
+var _reach: Node3D  ## how far the own hero can attack
 var _age := 0.0  ## seconds of the match since the newest snapshot
 var _shown_at := 0.0  ## time of the match in the newest snapshot
 var _gap := 0.05  ## seconds of the match between the two newest snapshots
-var _time := 0.0
+var _focus := Vector3.ZERO
+var _distance := 0.0
+var _zoom := 1.0
 var _pointer := Vector2.ZERO  ## the mouse, in window coordinates
 
 
+func _ready() -> void:
+	camera.fov = LENS
+	camera.far = 400.0
+	for child: Node in [camera, effects, fog, _ruins, _sun(), _sky()]:
+		add_child(child)
+
+
+func _sun() -> DirectionalLight3D:
+	sun.rotation = Vector3(-0.95, -0.9, 0)
+	sun.light_color = Color("fff0d2")
+	sun.light_energy = 0.95
+	sun.shadow_enabled = true
+	sun.shadow_opacity = 0.82
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	return sun
+
+
+func _sky() -> WorldEnvironment:
+	var air := Environment.new()
+	air.background_mode = Environment.BG_COLOR
+	air.background_color = Color("16293a")
+	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	air.ambient_light_color = Color("a9c4ee")
+	air.ambient_light_energy = 0.42
+	air.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	air.tonemap_exposure = 0.92
+	air.glow_enabled = true
+	air.glow_intensity = 0.35
+	air.glow_bloom = 0.0
+	air.adjustment_enabled = true
+	air.adjustment_contrast = 1.08
+	air.adjustment_saturation = 1.12
+	var node := WorldEnvironment.new()
+	node.environment = air
+	return node
+
+
 func start(welcome: Dictionary) -> void:
-	map = welcome.map
+	if welcome.map != map:
+		map = welcome.map
+		if _arena:
+			_arena.queue_free()
+		_arena = Arena.new(map)
+		add_child(_arena)
+		_distance = 0.0
 	_shown_at = 0.0
 	_gap = welcome.tick_seconds
 	units = {}
 	before = {}
 	facing = {}
 	lances = []
-	ruins = []
+	for figure: Figure in figures.values():
+		figure.queue_free()
+	figures = {}
+	for ruin in _ruins.get_children():
+		ruin.queue_free()
 	effects.clear()
-	fog.start(welcome.map)
+	fog.start(map)
 
 
 func show_snapshot(snapshot: Dictionary) -> void:
@@ -51,8 +111,8 @@ func show_snapshot(snapshot: Dictionary) -> void:
 	_shown_at = snapshot.time
 	for id: int in units:
 		if before.has(id):
-			var step := Iso.of(units[id]) - Iso.of(before[id])
-			if step.length() > 0.5:
+			var step := Vector2(units[id].x - before[id].x, units[id].y - before[id].y)
+			if step.length() > 0.03:
 				facing[id] = step.normalized()
 	for event: Dictionary in snapshot.events:
 		_react(event)
@@ -62,33 +122,54 @@ func show_snapshot(snapshot: Dictionary) -> void:
 func _react(event: Dictionary) -> void:
 	var source := known(int(event.source))
 	var target := known(int(event.target))
-	if event.kind == "damage" and not source.is_empty() and not target.is_empty():
-		facing[int(event.source)] = (Iso.of(target) - Iso.of(source)).normalized()
-	if event.kind == "death" and target.get("kind") in ["tower", "base"]:
-		ruins.append(target)
-	effects.add(event, source, target)
+	var actor: Figure = figures.get(int(event.source))
+	var victim: Figure = figures.get(int(event.target))
+	effects.add(event, source, target, figures)
+	match event.kind:
+		"damage":
+			if not source.is_empty() and not target.is_empty():
+				facing[int(event.source)] = Vector2(target.x - source.x, target.y - source.y).normalized()
+			if actor:
+				actor.attack()
+			if victim:
+				victim.hit()
+		"cast":
+			if actor:
+				actor.cast(int(event.amount) - 1)  # 1 is an attack
+		"death":
+			if victim:
+				figures.erase(int(event.target))
+				if target.kind in ["tower", "base"]:
+					victim.reparent(_ruins)
+				victim.fall(speed)
 	happened.emit(event, source, target)
 
 
-## Where the mouse points, in world units.
+## Where the mouse points on the ground, in world units.
 func cursor() -> Vector2:
-	return Iso.GROUND.affine_inverse() * _pointed_at()
+	var from := camera.project_ray_origin(_pointer)
+	var along := camera.project_ray_normal(_pointer)
+	var hit := from - along * (from.y / along.y)
+	return Vector2(hit.x, hit.z)
 
 
-func _pointed_at() -> Vector2:
-	return transform.affine_inverse() * _pointer
+## The place in the window where a spot on the ground is.
+func on_screen(spot: Vector2) -> Vector2:
+	return camera.unproject_position(Vector3(spot.x, 0, spot.y))
 
 
 ## The enemy under the mouse, or nothing.
 func enemy_at_cursor(team: int) -> Dictionary:
 	var best := {}
 	var nearest := INF
-	for unit: Dictionary in units.values():
-		if int(unit.team) == team or unit.hp <= 0.0:
+	for unit: Dictionary in living():
+		if int(unit.team) == team:
 			continue
-		var body := _position_of(unit) - Vector2(0, 0.7 * Iso.UNIT)
-		var distance := body.distance_to(_pointed_at())
-		if distance < (unit.radius + 0.6) * Iso.UNIT and distance < nearest:
+		var spot := _position_of(unit)
+		var body := camera.unproject_position(Vector3(spot.x, 0.8, spot.y))
+		var edge := camera.unproject_position(Vector3(spot.x, 0.8, spot.y) + camera.basis.x * (unit.radius + 0.6))
+		var distance := body.distance_to(_pointer)
+		if distance < body.distance_to(edge) and distance < nearest:
 			best = unit
 			nearest = distance
 	return best
@@ -98,39 +179,117 @@ func known(id: int) -> Dictionary:
 	return units.get(id, before.get(id, {}))
 
 
+func living() -> Array:
+	return units.values().filter(func(unit: Dictionary) -> bool: return unit.hp > 0.0)
+
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		_pointer = event.position
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_pressed() and (event.keycode in range(KEY_0, KEY_9 + 1) or event.keycode == KEY_ESCAPE):
-		follow = maxi(event.keycode - KEY_1, -1) if event.keycode != KEY_ESCAPE else -1
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_UP: _zoom = maxf(_zoom / 1.1, 0.45)
+			MOUSE_BUTTON_WHEEL_DOWN: _zoom = minf(_zoom * 1.1, 1.6)
+	elif event is InputEventKey and event.pressed:
+		if event.keycode in range(KEY_0, KEY_9 + 1):
+			follow = event.keycode - KEY_1
+			whole = event.keycode == KEY_0
+			_zoom = 1.0
+		elif event.keycode == KEY_ESCAPE:
+			follow = mine
+			whole = false
+			_zoom = 1.0
 
 
 func _process(delta: float) -> void:
+	if map.is_empty():
+		return
 	_age += delta * speed
-	_time += delta
-	effects.advance(delta)
+	_show_figures(delta)
+	effects.show_missiles(lances, _age)
+	_show_reach()
 	_move_camera(delta)
-	queue_redraw()
+
+
+func _show_figures(delta: float) -> void:
+	var guarded := [false, false, false]
+	for unit: Dictionary in units.values():
+		if unit.kind == "tower" and unit.hp > 0.0:
+			guarded[int(unit.team)] = true
+	for unit: Dictionary in living():
+		var id := int(unit.id)
+		if not figures.has(id):
+			figures[id] = Figure.new(unit)
+			add_child(figures[id])
+		var step := Vector2.ZERO
+		if before.has(id):
+			step = Vector2(unit.x - before[id].x, unit.y - before[id].y)
+		var ahead: Vector2 = facing.get(id, Vector2.RIGHT if int(unit.team) == 0 else Vector2.LEFT)
+		figures[id].show_state(
+			unit, _position_of(unit), ahead, step.length() > 0.02, guarded[int(unit.team)], delta
+		)
+	for id: int in figures.keys():
+		if not units.has(id) or units[id].hp <= 0.0:  # out of sight
+			figures[id].queue_free()
+			figures.erase(id)
+
+
+func _show_reach() -> void:
+	var hero: Dictionary = units.get(mine, {})
+	if hero.is_empty() or hero.hp <= 0.0:
+		if _reach:
+			_reach.queue_free()
+			_reach = null
+		return
+	if _reach == null:
+		_reach = Shapes.ring(hero.reach + hero.radius, Color(Palette.PALE[mine % 2], 0.4), 0.05, 0.05)
+		add_child(_reach)
+	_reach.position = figures[mine].position + Vector3(0, 0.07, 0)
 
 
 func _move_camera(delta: float) -> void:
-	var picture := get_viewport_rect().size
-	# The whole platform, with a little space around it.
-	var corner := Iso.GROUND.basis_xform(Vector2(map.get("half_length", 30.0), map.get("half_width", 8.0)))
-	var other := Iso.GROUND.basis_xform(Vector2(map.get("half_length", 30.0), -map.get("half_width", 8.0)))
-	var zoom := minf(1.0, minf(picture.x / (2.1 * corner.x), picture.y / (2.2 * absf(other.y))))
-	var focus := Vector2.ZERO
-	for unit: Dictionary in units.values():
-		if unit.kind == "hero" and int(unit.id) == follow:
-			zoom = CLOSE_UP
-			focus = _position_of(unit)
-	var middle := picture / 2.0
-	var glide := 1.0 - exp(-6.0 * delta)
-	scale = scale.lerp(Vector2.ONE * zoom, glide)
-	position = position.lerp(middle - focus * zoom, glide) if position != Vector2.ZERO else middle
+	var corners: Array[Vector2] = []
+	var room := 1.5  # around what must be in the picture
+	var nearest := 0.0
+	if units.has(follow) and not whole:
+		corners = [_position_of(units[follow])]
+		nearest = CLOSE_UP
+	elif not whole:
+		for unit: Dictionary in living():
+			if unit.kind == "hero":
+				corners.append(_position_of(unit))
+		room = 5.0
+		nearest = NEAREST
+	if corners.is_empty():
+		var half := Vector2(map.half_length, map.half_width)
+		corners = [half, -half, Vector2(half.x, -half.y), Vector2(-half.x, half.y)]
+	var picture := get_viewport().get_visible_rect().size
+	var side := Vector3(1, 0, 1) / sqrt(2.0)
+	var low := Vector2(INF, INF)
+	var high := -low
+	for corner in corners:
+		var spot := Vector3(corner.x, 0, corner.y)
+		var seen := Vector2(spot.dot(side), spot.dot(LOOKING))
+		low = low.min(seen)
+		high = high.max(seen)
+	var middle := (low + high) / 2.0
+	var need := (high - low) / 2.0 + Vector2.ONE * room
+	var slope := tan(deg_to_rad(LENS) / 2.0)
+	# The sides must fit in the middle of the picture, and the near edge at its bottom.
+	var distance := maxf(need.x * picture.y / picture.x / slope, need.y * (sin(PITCH) / slope + cos(PITCH)))
+	distance = maxf(distance, nearest) * _zoom
+	var focus := side * middle.x + LOOKING * middle.y
+	var glide := 1.0 - exp(-(5.0 if follow >= 0 else 2.2) * delta)
+	if _distance == 0.0:
+		glide = 1.0
+	_focus = _focus.lerp(focus, glide)
+	_distance = lerpf(_distance, distance, glide)
+	camera.position = _focus + (Vector3.UP * sin(PITCH) - LOOKING * cos(PITCH)) * _distance
+	camera.look_at(_focus)
+	sun.directional_shadow_max_distance = 1.5 * _distance  # as sharp as the picture allows
 
 
 func _position_of(unit: Dictionary) -> Vector2:
@@ -138,49 +297,5 @@ func _position_of(unit: Dictionary) -> Vector2:
 	var old: Dictionary = before.get(int(unit.id), unit)
 	var there := Vector2(old.x, old.y)
 	if here.distance_to(there) > JUMP * _gap:
-		return Iso.of(unit)
-	return Iso.GROUND * there.lerp(here, clampf(_age / _gap, 0.0, 1.0))
-
-
-func _draw() -> void:
-	if map.is_empty():
-		return
-	Scenery.draw(self, map)
-	fog.draw(self)
-	var shown: Array = units.values().filter(
-		func(unit: Dictionary) -> bool: return unit.hp > 0.0
-	)
-	for unit: Dictionary in shown:
-		if unit.kind == "tower" or unit.kind == "hero" and int(unit.id) == mine:
-			Scenery.draw_reach(self, unit, _position_of(unit))
-	for ruin in ruins:
-		Scenery.draw_ruin(self, ruin)
-	effects.draw_below(self)
-	shown.sort_custom(
-		func(a: Dictionary, b: Dictionary) -> bool: return a.y - a.x < b.y - b.x
-	)
-	var guarded := [false, false, false]
-	for unit: Dictionary in shown:
-		if unit.kind == "tower":
-			guarded[int(unit.team)] = true
-	for unit: Dictionary in shown:
-		var id := int(unit.id)
-		var ahead := Vector2(0.87, -0.5) if int(unit.team) == 0 else Vector2(-0.87, 0.5)
-		var walking := before.has(id) and Vector2(
-			unit.x - before[id].x, unit.y - before[id].y
-		).length() > 0.02
-		var pose := {
-			"at": _position_of(unit),
-			"look": facing.get(id, ahead),
-			"time": _time + id * 0.37,
-			"walking": walking,
-			"flash": effects.flash_of(id),
-			"guarded": guarded[int(unit.team)],
-		}
-		UnitArt.draw(self, unit, pose)
-	for lance: Dictionary in lances:
-		var tip := Iso.at(
-			lance.x + lance.aim_x * _age * lance.speed, lance.y + lance.aim_y * _age * lance.speed
-		)
-		UnitArt.draw_lance(self, tip, Iso.at(lance.aim_x, lance.aim_y).normalized(), int(lance.team))
-	effects.draw_above(self)
+		return here
+	return there.lerp(here, clampf(_age / _gap, 0.0, 1.0))
