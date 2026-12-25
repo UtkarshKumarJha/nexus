@@ -6,7 +6,7 @@ extends Node
 signal message_received(message: Dictionary)
 signal status_changed(text: String)  ## empty when all is well
 
-const PROTOCOL := 6
+const PROTOCOL := 7
 const RETRY_SECONDS := 2.0
 
 var server := "ws://127.0.0.1:8765/match"

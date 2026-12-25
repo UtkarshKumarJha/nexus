@@ -2,7 +2,7 @@ class_name Feed
 ## The last things worth telling, newest at the bottom.
 
 const LINES := 5
-const SECONDS := 8.0
+const SECONDS := 8.0  ## that a line stays, however fast the match is played
 
 var _lines: Array[Dictionary] = []  ## {parts: [[text, color], ...], time}
 
@@ -30,11 +30,11 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, time: float,
 
 
 ## Lines end at `corner.x`, so they sit well at the right edge.
-func draw(on: CanvasItem, corner: Vector2, time: float) -> void:
+func draw(on: CanvasItem, corner: Vector2, time: float, speed: float) -> void:
 	var font := ThemeDB.fallback_font
 	var y := corner.y
 	for line in _lines:
-		var left: float = 1.0 - (time - line.time) / SECONDS
+		var left: float = 1.0 - (time - line.time) / (SECONDS * speed)
 		if left <= 0.0:
 			continue
 		var strength := clampf(left * 4.0, 0.0, 1.0)

@@ -159,18 +159,20 @@ Messages are JSON objects with a `type`:
 | From | Type | Contents |
 |---|---|---|
 | Server | `welcome` | First, and at every new match: protocol version, names, seed, map, time limit |
-| Server | `snapshot` | After every tick: units, projectiles, events, outcome. About 1.7 kB for a duel |
+| Server | `snapshot` | After every tick: units, projectiles, events, outcome. About 1.7 kB for a duel. Above 3x speed only up to 60 a second, plus every tick in which a hero, building or jungle creature falls |
 | Server | `stats` | Damage and healing of every hero: each second to spectators, after the match to players |
 | Server | `seats` | Which heroes wait for a person |
+| Server | `speed` | How fast the match is played, and the speeds a spectator can choose: none while people play |
 | Server | `seat`, `refused` | The answer to `join`, or why a message was not accepted |
 | Client | `join` | `seat`: the number of a free hero |
 | Client | `order` | `order` is `walk`, `ability_1` or `ability_2` with `x` and `y`, `attack` with a unit's `target`, or `stop` |
+| Client | `speed` | `speed`: one of the choices. It changes for everyone who watches |
 
 `welcome` carries the protocol version, and the client refuses one it does not know. A client that falls two seconds behind is disconnected, so it can never slow down the match. Messages become binary only if measurement shows a need.
 
 People may give a new order every tick, agents only every fourth. An agent plays exactly as it was trained.
 
-`godot_client/` draws the newest two snapshots and moves units smoothly between them, 0.05 s behind the server. It decides nothing about the game.
+`godot_client/` draws the newest two snapshots and moves units smoothly between them, one snapshot behind the server. It decides nothing about the game.
 
 | File | Contents |
 |---|---|
@@ -180,6 +182,7 @@ People may give a new order every tick, agents only every fourth. An agent plays
 | `hud.gd`, `minimap.gd`, `feed.gd`, `scoreboard.gd` | Clock, health, abilities, seats, result, and an overview of team matches |
 | `fog.gd` | Darkens what the own team does not see |
 | `orders.gd` | Mouse and keys to orders |
+| `speeds.gd` | Buttons for the speed of the match |
 
 With fog of war, snapshots and observations are built for one team and leave out what it cannot see, so a changed client cannot reveal more. `simulation/vision.py` decides for both.
 

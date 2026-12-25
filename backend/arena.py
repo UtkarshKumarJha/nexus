@@ -4,6 +4,7 @@ import asyncio
 import itertools
 import json
 import logging
+import math
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
@@ -15,14 +16,16 @@ from backend.human import Human, OrderError
 from backend.live import LiveMatch
 from backend.players import HUMAN, controller
 from backend.protocol import Message, Shown, snapshot, stats, welcome
-from simulation import MatchConfig, Outcome
+from simulation import EventKind, Kind, MatchConfig, Outcome
 from simulation.config import DT, TICKS_PER_SECOND
 from simulation.replay import Player, load, save
 from training.telemetry import STATS, record
 
 MAX_BEHIND = 2 * TICKS_PER_SECOND  # messages a slow viewer may be late before it is dropped
 CATCH_UP = 0.25  # seconds of delay that are made up for by playing faster; more is lost
-PAUSE = 6.0  # seconds between two matches
+PAUSE = 6.0  # seconds between two matches, at high speed a third of it: enough to read the result
+SPEEDS = (0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 50.0, 100.0)  # what a spectator can choose
+PICTURES = 60  # snapshots per second that are worth sending
 
 log = logging.getLogger("nexus.arena")
 
@@ -56,6 +59,7 @@ class Arena:
         self._tell(viewer, snapshot(self.live))
         self._tell(viewer, stats(self.counted))
         self._tell(viewer, self._seats())
+        self._tell(viewer, self._pace())
         self._check()
         return viewer
 
@@ -80,10 +84,28 @@ class Arena:
                 if not mine:
                     raise OrderError("take a seat first")
                 self.humans[mine[0]].order(self.live.match, message)
+            elif message.get("type") == "speed":
+                if self.humans:
+                    raise OrderError("the speed is fixed while people play")
+                if message.get("speed") not in SPEEDS:
+                    raise OrderError(f"speed must be one of {SPEEDS}")
+                self.change_speed(float(message["speed"]))
             else:
                 raise OrderError(f"unknown message: {message.get('type')!r}")
         except OrderError as problem:
             self._tell(viewer, {"type": "refused", "reason": str(problem)})
+
+    def change_speed(self, speed: float) -> None:
+        """Play faster or slower from now on. Everyone who watches is told."""
+        self.speed = speed
+        self._send(self._pace())
+
+    def _pace(self) -> Message:
+        return {
+            "type": "speed",
+            "speed": self.speed,
+            "choices": [] if self.humans else list(SPEEDS),
+        }
 
     def _sit(self, viewer: Viewer, seat: object) -> None:
         if isinstance(seat, bool) or not isinstance(seat, int | float):
@@ -111,7 +133,7 @@ class Arena:
             for number in itertools.count(1):
                 await self._play()
                 self._finish()
-                await asyncio.sleep(PAUSE / self.speed)
+                await asyncio.sleep(PAUSE / min(max(self.speed, 1.0), 3.0))
                 for human in self.humans.values():
                     human.forget()
                 self._start(number)
@@ -139,30 +161,43 @@ class Arena:
         while self.live.match.outcome is Outcome.ONGOING:
             await self.ready.wait()
             self._tick()
-            self._show()
+            if self._worth_showing():
+                self._show()
             due = max(due + DT / self.speed, clock() - CATCH_UP)
             await asyncio.sleep(max(due - clock(), 0.0))
 
     def _start(self, number: int) -> None:
         self.live = self.make(number)
         self.counted = np.zeros((len(self.live.names), len(STATS)))
+        self.second = 0  # of the match, when the statistics were last sent
 
     def _tick(self) -> None:
         self.live.tick()
         match, events = self.live.match, self.live.match.events
         record(match.entities, self.live.commands, events, len(events), match.rules, self.counted)
 
+    def _worth_showing(self) -> bool:
+        """At high speed most ticks are not sent, but never one that ends a hero or a building."""
+        match = self.live.match
+        every = math.ceil(self.speed * TICKS_PER_SECOND / PICTURES)
+        if match.tick % every == 0 or match.outcome is not Outcome.ONGOING:
+            return True
+        deaths = match.events["target"][match.events["kind"] == EventKind.DEATH]
+        return bool(np.any(match.entities["kind"][deaths] != Kind.MINION))
+
     def _show(self) -> None:
         """Send everybody what they may see: players their team's view, spectators everything."""
         teams = {viewer: seat % 2 for seat, viewer in self.seated.items()}
         views: dict[int | None, Message] = {}
+        second = self.live.match.tick // TICKS_PER_SECOND
+        new_second, self.second = second != self.second, second
         for viewer in list(self.viewers):
             team = teams.get(viewer)
             if team not in views:
                 views[team] = snapshot(self.live, team)
             self._tell(viewer, views[team])
             over = self.live.match.outcome is not Outcome.ONGOING
-            if over or (team is None and self.live.match.tick % TICKS_PER_SECOND == 0):
+            if over or (team is None and new_second):
                 self._tell(viewer, stats(self.counted))
 
     def _send(self, message: Message) -> None:

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://world.gd" id="3"]
 [ext_resource type="Script" path="res://hud.gd" id="4"]
 [ext_resource type="Script" path="res://orders.gd" id="5"]
+[ext_resource type="Script" path="res://speeds.gd" id="6"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -27,3 +28,17 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("4")
+
+[node name="Speeds" type="HBoxContainer" parent="Screen"]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -46.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 4
+script = ExtResource("6")

@@ -9,11 +9,11 @@ from fastapi.testclient import TestClient
 from agents.arena import play_match
 from agents.scripted import pusher, random
 from backend.app import create_app
-from backend.arena import MAX_BEHIND, contest
+from backend.arena import MAX_BEHIND, SPEEDS, contest
 from backend.live import LiveMatch
 from backend.players import controller, learned
 from backend.protocol import PROTOCOL, snapshot, welcome
-from simulation import DECISION_TICKS, Action, MatchConfig, Outcome, state_hash
+from simulation import DECISION_TICKS, Action, EventKind, Kind, MatchConfig, Outcome, state_hash
 from training.lane import Lane
 from training.vector import Matches, Player
 
@@ -62,7 +62,10 @@ def test_a_snapshot_shows_each_living_unit_under_a_number_of_its_own() -> None:
     assert message["tick"] == 1300
 
 
-def test_clients_receive_the_match_from_the_moment_they_connect() -> None:
+def test_clients_receive_the_match_from_the_moment_they_connect(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("backend.arena.PICTURES", 1000)  # every tick, also at this speed
     arena = contest("pusher", "hunter", 5, speed=50.0, config=MatchConfig(time_limit=20.0))
     with TestClient(create_app(arena)) as web, web.websocket_connect("/match") as socket:
         first = socket.receive_json()
@@ -93,7 +96,7 @@ def test_nobody_watching_pauses_and_a_slow_viewer_is_dropped() -> None:
         await asyncio.sleep(0.05)
         assert arena.live.match.tick == 0
         viewer = arena.join()
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(1.0)
         assert viewer not in arena.viewers  # it never read a message
         messages = [viewer.get_nowait() for _ in range(viewer.qsize())]
         assert (len(messages), messages[-1]) == (MAX_BEHIND + 1, None)
@@ -101,6 +104,67 @@ def test_nobody_watching_pauses_and_a_slow_viewer_is_dropped() -> None:
         await asyncio.sleep(0.05)
         assert arena.live.match.tick == paused
         playing.cancel()
+
+    asyncio.run(scenario())
+
+
+def sent(viewer: asyncio.Queue[str | None]) -> list[dict[str, Any]]:
+    return [json.loads(viewer.get_nowait() or "null") for _ in range(viewer.qsize())]
+
+
+def test_a_spectator_sets_the_speed_for_everyone_who_watches() -> None:
+    async def scenario() -> None:
+        arena = contest("idle", "idle", 0)
+        one, two = arena.join(), arena.join()
+        offer = {"type": "speed", "speed": 1.0, "choices": list(SPEEDS)}
+        assert offer in sent(one) and offer in sent(two)
+        arena.receive(one, {"type": "speed", "speed": 50})
+        assert arena.speed == 50.0
+        assert sent(one) == sent(two) == [offer | {"speed": 50.0}]
+        for nonsense in (0, -1, 4, 1e9, "2", None, [2], float("nan")):
+            arena.receive(one, {"type": "speed", "speed": nonsense})
+            assert [message["type"] for message in sent(one)] == ["refused"]
+        assert arena.speed == 50.0
+
+    asyncio.run(scenario())
+
+
+def test_nobody_changes_the_speed_while_people_play() -> None:
+    async def scenario() -> None:
+        arena = contest("human", "idle", 0)
+        viewer = arena.join()
+        assert {"type": "speed", "speed": 1.0, "choices": []} in sent(viewer)
+        arena.receive(viewer, {"type": "speed", "speed": 2.0})
+        assert [message["type"] for message in sent(viewer)] == ["refused"]
+        assert arena.speed == 1.0
+
+    asyncio.run(scenario())
+
+
+def test_a_fast_match_sends_fewer_pictures_but_leaves_out_no_important_death() -> None:
+    async def scenario() -> None:
+        arena = contest("pusher", "hunter", 5, speed=100.0)
+        viewer = arena.join()
+        playing = asyncio.create_task(arena.run())
+        important, shown = set[int](), list[dict[str, Any]]()
+        tick = arena._tick
+
+        def watched_tick() -> None:
+            tick()
+            match = arena.live.match
+            for event in match.events:
+                kind = match.entities["kind"][event["target"]]
+                if event["kind"] == EventKind.DEATH and kind != Kind.MINION:
+                    important.add(match.tick)
+
+        arena._tick = watched_tick  # type: ignore[method-assign]
+        while not shown or shown[-1]["outcome"] == "ongoing":
+            await asyncio.sleep(0.01)
+            shown += [message for message in sent(viewer) if message["type"] == "snapshot"]
+        playing.cancel()
+        ticks = {message["tick"] for message in shown}
+        assert important and important <= ticks
+        assert len(ticks) < shown[-1]["tick"] / 20
 
     asyncio.run(scenario())
 

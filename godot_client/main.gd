@@ -5,6 +5,7 @@ extends Node2D
 @onready var orders: Node = $Orders
 @onready var world: Node2D = $World
 @onready var hud: Control = $Screen/Hud
+@onready var speeds: HBoxContainer = $Screen/Speeds
 
 
 func _ready() -> void:
@@ -12,6 +13,7 @@ func _ready() -> void:
 	hud.world = world
 	world.happened.connect(hud.tell)
 	orders.ordered.connect(connection.send)
+	speeds.chosen.connect(connection.send)
 	connection.message_received.connect(receive)
 	connection.status_changed.connect(_on_status_changed)
 
@@ -26,6 +28,10 @@ func receive(message: Dictionary) -> void:
 			hud.show_snapshot(message)
 		"stats":
 			hud.show_stats(message.heroes)
+		"speed":
+			world.speed = message.speed
+			hud.speed = message.speed
+			speeds.show_speed(message.speed, message.choices)
 		"seats":
 			orders.open_seats = message.free
 			hud.show_seats(message.free)
@@ -38,6 +44,7 @@ func receive(message: Dictionary) -> void:
 func _on_status_changed(text: String) -> void:
 	if text != "":
 		_play(-1)  # whoever reconnects has to take the seat again
+		speeds.hide()
 	hud.show_status(text)
 
 

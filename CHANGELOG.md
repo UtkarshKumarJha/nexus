@@ -16,6 +16,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.7.8 - 2026-12-25: choosing the speed
+
+- Buttons in the game window set the speed while watching: 0.5x, 1x, 2x, 3x, 5x, 10x, 50x, 100x, and one step slower or faster. While people play, the speed is fixed and there are no buttons.
+- At high speed the server sends at most about 60 pictures a second, but never leaves out one in which a hero or building falls.
+- Measured on a live 5v5 match with a trained team: 3x and 10x are exact, 100x reaches about 85x.
+
 ### 0.7.7 - 2026-12-25: lessons for beginners
 
 - **Lessons:** a bot can tell a beginner at every decision what it would do. The advice fades, and then only winning counts (`--lessons 100`). On the large map, beginners without lessons almost always learned to hide. With lessons, three of three trial teams beat the pusher team within 100 updates.

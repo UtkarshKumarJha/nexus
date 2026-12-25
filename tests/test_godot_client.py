@@ -93,6 +93,16 @@ def test_the_client_connects_to_a_running_server() -> None:
 
 
 @needs_godot
+def test_a_spectator_sets_the_speed_with_the_buttons() -> None:
+    arena = contest("pusher", "hunter", 0)
+    with running(arena) as address:
+        output = run_godot("-s", "res://tests/speed.gd", "--", f"--server={address}")
+    assert "buttons \N{MINUS SIGN} 0.5x 1x 2x 3x 5x 10x 50x 100x +" in output
+    assert "10x: 10, faster: 50, slower: 10, slowest: 0.5, and slower: 0.5" in output
+    assert arena.speed == 0.5
+
+
+@needs_godot
 def test_a_person_can_play_with_mouse_and_keyboard() -> None:
     with running(contest("human", "idle", 0, config=MatchConfig(waves_at_once=0))) as address:
         output = run_godot("-s", "res://tests/play.gd", "--", f"--server={address}")

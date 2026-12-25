@@ -9,6 +9,7 @@ const ABILITIES := 54.0  ## added for the heroes whose abilities and orders are 
 var names: Array = ["", ""]
 var time_limit := 0.0
 var time := 0.0
+var speed := 1.0  ## of the match: 2 is twice as fast
 var outcome := "ongoing"
 var status := "Connecting ..."
 var heroes := {}  ## id -> newest state
@@ -79,7 +80,7 @@ func _draw() -> void:
 	_clock()
 	_team(0, Vector2(MARGIN, MARGIN))
 	_team(1, size - Vector2(WIDTH, _height(1)) - Vector2(MARGIN, MARGIN))
-	_feed.draw(self, Vector2(size.x - MARGIN - 10, MARGIN + 16), time)
+	_feed.draw(self, Vector2(size.x - MARGIN - 10, MARGIN + 16), time, speed)
 	if world.follow >= 0:
 		Minimap.draw(self, world, Vector2(MARGIN, size.y - MARGIN))
 	if outcome != "ongoing":

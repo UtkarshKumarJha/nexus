@@ -80,6 +80,7 @@ Press **Enter** in the client to take your seat.
 | S | Stop |
 | 1 to 9, 0 | Follow a hero, or show the whole map |
 | Tab | Scoreboard |
+| Buttons at the bottom | While only agents play: speed from 0.5x to 100x |
 
 Watch teams on the large map, or mix people and bots:
 

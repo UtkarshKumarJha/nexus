@@ -1,15 +1,15 @@
 extends Node2D
-## Draws the match between the two newest snapshots, so 20 updates per second look smooth.
+## Draws the match between the two newest snapshots, so it looks smooth at every speed.
 ##
 ## Keys: 1 to 9 follow a hero, 0 shows the whole lane. Blue heroes have odd numbers.
 
 signal happened(event: Dictionary, source: Dictionary, target: Dictionary)
 
 const CLOSE_UP := 2.0
-const JUMP := 3.0  ## a unit that moved further than this in one tick did not walk
+const JUMP := 60.0  ## units per second: whoever moved faster did not walk
 
 var map := {}
-var tick_seconds := 0.05
+var speed := 1.0  ## of the match: 2 is twice as fast
 var units := {}  ## id -> newest state
 var before := {}  ## id -> state one snapshot earlier
 var facing := {}  ## id -> direction on the screen
@@ -19,14 +19,17 @@ var effects := Effects.new()
 var follow := -1  ## the hero in the middle of the picture, or -1
 var mine := -1  ## the hero this client plays, or -1
 var fog := Fog.new()
-var _age := 0.0  ## seconds since the newest snapshot
+var _age := 0.0  ## seconds of the match since the newest snapshot
+var _shown_at := 0.0  ## time of the match in the newest snapshot
+var _gap := 0.05  ## seconds of the match between the two newest snapshots
 var _time := 0.0
 var _pointer := Vector2.ZERO  ## the mouse, in window coordinates
 
 
 func start(welcome: Dictionary) -> void:
 	map = welcome.map
-	tick_seconds = welcome.tick_seconds
+	_shown_at = 0.0
+	_gap = welcome.tick_seconds
 	units = {}
 	before = {}
 	facing = {}
@@ -43,6 +46,9 @@ func show_snapshot(snapshot: Dictionary) -> void:
 		units[int(unit.id)] = unit
 	lances = snapshot.lances
 	_age = 0.0
+	if snapshot.time > _shown_at:
+		_gap = snapshot.time - _shown_at
+	_shown_at = snapshot.time
 	for id: int in units:
 		if before.has(id):
 			var step := Iso.of(units[id]) - Iso.of(before[id])
@@ -103,7 +109,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	_age += delta
+	_age += delta * speed
 	_time += delta
 	effects.advance(delta)
 	_move_camera(delta)
@@ -131,9 +137,9 @@ func _position_of(unit: Dictionary) -> Vector2:
 	var here := Vector2(unit.x, unit.y)
 	var old: Dictionary = before.get(int(unit.id), unit)
 	var there := Vector2(old.x, old.y)
-	if here.distance_to(there) > JUMP:
+	if here.distance_to(there) > JUMP * _gap:
 		return Iso.of(unit)
-	return Iso.GROUND * there.lerp(here, clampf(_age / tick_seconds, 0.0, 1.0))
+	return Iso.GROUND * there.lerp(here, clampf(_age / _gap, 0.0, 1.0))
 
 
 func _draw() -> void:

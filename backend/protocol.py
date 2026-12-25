@@ -14,7 +14,7 @@ from simulation.match import lane_centres
 from simulation.vision import sees, sees_place, sight
 from training.telemetry import STATS
 
-PROTOCOL = 6
+PROTOCOL = 7
 
 ABILITIES = {
     Hero.KESTREL: ("Lance", "Slipstep"),
@@ -69,7 +69,7 @@ def _turns(config: MatchConfig) -> list[float]:
 
 
 def snapshot(live: Shown, team: int | None = None) -> Message:
-    """Sent after every tick: living units, dead heroes, and what just happened.
+    """Sent after a tick: living units, dead heroes, and what just happened.
 
     For a player it leaves out what their team does not see. Without a team, it holds everything.
     """
