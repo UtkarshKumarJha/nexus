@@ -219,12 +219,22 @@ def test_in_a_contest_the_enemies_points_count_against_you() -> None:
     assert earned.sum(axis=1).tolist() == pytest.approx([5.0, -2.5, 0.0, -2.5])
 
 
+def test_hitting_a_tower_pays_more_than_its_fire_costs(lane: MatchState) -> None:
+    units, earned = lane.entities, np.zeros((2, 5))
+    second = [  # of a hero and a tower that attack each other
+        (EventKind.DAMAGE, BLUE_HERO, RED_TOWER, units["attack_damage"][BLUE_HERO]),
+        (EventKind.DAMAGE, RED_TOWER, BLUE_HERO, units["attack_damage"][RED_TOWER]),
+    ]
+    pushing(units, np.array(second, EVENT), 2, earned)
+    assert earned[BLUE_HERO].sum() > 0.0
+
+
 def test_pushing_pays_for_tower_damage_and_costs_what_the_tower_does(lane: MatchState) -> None:
     units, minion = lane.entities, 6
     units["kind"][minion] = Kind.MINION
     for event, expected in (
-        ((EventKind.DAMAGE, BLUE_HERO, RED_TOWER, 100.0), 0.5),  # a tenth of its hp
-        ((EventKind.DAMAGE, RED_TOWER, BLUE_HERO, 120.0), -1.0),  # a fifth of the hero's
+        ((EventKind.DAMAGE, BLUE_HERO, RED_TOWER, 100.0), 2.0),  # a tenth of its hp
+        ((EventKind.DAMAGE, RED_TOWER, BLUE_HERO, 120.0), -0.5),  # a fifth of the hero's
         ((EventKind.DAMAGE, RED_HERO, BLUE_HERO, 120.0), 0.0),
         ((EventKind.DEATH, RED_TOWER, BLUE_HERO, 0.0), -5.0),
         ((EventKind.DEATH, minion, BLUE_HERO, 0.0), -5.0),

@@ -37,8 +37,10 @@ PRICES = (20.0, 10.0, 5.0, 5.0, 1.0)  # in points; damage: for the full hp of a 
 DEATH = 5.0  # points a hero loses by dying, whoever killed it, when losses count
 TOGETHER = 2.0  # points for everyone who is there when teammates kill a hero
 POINT = 0.02  # so a tower is worth as much as with hints
-TOWER_DAMAGE = 5.0  # points for all of a tower's hp, on top of its price when it falls
-TOWER_FIRE = 5.0  # points a hero loses for its full hp in damage by towers
+# A hero alone at a tower deals 5.5% of its hp a second and loses 20% of its own. Hitting it has to
+# pay more than that costs, or agents never come near: 1.1 points a second against 0.5.
+TOWER_DAMAGE = 20.0  # points for all of a tower's hp, on top of its price when it falls
+TOWER_FIRE = 2.5  # points a hero loses for its full hp in damage by towers
 RECOVERY = 2.0  # points for its full hp of healing at home, while it is low
 LOW = 0.4  # share of hp
 CLOSE = 8.0  # between two bodies: about as far as a hero can strike
