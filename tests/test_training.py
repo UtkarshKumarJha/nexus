@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 import torch
 
+from agents.actor import load_actor
 from agents.checkpoints import checkpoints, load_policy
 from agents.scripted import pusher, random
 from simulation import (
@@ -62,6 +63,10 @@ def test_a_resumed_run_ends_exactly_like_one_that_never_stopped(
     assert [int(path.stem[-6:]) for path in checkpoints(through)] == [0, 2, 4]
     one, two = (load_policy(checkpoints(f)[-1]).state_dict() for f in (through, stopped))
     assert all(torch.equal(one[name], two[name]) for name in one)
+    newest = checkpoints(through)[-1]
+    alone, whole = load_actor(newest), load_policy(newest).player()  # without PyTorch, and with it
+    assert alone.sizes == whole.sizes
+    assert all((a == b).all() for a, b in zip(alone.weights, whole.weights, strict=True))
 
 
 def test_help_for_beginners_fades_to_nothing() -> None:
@@ -161,7 +166,7 @@ def test_results_are_counted_for_each_rival() -> None:
         Matches([(Player.LEARNER, Player.PAST), (Player.PAST, Player.LEARNER)] * 4, 0, game)
     )
     policy = lane.new_policy(hidden=8)
-    lane.rivals = {3: policy, 7: policy}
+    lane.rivals = {3: policy.player(), 7: policy.player()}
     for _ in range(5):
         lane.step(policy.act(lane.views())[0])
     assert sum(lane.against.values()) == 8

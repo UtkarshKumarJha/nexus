@@ -21,6 +21,8 @@ Training calls the simulation directly in the same process. It never goes throug
 
 `training/vector.py` plays many matches at once on several threads, on the same functions.
 
+`agents/policy.py` is the network that learns, in PyTorch. `agents/actor.py` plays with the same network without PyTorch: in live matches, in evaluations, and for the earlier versions that a learner meets.
+
 Inside `simulation/`:
 
 | File | Contents |
@@ -39,6 +41,7 @@ Inside `simulation/`:
 | `levels.py` | Experience from deaths nearby, and what a level gives |
 | `vision.py` | What a team sees |
 | `match.py` | `new_match`, `step`, `state_hash` |
+| `compiled.py` | Where compiled code is kept between two starts |
 | `replay.py` | Recording a match and playing it again |
 
 ## The simulation contract

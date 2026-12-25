@@ -22,6 +22,7 @@ import numba
 import torch
 from torch.utils.tensorboard import SummaryWriter
 
+from agents.actor import load_actor
 from agents.checkpoints import RUNS, checkpoint_path, checkpoints, load_policy
 from agents.policy import Policy
 from simulation.config import MAPS
@@ -105,7 +106,7 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
             if "past" in config.opponents and not lane.rivals:  # new ones, or after a resume
                 for version in past.draw((number - 1) // config.save_every):
                     path = checkpoint_path(folder, version * config.save_every)
-                    lane.rivals[version] = load_policy(path)
+                    lane.rivals[version] = load_actor(path)
             for group in optimiser.param_groups:
                 group["lr"] = config.ppo.learning_rate * (1 - (number - 1) / config.updates)
             lesson = fading(number, config.lessons)

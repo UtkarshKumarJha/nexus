@@ -30,7 +30,7 @@ LANE = 2.0  # walk beside the centre line, where no building is in the way
 DETOUR = 3.0  # how far beside the own base to pass it
 
 
-@njit
+@njit(cache=True)
 def noise(seed: int, tick: int, slot: int, draw: int) -> float:
     """A random number from 0 up to 1 that depends only on its arguments.
 
@@ -44,7 +44,7 @@ def noise(seed: int, tick: int, slot: int, draw: int) -> float:
     return mixed / 2147483648.0
 
 
-@njit
+@njit(cache=True)
 def idle(
     entities: Records,
     rules: np.void,
@@ -57,7 +57,7 @@ def idle(
     order(command, 0.0, 0.0, Action.NONE, -1, 0.0, 0.0)
 
 
-@njit
+@njit(cache=True)
 def random(
     entities: Records,
     rules: np.void,
@@ -79,7 +79,7 @@ def random(
     order(command, math.cos(move), math.sin(move), action, target, math.cos(aim), math.sin(aim))
 
 
-@njit
+@njit(cache=True)
 def pusher(
     entities: Records,
     rules: np.void,
@@ -128,7 +128,7 @@ def pusher(
     walk_around_base(me, rules, command)
 
 
-@njit
+@njit(cache=True)
 def walk_around_base(me: np.void, rules: np.void, command: np.void) -> None:
     """Heroes start behind their own base: if it is on the way, pass it on the nearer side."""
     home = side(me)
@@ -142,7 +142,7 @@ def walk_around_base(me: np.void, rules: np.void, command: np.void) -> None:
     command["move_y"] = beside * home - me["y"]
 
 
-@njit
+@njit(cache=True)
 def helps_now(entities: Records, rules: np.void, slot: int, enemy: int) -> bool:
     """Whether a Bulwark or a Mend is worth its mana. Kestrel keeps its Slipstep for escapes."""
     me = entities[slot]
@@ -153,7 +153,7 @@ def helps_now(entities: Records, rules: np.void, slot: int, enemy: int) -> bool:
     return bool(me["hero"] == Hero.BASTION and near)
 
 
-@njit
+@njit(cache=True)
 def hunter(
     entities: Records,
     rules: np.void,
@@ -191,13 +191,13 @@ def hunter(
         command["action"], command["aim_x"], command["aim_y"] = Action.ABILITY_2, x, y
 
 
-@njit
+@njit(cache=True)
 def in_fountain(me: np.void, rules: np.void) -> bool:
     home_x = rules["hero_spawn_x"] * side(me)
     return bool(math.hypot(me["x"] - home_x, me["y"]) <= rules["fountain_radius"])
 
 
-@njit
+@njit(cache=True)
 def order(
     command: np.void, x: float, y: float, action: int, target: int, aim_x: float, aim_y: float
 ) -> None:
@@ -206,7 +206,7 @@ def order(
     command["action"], command["target"] = action, target
 
 
-@njit
+@njit(cache=True)
 def nearest_enemy_hero(entities: Records, rules: np.void, slot: int) -> int:
     """The nearest one that the team sees, or -1."""
     best, nearest = -1, np.inf
@@ -220,7 +220,7 @@ def nearest_enemy_hero(entities: Records, rules: np.void, slot: int) -> int:
     return best
 
 
-@njit
+@njit(cache=True)
 def best_target(entities: Records, slot: int) -> int:
     """In reach: buildings first, since they win matches, then the unit nearest to death."""
     best, lowest = -1, np.inf
@@ -237,7 +237,7 @@ def best_target(entities: Records, slot: int) -> int:
     return best
 
 
-@njit
+@njit(cache=True)
 def where_to_stand(entities: Records, rules: np.void, slot: int) -> tuple[float, float]:
     """In the own lane, just behind the front of the wave, but outside a tower that would shoot."""
     me = entities[slot]
@@ -258,7 +258,7 @@ def where_to_stand(entities: Records, rules: np.void, slot: int) -> tuple[float,
     return stand * home, lane_y(lane, stand, rules) + LANE * home
 
 
-@njit
+@njit(cache=True)
 def tower_limit(entities: Records, rules: np.void, slot: int) -> tuple[float, bool]:
     """How far a hero can go in its lane before a tower would shoot it, and whether one stands."""
     me = entities[slot]

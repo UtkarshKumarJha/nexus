@@ -3,10 +3,9 @@
 from collections.abc import Callable
 
 import numpy as np
-import torch
 
-from agents.checkpoints import find_checkpoint, load_policy
-from agents.policy import Policy, Views
+from agents.actor import Actor, load_actor
+from agents.checkpoints import find_checkpoint
 from agents.scripted import Bot, hunter, idle, pusher, random
 from backend.human import Human
 from environment.seat import Seat
@@ -23,7 +22,7 @@ def controller(name: str) -> Controller:
     """A bot by its name, `human`, or the trained agent in `run` or `run@update`."""
     if name == HUMAN:
         return Human()
-    return scripted(BOTS[name]) if name in BOTS else learned(load_policy(find_checkpoint(name)))
+    return scripted(BOTS[name]) if name in BOTS else learned(load_actor(find_checkpoint(name)))
 
 
 def scripted(bot: Bot) -> Controller:
@@ -33,13 +32,17 @@ def scripted(bot: Bot) -> Controller:
     return decide
 
 
-def learned(policy: Policy) -> Controller:
+def learned(agent: Actor) -> Controller:
     """The agent sees and does exactly what it could in training."""
+    random, row, decision = (
+        np.random.default_rng(),
+        np.zeros(1, np.int64),
+        np.zeros((1, 3), np.int64),
+    )
 
-    @torch.no_grad()
     def decide(match: MatchState, seat: Seat, seed: int, command: np.void) -> None:
-        views = Views(*(torch.from_numpy(part)[None] for part in seat.look(match)))
-        decisions, _ = policy.act(views)
-        seat.order(match, decisions[0].tolist(), command)
+        views = [part[None] for part in seat.look(match)]
+        agent.act(views, row, random.random((1, 3)), decision)
+        seat.order(match, decision[0], command)
 
     return decide

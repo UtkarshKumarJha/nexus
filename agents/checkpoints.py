@@ -1,10 +1,10 @@
 """Where trained agents are kept, and how to find one by name."""
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import torch
-
-from agents.policy import Policy
+if TYPE_CHECKING:
+    from agents.policy import Policy
 
 RUNS = Path("runs")
 
@@ -29,8 +29,12 @@ def find_checkpoint(name: str) -> Path:
     return found[-1]
 
 
-def load_policy(checkpoint: Path) -> Policy:
-    """The policy in a checkpoint."""
+def load_policy(checkpoint: Path) -> "Policy":
+    """The network in a checkpoint, to go on training it. To play, `load_actor` is enough."""
+    import torch  # only here: whoever just plays should not have to load it
+
+    from agents.policy import Policy
+
     state = torch.load(checkpoint, weights_only=False)  # our own file
     with torch.random.fork_rng(devices=[]):  # a run must not notice that a rival was loaded
         policy = Policy(**state["sizes"])

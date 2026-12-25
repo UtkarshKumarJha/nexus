@@ -15,13 +15,13 @@ from numba import njit
 from simulation.contracts import Hero, Kind, Records
 
 
-@njit
+@njit(cache=True)
 def is_hero(unit: np.void, hero: int, rules: np.void) -> bool:
     """Whether this unit is that hero and passives count."""
     return bool(rules["passives"] and unit["kind"] == Kind.HERO and unit["hero"] == hero)
 
 
-@njit
+@njit(cache=True)
 def keen_eye(attacker: np.void, target: np.void, rules: np.void) -> float:
     """By how much a basic attack is multiplied."""
     weak = target["hp"] < rules["keen_eye_below"] * target["max_hp"]
@@ -30,7 +30,7 @@ def keen_eye(attacker: np.void, target: np.void, rules: np.void) -> float:
     return 1.0
 
 
-@njit
+@njit(cache=True)
 def old_stone(unit: np.void, rules: np.void) -> float:
     """By how much damage taken is multiplied."""
     hurt = unit["hp"] < rules["old_stone_below"] * unit["max_hp"]
@@ -39,7 +39,7 @@ def old_stone(unit: np.void, rules: np.void) -> float:
     return 1.0
 
 
-@njit
+@njit(cache=True)
 def groves_breath(entities: Records, slot: int, rules: np.void) -> float:
     """The share of its hp that a hero recovers per second. Two Willows are no better than one."""
     me = entities[slot]

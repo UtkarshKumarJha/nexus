@@ -6,7 +6,7 @@ from numba import njit
 BEND = 3.0  # behind its tower, a side lane starts to bend towards the base
 
 
-@njit
+@njit(cache=True)
 def lane_y(centre: float, x: float, rules: np.void) -> float:
     """The middle of a lane at some x, for the lane whose middle section lies at y = centre."""
     bend_x = rules["tower_x"] + BEND
@@ -14,7 +14,7 @@ def lane_y(centre: float, x: float, rules: np.void) -> float:
     return float(centre * min(max(share, 0.0), 1.0))
 
 
-@njit
+@njit(cache=True)
 def lane_centre(number: int, home: float, rules: np.void) -> float:
     """Lanes as a team counts them: the middle, then its left and its right. `home` is its side."""
     if rules["lanes"] == 1 or number % 3 == 0:

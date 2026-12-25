@@ -36,7 +36,7 @@ def test_a_trained_agent_controls_a_hero() -> None:
         policy.actor[-1].get_parameter("bias")[1] = 1e4  # always walk forward
     for slot, forward in ((0, 1.0), (1, -1.0)):
         players = [controller("idle"), controller("idle")]
-        players[slot] = learned(policy)
+        players[slot] = learned(policy.player())
         shown = LiveMatch(("a", "b"), players, seed=0)
         start = shown.match.entities["x"][slot]
         for _ in range(10 * DECISION_TICKS):

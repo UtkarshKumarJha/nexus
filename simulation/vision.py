@@ -10,7 +10,7 @@ from numba import njit
 from simulation.contracts import Kind, Records
 
 
-@njit
+@njit(cache=True)
 def sight(unit: np.void, rules: np.void) -> float:
     """How far a unit sees, measured from its centre."""
     if unit["kind"] == Kind.HERO:
@@ -20,7 +20,7 @@ def sight(unit: np.void, rules: np.void) -> float:
     return float(rules["wave_sight"] if unit["kind"] == Kind.MINION else 0.0)
 
 
-@njit
+@njit(cache=True)
 def sees_place(entities: Records, rules: np.void, team: int, x: float, y: float) -> bool:
     if rules["fog"] == 0:
         return True
@@ -32,7 +32,7 @@ def sees_place(entities: Records, rules: np.void, team: int, x: float, y: float)
     return False
 
 
-@njit
+@njit(cache=True)
 def sees(entities: Records, rules: np.void, team: int, slot: int) -> bool:
     unit = entities[slot]
     if unit["team"] == team or unit["kind"] in (Kind.TOWER, Kind.BASE):
@@ -40,7 +40,7 @@ def sees(entities: Records, rules: np.void, team: int, slot: int) -> bool:
     return bool(sees_place(entities, rules, team, unit["x"], unit["y"]))
 
 
-@njit
+@njit(cache=True)
 def visible(entities: Records, rules: np.void, team: int) -> npt.NDArray[np.bool_]:
     """For every slot, whether the team sees the unit in it."""
     result = np.zeros(len(entities), np.bool_)

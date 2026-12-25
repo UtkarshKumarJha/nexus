@@ -12,12 +12,12 @@ from simulation.contracts import EventKind, Kind, Records
 RECOVERY = 0.2  # share of maximum hp per second while nobody fights it
 
 
-@njit
+@njit(cache=True)
 def is_creature(unit: np.void) -> bool:
     return bool(unit["kind"] == Kind.CAMP or unit["kind"] == Kind.WARDEN)
 
 
-@njit
+@njit(cache=True)
 def creatures_rest(entities: Records, rules: np.void, tick: int) -> None:
     """Return after death, give up a chase that leads too far, and recover when left alone."""
     for unit in entities:
@@ -35,7 +35,7 @@ def creatures_rest(entities: Records, rules: np.void, tick: int) -> None:
             unit["hp"] = min(unit["hp"] + RECOVERY * unit["max_hp"] * DT, unit["max_hp"])
 
 
-@njit
+@njit(cache=True)
 def creatures_fight_back(entities: Records, log: Log, rules: np.void, tick: int) -> None:
     """Go for the nearest hero who hurt it this tick. A defeated Warden strengthens the winners."""
     events, used = log

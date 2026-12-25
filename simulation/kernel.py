@@ -1,8 +1,7 @@
 """One tick of the game, compiled. Plain loops, so it also runs with NUMBA_DISABLE_JIT=1.
 
 No fastmath: it would let the compiler reorder arithmetic and break reproducibility.
-No cache=True: numba only watches the file a function is in, so after a change to another file it
-would silently keep running with the old constants.
+What is compiled is kept on disk, in a folder for each version of the code: see `compiled.py`.
 """
 
 import math
@@ -22,7 +21,7 @@ from simulation.passives import groves_breath
 from simulation.towers import towers_choose, towers_defend
 
 
-@njit
+@njit(cache=True)
 def advance(
     entities: Records,
     projectiles: Records,
@@ -59,7 +58,7 @@ def advance(
     return outcome(entities, tick + 1 >= rules["time_limit"]), log[1][0]
 
 
-@njit
+@njit(cache=True)
 def check_commands(commands: Records, units: int) -> None:
     """Refuse malformed commands before anything has changed."""
     for command in commands:
@@ -73,7 +72,7 @@ def check_commands(commands: Records, units: int) -> None:
             raise ValueError("target is not an entity slot")
 
 
-@njit
+@njit(cache=True)
 def revive_and_recover(entities: Records, heroes: int, log: Log, rules: np.void, tick: int) -> None:
     for slot in range(heroes):
         hero = entities[slot]
@@ -95,7 +94,7 @@ def revive_and_recover(entities: Records, heroes: int, log: Log, rules: np.void,
         hero["hp"], hero["mana"] = min(hp, hero["max_hp"]), min(mana, hero["max_mana"])
 
 
-@njit
+@njit(cache=True)
 def heroes_act(
     entities: Records,
     projectiles: Records,
@@ -116,7 +115,7 @@ def heroes_act(
             cast(entities, projectiles, hits, log, rules, tick, slot, command)
 
 
-@njit
+@njit(cache=True)
 def others_act(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int) -> None:
     for slot in range(len(entities)):
         unit = entities[slot]
@@ -126,7 +125,7 @@ def others_act(entities: Records, hits: Hits, log: Log, rules: np.void, tick: in
             attack(entities, hits, log, rules, tick, slot, unit["target"])
 
 
-@njit
+@njit(cache=True)
 def outcome(entities: Records, time_is_up: bool) -> Outcome:
     """A fallen base decides the match. After that, time: the healthier buildings win."""
     blue_lost = red_lost = False

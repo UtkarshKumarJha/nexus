@@ -17,7 +17,7 @@ from simulation.config import DT
 from simulation.contracts import Action, EventKind, Hero, Kind, Records
 
 
-@njit
+@njit(cache=True)
 def price(hero: int, action: int, rules: np.void) -> tuple[float, int]:
     """The mana that an ability costs, and the ticks until it is ready again."""
     first = action == Action.ABILITY_1
@@ -34,7 +34,7 @@ def price(hero: int, action: int, rules: np.void) -> tuple[float, int]:
     return rules["slipstep_mana"], rules["slipstep_cooldown"]
 
 
-@njit
+@njit(cache=True)
 def missile(hero: int, rules: np.void) -> tuple[float, float, float, float]:
     """Speed, range, radius and damage of a hero's projectile. Bastion has none: its range is 0."""
     if hero == Hero.BASTION:
@@ -49,14 +49,14 @@ def missile(hero: int, rules: np.void) -> tuple[float, float, float, float]:
     return rules["lance_speed"], rules["lance_range"], rules["lance_radius"], rules["lance_damage"]
 
 
-@njit
+@njit(cache=True)
 def is_ready(unit: np.void, action: int, rules: np.void, tick: int) -> bool:
     mana, _ = price(unit["hero"], action, rules)
     ready = unit["ability_1_ready"] if action == Action.ABILITY_1 else unit["ability_2_ready"]
     return bool(tick >= ready and unit["mana"] >= mana)
 
 
-@njit
+@njit(cache=True)
 def cast(
     entities: Records,
     projectiles: Records,
@@ -102,7 +102,7 @@ def cast(
         me["dash_x"], me["dash_y"] = x * step, y * step
 
 
-@njit
+@njit(cache=True)
 def quake(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int, slot: int) -> None:
     for other in range(len(entities)):
         if can_be_struck(entities, slot, other) and (
@@ -113,7 +113,7 @@ def quake(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int, sl
             hits[2][other] = max(hits[2][other], rules["quake_stun"])
 
 
-@njit
+@njit(cache=True)
 def mend(entities: Records, log: Log, rules: np.void, slot: int) -> None:
     """Heal whoever has the smallest share of hp left among the near heroes of the own team."""
     best = weakest_ally(entities, rules, slot)
@@ -123,7 +123,7 @@ def mend(entities: Records, log: Log, rules: np.void, slot: int) -> None:
     emit(log, EventKind.HEAL, slot, best, amount)
 
 
-@njit
+@njit(cache=True)
 def weakest_ally(entities: Records, rules: np.void, slot: int) -> int:
     """May be the hero itself."""
     me, best, lowest = entities[slot], slot, np.inf
@@ -137,13 +137,13 @@ def weakest_ally(entities: Records, rules: np.void, slot: int) -> int:
     return best
 
 
-@njit
+@njit(cache=True)
 def growth(me: np.void, rules: np.void) -> float:
     """What levels add to an ability."""
     return float((me["level"] - 1) * rules["ability_per_level"])
 
 
-@njit
+@njit(cache=True)
 def can_be_struck(entities: Records, slot: int, other: int) -> bool:
     """Abilities strike living enemies and creatures, never buildings."""
     unit = entities[other]
@@ -154,7 +154,7 @@ def can_be_struck(entities: Records, slot: int, other: int) -> bool:
     )
 
 
-@njit
+@njit(cache=True)
 def fly(
     entities: Records, projectiles: Records, hits: Hits, log: Log, rules: np.void, tick: int
 ) -> None:

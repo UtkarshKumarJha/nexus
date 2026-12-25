@@ -21,7 +21,7 @@ type Hits = tuple[
 ]
 
 
-@njit
+@njit(cache=True)
 def emit(log: Log, kind: int, source: int, target: int, amount: float) -> None:
     events, used = log
     if used[0] == len(events):
@@ -31,13 +31,13 @@ def emit(log: Log, kind: int, source: int, target: int, amount: float) -> None:
     used[0] += 1
 
 
-@njit
+@njit(cache=True)
 def gap(a: np.void, b: np.void) -> float:
     """Distance between the edges of two bodies. Negative when they overlap."""
     return math.sqrt((a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2) - a["radius"] - b["radius"]
 
 
-@njit
+@njit(cache=True)
 def is_protected(entities: Records, unit: np.void) -> bool:
     """A base cannot be hurt before one of its team's towers has fallen."""
     if unit["kind"] != Kind.BASE:
@@ -48,7 +48,7 @@ def is_protected(entities: Records, unit: np.void) -> bool:
     return True
 
 
-@njit
+@njit(cache=True)
 def can_attack(entities: Records, source: int, target: int) -> bool:
     attacker, victim = entities[source], entities[target]
     return (
@@ -60,7 +60,7 @@ def can_attack(entities: Records, source: int, target: int) -> bool:
     )
 
 
-@njit
+@njit(cache=True)
 def hit(
     entities: Records,
     hits: Hits,
@@ -81,7 +81,7 @@ def hit(
     emit(log, EventKind.DAMAGE, source, target, amount)
 
 
-@njit
+@njit(cache=True)
 def attack(
     entities: Records, hits: Hits, log: Log, rules: np.void, tick: int, source: int, target: int
 ) -> bool:
@@ -95,7 +95,7 @@ def attack(
     return True
 
 
-@njit
+@njit(cache=True)
 def settle(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int) -> None:
     """Apply everything that landed this tick at once."""
     damage, first, stun, root = hits
@@ -125,7 +125,7 @@ def settle(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int) -
                     entities[killer]["kills"] += 1
 
 
-@njit
+@njit(cache=True)
 def who_killed(damage: npt.NDArray[np.float64], first: npt.NDArray[np.int64]) -> int:
     """The first to hit, from the team that did more damage this tick, or -1 for a tie.
 

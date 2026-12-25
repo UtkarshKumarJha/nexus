@@ -10,7 +10,6 @@ import argparse
 import logging
 from pathlib import Path
 
-import torch
 import uvicorn
 
 from backend.app import create_app
@@ -33,7 +32,6 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8765)
     given = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
-    torch.set_num_threads(1)  # one small decision at a time
     if given.replay:
         arena = rerun(given.replay, given.speed)
     else:

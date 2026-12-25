@@ -24,6 +24,17 @@ ABILITIES = {
 
 SHOWN_STATS = ("hero_damage", "building_damage", "healing")
 
+# What a snapshot tells about units, by its name in the simulation.
+SHOWN = (
+    *("x", "y", "hp", "max_hp", "mana", "max_mana", "radius", "attack_range", "kind", "team"),
+    *("hero", "level", "kills", "deaths", "spawned_at", "strong_until", "shield", "shield_until"),
+    *("stunned_until", "rooted_until", "respawn_at", "ability_1_ready", "ability_2_ready"),
+)
+HERO = int(Kind.HERO)
+KIND_NAMES = [kind.name.lower() for kind in Kind]
+HERO_NAMES = [hero.name.lower() for hero in Hero]
+EVENT_NAMES = [kind.name.lower() for kind in EventKind]
+
 type Message = dict[str, Any]
 
 
@@ -75,56 +86,64 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
     """
     match = live.match
     entities, rules = match.entities, match.rules
+    # Plain numbers, one list for each field: reading a record field by field is ten times slower.
+    column = {name: entities[name].tolist() for name in SHOWN}
+    kinds, hps, teams = column["kind"], column["hp"], column["team"]
+    ids = [born * len(kinds) + slot for slot, born in enumerate(column["spawned_at"])]
+    eyes: dict[int, float] = {}  # how far each kind of unit sees
 
     def seen(slot: int) -> bool:
         return team is None or slot < 0 or bool(sees(entities, rules, team, slot))
 
-    def seconds(until: int) -> float:
-        return round(max(int(until) - match.tick, 0) * DT, 2)
+    def seconds(name: str, slot: int) -> float:
+        return round(max(column[name][slot] - match.tick, 0) * DT, 2)
 
     units, hidden = [], []
-    for slot, unit in enumerate(entities):
-        kind = Kind(int(unit["kind"]))
-        alive = unit["hp"] > 0.0
-        if not alive and kind != Kind.HERO:
+    for slot, kind in enumerate(kinds):
+        alive, is_hero = hps[slot] > 0.0, kind == HERO
+        if not alive and not is_hero:
             continue
         if alive and not seen(slot):
-            if kind == Kind.HERO:
-                score: Message = {"hero": Hero(int(unit["hero"])).name.lower()}
-                score |= {name: int(unit[name]) for name in ("team", "level", "kills", "deaths")}
-                hidden.append({"id": slot} | score)
+            if is_hero:
+                score: Message = {"hero": HERO_NAMES[column["hero"][slot]]}
+                score |= {name: column[name][slot] for name in ("team", "level", "kills", "deaths")}
+                hidden.append({"id": ids[slot]} | score)
             continue
+        if kind not in eyes:
+            eyes[kind] = sight(entities[slot], rules)
         shown: Message = {
-            "id": unit_id(live, slot),
-            "kind": kind.name.lower(),
-            "team": int(unit["team"]),
-            "x": round(float(unit["x"]), 3),
-            "y": round(float(unit["y"]), 3),
-            "hp": round(float(unit["hp"]), 1),
-            "max_hp": float(unit["max_hp"]),
-            "radius": float(unit["radius"]),
-            "reach": float(unit["attack_range"]),
-            "sight": sight(unit, rules),
+            "id": ids[slot],
+            "kind": KIND_NAMES[kind],
+            "team": teams[slot],
+            "x": round(column["x"][slot], 3),
+            "y": round(column["y"][slot], 3),
+            "hp": round(hps[slot], 1),
+            "max_hp": column["max_hp"][slot],
+            "radius": column["radius"][slot],
+            "reach": column["attack_range"][slot],
+            "sight": eyes[kind],
         }
-        if kind == Kind.HERO:
-            hero = Hero(int(unit["hero"]))
+        if is_hero:
+            hero = column["hero"][slot]
             shown |= {
-                "hero": hero.name.lower(),
-                "mana": round(float(unit["mana"]), 1),
-                "max_mana": float(unit["max_mana"]),
-                "level": int(unit["level"]),
-                "kills": int(unit["kills"]),
-                "deaths": int(unit["deaths"]),
-                "strong": seconds(unit["strong_until"]),
-                "shield": round(float(unit["shield"]), 1) if seconds(unit["shield_until"]) else 0.0,
-                "held": max(seconds(unit["stunned_until"]), seconds(unit["rooted_until"])),
-                "back_in": seconds(unit["respawn_at"]),
+                "hero": HERO_NAMES[hero],
+                "mana": round(column["mana"][slot], 1),
+                "max_mana": column["max_mana"][slot],
+                "level": column["level"][slot],
+                "kills": column["kills"][slot],
+                "deaths": column["deaths"][slot],
+                "strong": seconds("strong_until", slot),
+                "shield": round(column["shield"][slot], 1)
+                if seconds("shield_until", slot)
+                else 0.0,
+                "held": max(seconds("stunned_until", slot), seconds("rooted_until", slot)),
+                "back_in": seconds("respawn_at", slot),
                 "abilities": [
-                    {"name": name, "wait": seconds(unit[f"ability_{i}_ready"])}
-                    for i, name in enumerate(ABILITIES[hero], start=1)
+                    {"name": name, "wait": seconds(f"ability_{i}_ready", slot)}
+                    for i, name in enumerate(ABILITIES[Hero(hero)], start=1)
                 ],
                 # The plans of the other team are nobody's business.
-                "doing": _doing(live, slot) if team in (None, unit["team"]) else None,
+                "doing": _doing(live, slot, ids) if team in (None, teams[slot]) else None,
             }
         units.append(shown)
     return {
@@ -137,36 +156,37 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
         "lances": [
             {
                 "id": owner,
-                "team": int(match.entities["team"][owner]),
-                "speed": float(missile(match.entities["hero"][owner], rules)[0]),
-                **{k: round(float(lance[k]), 3) for k in ("x", "y", "aim_x", "aim_y")},
+                "team": teams[owner],
+                "speed": float(missile(column["hero"][owner], rules)[0]),
+                "x": round(x, 3),
+                "y": round(y, 3),
+                "aim_x": round(aim_x, 3),
+                "aim_y": round(aim_y, 3),
             }
-            for owner, lance in enumerate(match.projectiles)
-            if lance["left"] > 0.0
-            and (team is None or sees_place(entities, rules, team, lance["x"], lance["y"]))
+            for owner, (x, y, aim_x, aim_y, left) in enumerate(match.projectiles.tolist())
+            if left > 0.0 and (team is None or sees_place(entities, rules, team, x, y))
         ],
         "events": [
             {
-                "kind": EventKind(int(event["kind"])).name.lower(),
-                "source": unit_id(live, int(event["source"])),
-                "target": unit_id(live, int(event["target"])),
-                "amount": float(event["amount"]),
+                "kind": EVENT_NAMES[kind],
+                "source": ids[source] if source >= 0 else -1,
+                "target": ids[target] if target >= 0 else -1,
+                "amount": amount,
             }
-            for event in match.events
-            if seen(int(event["source"])) and seen(int(event["target"]))
+            for kind, source, target, amount in match.events.tolist()
+            if seen(source) and seen(target)
         ],
     }
 
 
-def _doing(live: Shown, slot: int) -> Message:
-    command = live.commands[slot]
-    action = Action(int(command["action"]))
+def _doing(live: Shown, slot: int, ids: list[int]) -> Message:
+    move_x, move_y, _, _, action, target = live.commands[slot].item()
     casts = action in (Action.ABILITY_1, Action.ABILITY_2)
     names = ABILITIES[Hero(int(live.match.entities["hero"][slot]))]
     return {
-        "action": names[action - Action.ABILITY_1] if casts else action.name.lower(),
-        "target": unit_id(live, int(command["target"])) if action == Action.ATTACK else -1,
-        "walking": bool(command["move_x"] or command["move_y"]),
+        "action": names[action - Action.ABILITY_1] if casts else Action(action).name.lower(),
+        "target": ids[target] if action == Action.ATTACK and target >= 0 else -1,
+        "walking": bool(move_x or move_y),
     }
 
 
@@ -179,11 +199,3 @@ def stats(counted: npt.NDArray[np.float64]) -> Message:
             for row in counted.tolist()
         ],
     }
-
-
-def unit_id(live: Shown, slot: int) -> int:
-    """Minions use slots again, so a number that belongs to one unit only. -1 is nobody."""
-    if slot < 0:
-        return -1
-    entities = live.match.entities
-    return int(entities["spawned_at"][slot]) * len(entities) + slot

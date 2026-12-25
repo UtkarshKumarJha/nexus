@@ -18,8 +18,8 @@ import numba
 import numpy as np
 import torch
 
-from agents.checkpoints import find_checkpoint, load_policy
-from agents.policy import Policy
+from agents.actor import Actor, load_actor
+from agents.checkpoints import find_checkpoint
 from simulation import MatchConfig, Outcome, Team
 from simulation.config import MAPS, TICKS_PER_SECOND, to_ticks
 from training.lane import Lane
@@ -27,13 +27,12 @@ from training.run import THREADS
 from training.telemetry import STATS, TICKS
 from training.vector import Matches, Player
 
-type Contestant = Policy | Player
+type Contestant = Actor | Player
 
 SEED = 10**9  # training seeds are far below
 BOTS = (Player.IDLE, Player.RANDOM, Player.PUSHER, Player.HUNTER)
 
 
-@torch.no_grad()
 def evaluate(
     who: Contestant,
     opponent: Contestant,
@@ -42,21 +41,21 @@ def evaluate(
     game: MatchConfig | None = None,
 ) -> dict[str, float]:
     """Results of `who` over whole matches against `opponent`, and the habits of its heroes."""
-    me = Player.LEARNER if isinstance(who, Policy) else who
-    other = Player.PAST if isinstance(opponent, Policy) else opponent
+    me = Player.LEARNER if isinstance(who, Actor) else who
+    other = Player.PAST if isinstance(opponent, Actor) else opponent
     teams = np.arange(matches) % 2
     lane = Lane(
         Matches([(me, other) if team == 0 else (other, me) for team in teams], seed, game),
-        rivals={0: opponent} if isinstance(opponent, Policy) else {},
+        rivals={0: opponent} if isinstance(opponent, Actor) else {},
     )
     torch.manual_seed(seed)
-    decisions = torch.zeros((int(lane.seats.sum()), 3), dtype=torch.long)
+    decisions = np.zeros((*lane.seats.shape, 3), np.int64)
     outcomes = np.full(matches, Outcome.ONGOING)
     stats = np.zeros((matches, len(STATS)))
     while (outcomes == Outcome.ONGOING).any():
-        if isinstance(who, Policy):
-            decisions, _ = who.act(lane.views())
-        lane.step(decisions)
+        if isinstance(who, Actor):
+            lane.decide(who, lane.seats, decisions)
+        lane.play(decisions)
         ended = (outcomes == Outcome.ONGOING) & (lane.matches.outcomes != Outcome.ONGOING)
         outcomes[ended] = lane.matches.outcomes[ended]  # only the first match of each row counts
         by_team = lane.matches.final_stats.reshape(matches, -1, len(Team), len(STATS)).mean(axis=1)
@@ -70,7 +69,7 @@ def contestant(name: str) -> Contestant:
     """A scripted bot, or the agent in `run` or `run@update`."""
     if name.upper() in Player.__members__:
         return Player[name.upper()]
-    return load_policy(find_checkpoint(name))
+    return load_actor(find_checkpoint(name))
 
 
 def summary(won: Any, drawn: Any, in_time: Any, stats: Any) -> dict[str, float]:
@@ -142,7 +141,7 @@ def main() -> None:
     game = MAPS[given.map](given.heroes)
     report = {bot.name.lower(): evaluate(who, bot, given.matches, game=game) for bot in BOTS}
     print(table(report))
-    if isinstance(who, Policy):
+    if isinstance(who, Actor):
         checkpoint = find_checkpoint(given.name)
         written = checkpoint.with_name(checkpoint.stem.replace("checkpoint", "evaluation"))
         kept = {"seed": SEED, "matches": given.matches} | report

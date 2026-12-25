@@ -8,6 +8,7 @@ import numpy.typing as npt
 import torch
 from torch import Tensor
 
+from agents.actor import Actor
 from agents.policy import Policy, Views
 from simulation import Outcome
 from training.vector import Matches, Player
@@ -16,10 +17,10 @@ from training.vector import Matches, Player
 class Lane:
     """Every seat held by the learner is one decision maker.
 
-    `rivals` are the policies that play the PAST seats, by version. They share those seats equally.
+    `rivals` are the agents that play the PAST seats, by version. They share those seats equally.
     """
 
-    def __init__(self, matches: Matches, rivals: dict[int, Policy] | None = None) -> None:
+    def __init__(self, matches: Matches, rivals: dict[int, Actor] | None = None) -> None:
         self.matches = matches
         self.rivals = rivals or {}
         self.seats = matches.players == Player.LEARNER
@@ -35,7 +36,9 @@ class Lane:
         return Policy(features, moves, actions, targets, hidden, team)
 
     def views(self) -> Views:
-        return self._views(self.seats)
+        m = self.matches
+        seen = (m.observations, m.move_masks, m.action_masks, m.target_masks)
+        return Views(*(torch.from_numpy(part[self.seats]) for part in seen))  # this copies
 
     def overview(self) -> Tensor:
         """The views of each decision maker's whole team, its own first."""
@@ -48,24 +51,34 @@ class Lane:
         """What the pusher would decide now in the learner's place, (B, 3)."""
         return torch.from_numpy(self.matches.advice()[self.seats])
 
-    def _views(self, seats: npt.NDArray[np.bool_]) -> Views:
-        m = self.matches
+    def decide(
+        self, agent: Actor, seats: npt.NDArray[np.bool_], everyone: npt.NDArray[np.int64]
+    ) -> None:
+        """Let an agent fill in the decisions of these seats, (match, seat, 3)."""
+        m, rows = self.matches, np.flatnonzero(seats)
         seen = (m.observations, m.move_masks, m.action_masks, m.target_masks)
-        return Views(*(torch.from_numpy(part[seats]) for part in seen))  # picking seats copies
+        flat = [part.reshape(-1, *part.shape[2:]) for part in seen]
+        luck = torch.rand((len(rows), 3), dtype=torch.float64).numpy()  # saved with every run
+        agent.act(flat, rows, luck, everyone.reshape(-1, 3))
 
     def step(self, decisions: Tensor) -> tuple[Tensor, Tensor]:
         everyone = np.zeros((*self.seats.shape, 3), np.int64)
         everyone[self.seats] = decisions.numpy()
-        for rival, seats in self._rival_seats():
-            everyone[seats] = rival.act(self._views(seats))[0].numpy()
-        over = self.matches.step(everyone)
-        for match in np.flatnonzero(over):
-            self._count(int(match))
+        over = self.play(everyone)
         rewards = self.matches.reward_parts.sum(axis=2)[self.seats]
         ended = np.broadcast_to(over[:, None], self.seats.shape)[self.seats]
         return torch.from_numpy(rewards).float(), torch.from_numpy(ended)
 
-    def _rival_seats(self) -> Iterator[tuple[Policy, npt.NDArray[np.bool_]]]:
+    def play(self, everyone: npt.NDArray[np.int64]) -> npt.NDArray[np.bool_]:
+        """Add what the rivals decide, and play. Returns which matches ended."""
+        for rival, seats in self._rival_seats():
+            self.decide(rival, seats, everyone)
+        over = self.matches.step(everyone)
+        for match in np.flatnonzero(over):
+            self._count(int(match))
+        return over
+
+    def _rival_seats(self) -> Iterator[tuple[Actor, npt.NDArray[np.bool_]]]:
         versions, past = self._versions(), self.matches.players == Player.PAST
         for version, rival in self.rivals.items():
             seats = past & (versions == version)[:, None]

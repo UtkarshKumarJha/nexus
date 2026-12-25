@@ -1,8 +1,12 @@
 """Guarantees that hold for whole processes, so each one is checked in a fresh interpreter."""
 
 import os
+import shutil
 import subprocess
 import sys
+from pathlib import Path
+
+from simulation.compiled import PACKAGES, ROOT, fingerprint
 
 PLAY = """
 import sys
@@ -56,3 +60,19 @@ def test_a_replay_is_identical_across_processes_and_without_the_compiler() -> No
 
 def test_simulation_and_bots_load_nothing_but_numpy_and_numba() -> None:
     assert printed(start(IMPORTS)) == ["[]"]
+
+
+def test_a_live_match_does_without_pytorch() -> None:
+    """Loading it takes longer than everything else together, and more memory."""
+    assert printed(start("import sys, backend.__main__; print('torch' in sys.modules)")) == [
+        "False"
+    ]
+
+
+def test_any_change_to_the_rules_leads_to_newly_compiled_code(tmp_path: Path) -> None:
+    for name in PACKAGES:
+        shutil.copytree(ROOT / name, tmp_path / name, ignore=shutil.ignore_patterns("__pycache__"))
+    assert fingerprint(tmp_path) == fingerprint()
+    config = tmp_path / "simulation/config.py"
+    config.write_text(config.read_text().replace("TICKS_PER_SECOND = 20", "TICKS_PER_SECOND = 10"))
+    assert fingerprint(tmp_path) != fingerprint()

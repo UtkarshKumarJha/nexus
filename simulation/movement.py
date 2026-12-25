@@ -14,13 +14,13 @@ from simulation.config import DT
 from simulation.contracts import NEUTRAL, Kind, Records, Team
 
 
-@njit
+@njit(cache=True)
 def side(unit: np.void) -> float:
     """The sign of x on this unit's half of the map."""
     return 1.0 if unit["team"] == Team.RED else -1.0
 
 
-@njit
+@njit(cache=True)
 def resolve(
     entities: Records,
     before_x: npt.NDArray[np.float64],
@@ -44,13 +44,13 @@ def resolve(
         unit["vy"] = (unit["y"] - before_y[slot]) / DT
 
 
-@njit
+@njit(cache=True)
 def held(unit: np.void, tick: int) -> bool:
     """Stunned or rooted: it cannot move by itself. Others can still push it."""
     return bool(tick < unit["stunned_until"] or tick < unit["rooted_until"])
 
 
-@njit
+@njit(cache=True)
 def heroes_walk(entities: Records, commands: Records, tick: int) -> None:
     for slot in range(len(commands)):
         hero, command = entities[slot], commands[slot]
@@ -66,7 +66,7 @@ def heroes_walk(entities: Records, commands: Records, tick: int) -> None:
             hero["y"] += command["move_y"] * distance
 
 
-@njit
+@njit(cache=True)
 def pushes(entities: Records, tick: int) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
     """How far each walking unit has to give way. Both units of a pair give way by half.
 
@@ -108,7 +108,7 @@ def pushes(entities: Records, tick: int) -> tuple[npt.NDArray[np.float64], npt.N
     )
 
 
-@njit
+@njit(cache=True)
 def group(team: int, other: int) -> int:
     """0 for an enemy, 1 for an ally, 2 for a creature. A creature counts blue as 0, red as 1."""
     if other == NEUTRAL:
@@ -116,7 +116,7 @@ def group(team: int, other: int) -> int:
     return int(other) if team == NEUTRAL else int(team == other)
 
 
-@njit
+@njit(cache=True)
 def keep_out_of_buildings(entities: Records, unit: np.void) -> None:
     for building in entities:
         if building["kind"] not in (Kind.TOWER, Kind.BASE) or building["hp"] <= 0.0:

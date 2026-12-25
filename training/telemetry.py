@@ -57,7 +57,7 @@ STATS = (
 CLOSE = 8.0  # between two bodies: about as far as a hero can strike
 
 
-@njit
+@njit(cache=True)
 def record(
     entities: Records,
     commands: Records,
@@ -111,7 +111,7 @@ def record(
             stats[seat, TOGETHER] += 1.0
 
 
-@njit
+@njit(cache=True)
 def has_ally(entities: Records, hero: int, place: int) -> bool:
     """Whether a living teammate of this hero is close to where the unit in slot `place` is."""
     for other in range(len(entities)):
@@ -127,7 +127,7 @@ def has_ally(entities: Records, hero: int, place: int) -> bool:
     return False
 
 
-@njit
+@njit(cache=True)
 def lost_a_tower(entities: Records, hero: int) -> bool:
     for unit in entities:
         if unit["kind"] == Kind.TOWER and unit["team"] == entities[hero]["team"]:

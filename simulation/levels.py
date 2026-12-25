@@ -7,13 +7,13 @@ from simulation.combat import Log, emit, gap
 from simulation.contracts import NEUTRAL, EventKind, Kind, Records
 
 
-@njit
+@njit(cache=True)
 def experience_for(level: int, step: float) -> float:
     """Experience needed in total to reach a level. Each level costs one `step` more."""
     return step * level * (level - 1) / 2
 
 
-@njit
+@njit(cache=True)
 def progress(hero: np.void, step: float) -> float:
     """The share of the way from this level to the next one."""
     reached = experience_for(hero["level"], step)
@@ -21,7 +21,7 @@ def progress(hero: np.void, step: float) -> float:
     return float(min((hero["experience"] - reached) / needed, 1.0))
 
 
-@njit
+@njit(cache=True)
 def share_experience(entities: Records, log: Log, rules: np.void) -> None:
     """Living heroes near an enemy's death share its bounty, whoever landed the last hit."""
     events, used = log
@@ -51,7 +51,7 @@ def share_experience(entities: Records, log: Log, rules: np.void) -> None:
             emit(log, EventKind.LEVEL_UP, -1, slot, float(hero["level"]))
 
 
-@njit
+@njit(cache=True)
 def earns(hero: np.void, winners: int, fallen: np.void, rules: np.void) -> bool:
     return bool(
         hero["kind"] == Kind.HERO

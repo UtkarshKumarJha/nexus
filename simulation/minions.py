@@ -15,7 +15,7 @@ from simulation.movement import held, side
 LOOK_AHEAD = 4.0  # how far in front of itself a marching minion aims for its lane
 
 
-@njit
+@njit(cache=True)
 def spawn_wave(entities: Records, wave: Records, rules: np.void, tick: int) -> None:
     """Put a wave of each team into free slots. Minions that find no slot are not spawned."""
     if tick % rules["wave_interval"] != 0:
@@ -35,7 +35,7 @@ def spawn_wave(entities: Records, wave: Records, rules: np.void, tick: int) -> N
             ready += 1
 
 
-@njit
+@njit(cache=True)
 def minions_choose(entities: Records, rules: np.void) -> None:
     """Every minion goes for the nearest enemy unit it notices."""
     for slot in range(len(entities)):
@@ -52,7 +52,7 @@ def minions_choose(entities: Records, rules: np.void) -> None:
                 minion["target"], nearest = other, distance
 
 
-@njit
+@njit(cache=True)
 def minions_and_creatures_walk(entities: Records, rules: np.void, tick: int) -> None:
     """Close in on the target until it is in reach. Otherwise march along the lane, or go home.
 

@@ -197,7 +197,7 @@ class Matches:
 
 # The parallel loops only call an ordinary function per match: numba would otherwise try to run the
 # small arrays inside the loop body in parallel as well, and fails for records.
-@njit(parallel=True)
+@njit(parallel=True, cache=True)
 def _play(
     entities: Records,
     projectiles: Records,
@@ -234,7 +234,7 @@ def _play(
         )
 
 
-@njit
+@njit(cache=True)
 def _play_one(
     units: Records,
     projectiles: Records,
@@ -295,7 +295,7 @@ def _play_one(
     return outcome, tick
 
 
-@njit
+@njit(cache=True)
 def _choose(
     units: Records,
     rules: np.void,
@@ -319,7 +319,7 @@ def _choose(
         hunter(units, rules, tick, seat, seed, command)
 
 
-@njit(parallel=True)
+@njit(parallel=True, cache=True)
 def _advise(
     entities: Records,
     rules: Records,
@@ -343,7 +343,7 @@ def _advise(
         )
 
 
-@njit
+@njit(cache=True)
 def _advise_one(
     units: Records,
     rules: np.void,
@@ -363,7 +363,7 @@ def _advise_one(
         )
 
 
-@njit(parallel=True)
+@njit(parallel=True, cache=True)
 def _look(
     entities: Records,
     projectiles: Records,
@@ -389,7 +389,7 @@ def _look(
         )
 
 
-@njit
+@njit(cache=True)
 def _look_one(
     units: Records,
     projectiles: Records,

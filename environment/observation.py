@@ -86,7 +86,7 @@ def _large_map_names(entities: Records, slot: int) -> list[str]:
     ]
 
 
-@njit
+@njit(cache=True)
 def find_rows(entities: Records, seen: Flags, slot: int, team: int, rows: Slots) -> None:
     """The slots of a team's units in a fixed order, or -1 for those not in `seen`.
 
@@ -111,7 +111,7 @@ def find_rows(entities: Records, seen: Flags, slot: int, team: int, rows: Slots)
         nearest(entities, seen, me, NEUTRAL, rows[row:])
 
 
-@njit
+@njit(cache=True)
 def nearest(entities: Records, seen: Flags, me: np.void, team: int, rows: Slots) -> None:
     """The slots of a team's minions, or of creatures, that are seen. Nearest first."""
     distances = np.full(len(rows), np.inf)
@@ -129,7 +129,7 @@ def nearest(entities: Records, seen: Flags, me: np.void, team: int, rows: Slots)
                 new, rows[place] = rows[place], new
 
 
-@njit
+@njit(cache=True)
 def observe(
     entities: Records,
     projectiles: Records,
@@ -188,7 +188,7 @@ def observe(
             k += 1
 
 
-@njit
+@njit(cache=True)
 def _affected(hero: np.void, rules: np.void, tick: int, out: Floats) -> None:
     out[hero["hero"]] = 1.0
     out[3] = _wait(hero["strong_until"], tick, rules["blessing_time"])
@@ -197,7 +197,7 @@ def _affected(hero: np.void, rules: np.void, tick: int, out: Floats) -> None:
         out[5] = hero["shield"] / rules["bulwark_shield"]
 
 
-@njit
+@njit(cache=True)
 def _match_and_self(entities: Records, rules: np.void, tick: int, slot: int, out: Floats) -> int:
     me = entities[slot]
     forward = -side(me)
@@ -242,13 +242,13 @@ def _match_and_self(entities: Records, rules: np.void, tick: int, slot: int, out
     return len(values)
 
 
-@njit
+@njit(cache=True)
 def _wait(ready: int, tick: int, longest: int) -> float:
     """How much of a waiting time is left: 0 is ready, 1 is just started."""
     return min(max(ready - tick, 0) / max(longest, 1), 1.0)
 
 
-@njit
+@njit(cache=True)
 def _unit(me: np.void, unit: np.void, out: Floats) -> None:
     forward = -side(me)
     out[0], out[1] = 1.0, unit["hp"] / unit["max_hp"]

@@ -8,7 +8,7 @@ from simulation.combat import Log, can_attack
 from simulation.contracts import NEUTRAL, EventKind, Kind, Records
 
 
-@njit
+@njit(cache=True)
 def towers_choose(entities: Records) -> None:
     """Stay on the current target while it is in reach. Otherwise the nearest minion, then hero."""
     for slot in range(len(entities)):
@@ -32,7 +32,7 @@ def towers_choose(entities: Records) -> None:
                 tower["target"], best_is_minion, nearest = other, is_minion, squared
 
 
-@njit
+@njit(cache=True)
 def towers_defend(entities: Records, log: Log) -> None:
     """A hero who hurt an enemy hero this tick becomes the target of that hero's towers."""
     events: Records = log[0]

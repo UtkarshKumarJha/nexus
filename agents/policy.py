@@ -6,6 +6,8 @@ from typing import NamedTuple
 import torch
 from torch import Tensor, nn
 
+from agents.actor import Actor
+
 FORBIDDEN = -1e9  # as a logit: probability zero, without the NaNs of minus infinity
 
 
@@ -64,6 +66,12 @@ class Policy(nn.Module):
         entropy = -(moves.exp() * moves).sum(1) - (actions.exp() * actions).sum(1)
         entropy = entropy + (actions.exp() * by_action).sum(1)
         return _log_probability(moves, actions, targets, decisions), entropy
+
+    def player(self) -> Actor:
+        """The same agent as it is now, without PyTorch: it only plays."""
+        layers = [layer for layer in self.actor if isinstance(layer, nn.Linear)]
+        parts = [part.detach().numpy().T.copy("C") for x in layers for part in (x.weight, x.bias)]
+        return Actor(self.sizes, tuple(parts))  # type: ignore[arg-type]
 
     def value(self, overview: Tensor) -> Tensor:
         """The expected discounted reward (B) from what the team sees, (B, team * features)."""

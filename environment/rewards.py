@@ -46,7 +46,7 @@ LOW = 0.4  # share of hp
 CLOSE = 8.0  # between two bodies: about as far as a hero can strike
 
 
-@njit
+@njit(cache=True)
 def standing(entities: Records, rules: np.void, slot: int, out: Parts) -> None:
     """How far ahead a hero is, one number per hint. Positive is good, an even match is zero."""
     totals = np.zeros((2, len(WEIGHTS)))  # enemies, own team
@@ -68,7 +68,7 @@ def standing(entities: Records, rules: np.void, slot: int, out: Parts) -> None:
         out[hint] = WEIGHTS[hint] * (totals[1, hint] - totals[0, hint])
 
 
-@njit
+@njit(cache=True)
 def reward(
     before: Parts, after: Parts, outcome: int, team: int, discount: float, out: Parts
 ) -> None:
@@ -82,7 +82,7 @@ def reward(
         out[1 + hint] = (0.0 if over else discount * after[hint]) - before[hint]
 
 
-@njit
+@njit(cache=True)
 def points(entities: Records, events: Records, used: int, losses: bool, earned: Parts) -> None:
     """Add what each hero achieved in one tick to `earned`, shape (hero, achievement).
 
@@ -127,7 +127,7 @@ def points(entities: Records, events: Records, used: int, losses: bool, earned: 
                     earned[source, 3] += POINT * TOGETHER
 
 
-@njit
+@njit(cache=True)
 def compete(entities: Records, earned: Parts) -> None:
     """Take from each hero what the average enemy earned, so that both teams add up to zero."""
     totals = np.zeros((2, earned.shape[1]))
@@ -137,7 +137,7 @@ def compete(entities: Records, earned: Parts) -> None:
         earned[hero] -= totals[1 - entities[hero]["team"]] / (len(earned) // 2)
 
 
-@njit
+@njit(cache=True)
 def pushing(entities: Records, events: Records, used: int, earned: Parts) -> None:
     """Pay each hero for hurting towers in one tick, and take what they did to it.
 
@@ -158,7 +158,7 @@ def pushing(entities: Records, events: Records, used: int, earned: Parts) -> Non
             earned[target, 3] -= POINT * DEATH
 
 
-@njit
+@njit(cache=True)
 def is_home(hero: np.void, rules: np.void) -> bool:
     """Alive, and where its team heals."""
     home_x = rules["hero_spawn_x"] * side(hero)
@@ -166,7 +166,7 @@ def is_home(hero: np.void, rules: np.void) -> bool:
     return bool(hero["hp"] > 0.0 and away <= rules["fountain_radius"])
 
 
-@njit
+@njit(cache=True)
 def recovery(hero: np.void, hp_before: float, rules: np.void) -> float:
     """What a hero earns for healing at home since `hp_before`, up to where it is no longer low."""
     if hp_before <= 0.0 or not is_home(hero, rules):

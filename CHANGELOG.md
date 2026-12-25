@@ -16,6 +16,23 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.8.2 - 2026-12-25: a live match starts at once
+
+Measured on the laptop that NEXUS is made on, before and after:
+
+| | 0.8.1 | 0.8.2 |
+|---|---|---|
+| Until a match with trained agents can be watched | 11.6 s | 1.0 s |
+| Processor time for that | 12.2 s | 0.7 s |
+| Memory of the server | 358 MB | 99 MB |
+| Server, 1v1 at 10x | 11% of a core | 7% |
+| Server, 5v5 at 10x | 27% of a core | 12% |
+
+- Compiled code is kept in `.compiled/`, in a folder named after the code itself. The first start after a change still compiles, every other one does not. Old rules can never run by mistake.
+- Agents play without PyTorch. Their network runs in our own compiled loops, 20 times faster for one hero, with the same answers. Only the learner still needs PyTorch.
+- Snapshots are built from whole columns. All 48,726 snapshots of four matches were identical to those of 0.8.1.
+- Evaluations draw their random numbers differently, so repeating an old one gives slightly different numbers.
+
 ### 0.8.1 - 2026-12-25: smooth on weak computers
 
 - The picture takes about a third less work to draw. A full 5v5 at 1920x1200 on the built-in graphics of the laptop that NEXUS is made on went from 40-44 to 61-67 frames per second.

@@ -110,7 +110,7 @@ def test_bots_can_play_as_teams() -> None:
 def test_an_agent_refuses_a_game_it_was_not_trained_for() -> None:
     policy = Lane(Matches([(Seat.LEARNER, Seat.IDLE)], 0, PAIRS)).new_policy(hidden=8)
     with pytest.raises(ValueError, match="another map, team size or version"):
-        evaluate(policy, Seat.IDLE, matches=2)
+        evaluate(policy.player(), Seat.IDLE, matches=2)
 
 
 def test_whoever_follows_the_advice_plays_like_the_pusher() -> None:
@@ -150,7 +150,7 @@ def test_teams_can_be_trained_and_evaluated(tmp_path: Path, map: str) -> None:
     policy = train(tmp_path / "pairs", config)
     assert policy.sizes["team"] == 2
     short = replace(MAPS[map](2), time_limit=4.0)
-    report = evaluate(policy, Seat.IDLE, matches=2, game=short)
+    report = evaluate(policy.player(), Seat.IDLE, matches=2, game=short)
     assert report["draw"] + report["win"] + report["loss"] == 1.0
 
 

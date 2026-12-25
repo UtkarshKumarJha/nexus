@@ -10,7 +10,6 @@ from backend.arena import contest, lineup, rerun
 from backend.human import Human, OrderError
 from backend.live import LiveMatch
 from backend.players import controller
-from backend.protocol import unit_id
 from simulation import MatchConfig, Outcome, state_hash
 from simulation.replay import Player, load
 from tests.helpers import BLUE_HERO, RED_HERO, place
@@ -48,7 +47,7 @@ def test_a_click_on_an_enemy_walks_into_reach_and_keeps_attacking(
     units = live.match.entities
     place(live.match, BLUE_HERO, -8.0, 0.0)
     place(live.match, RED_HERO, 4.0, 0.0)
-    human.order(live.match, {"order": "attack", "target": unit_id(live, RED_HERO)})
+    human.order(live.match, {"order": "attack", "target": RED_HERO})
     play(live, 100)
     assert units["x"][BLUE_HERO] == pytest.approx(-2.0, abs=0.3)  # reach 5 and two radii
     assert units["hp"][RED_HERO] <= 600.0 - 2 * 55.0

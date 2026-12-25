@@ -35,7 +35,7 @@ MOVES = (
 )
 
 
-@njit
+@njit(cache=True)
 def find_masks(
     entities: Records,
     rules: np.void,
@@ -83,7 +83,7 @@ def find_masks(
             targets[action, 0] = True  # never read: the action itself is masked
 
 
-@njit
+@njit(cache=True)
 def give_order(
     entities: Records,
     slot: int,
@@ -114,7 +114,7 @@ def give_order(
         command["aim_y"] = entities[other]["y"] - me["y"]
 
 
-@njit
+@njit(cache=True)
 def read_order(
     entities: Records,
     slot: int,

@@ -75,11 +75,11 @@ Three consequences:
 
 The seed only sets the starting positions. A replay is therefore the config, the seed and the commands. If a rule ever needs chance, such as critical hits, its generator state must be stored in `MatchState`.
 
-## D-008 Compiled code is not cached on disk
+## D-008 Compiled code is kept on disk, separately for every version of the code
 
-Numba's `cache=True` watches only the file containing the function. Tested here: after changing the tick rate in `config.py`, the cached kernel kept moving heroes at the old rate, with no warning. Compiling fresh took 0.3-0.5 s per process then and takes 3.8 s in 0.1.7, which is a fair price for never training on outdated rules.
+Numba's `cache=True` watches only the file containing the function. Tested here: after changing the tick rate in `config.py`, the cached kernel kept moving heroes at the old rate, with no warning. Until 0.8.1 everything was therefore compiled in every process, which grew from 0.5 s to 9 s and took 190 MB.
 
-**Revisit if** compilation passes about 5 s. The cache would then need to be keyed on the whole `simulation/` package.
+Since 0.8.2 the folder is named after a hash of every file in `simulation/`, `environment/`, `agents/` and `training/` (`simulation/compiled.py`). Any change leads to an empty folder and so to fresh code, and a test checks it. Starting takes 0.2 s from the second time on.
 
 ## D-009 One command format for policies, scripts and people
 
@@ -130,3 +130,11 @@ The models are from the KayKit packs, which are CC0: free for every use, with no
 **Renderer:** Godot's Compatibility renderer, because the client must run next to a training on a laptop without a graphics card.
 
 **Cost:** Godot has to import the models once before the client starts.
+
+## D-017 Agents play without PyTorch
+
+The network of an agent has 110,000 numbers and runs once for each hero, five times a second. PyTorch is made for large batches: one hero took 240 us, and loading it took 190 MB and 1.6 s. `agents/actor.py` reads the same checkpoints and does the same arithmetic in compiled loops, in 7 us. A test compares its choices with those of PyTorch.
+
+PyTorch stays where it is good: learning, and choosing for all learners at once.
+
+**Cost:** the shape of the network is written down twice. Whoever adds a layer to `Policy` has to add it to `Actor`, and the test fails until then.

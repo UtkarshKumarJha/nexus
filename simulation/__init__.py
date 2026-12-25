@@ -1,5 +1,6 @@
 """The authoritative NEXUS game. Imports nothing from rendering, networking or learning code."""
 
+import simulation.compiled  # noqa: F401  # first: it decides where compiled code is kept
 from simulation.config import (
     DECISION_TICKS,
     DT,

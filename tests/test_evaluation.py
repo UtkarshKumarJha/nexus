@@ -34,7 +34,7 @@ def untrained(seed: int) -> Policy:
 
 
 def test_an_untrained_policy_loses_and_its_evaluation_can_be_repeated() -> None:
-    policy = untrained(0)
+    policy = untrained(0).player()
     first = evaluate(policy, Player.PUSHER, matches=6)
     assert first["loss"] == 1.0
     assert first["different_matches"] == 6
@@ -47,8 +47,8 @@ def test_two_policies_can_meet_and_each_plays_its_own_seat() -> None:
     with torch.no_grad():
         for policy, move in ((stays, 0), (walks, 1)):
             policy.actor[-1].get_parameter("bias")[move] = 1e4
-    assert evaluate(stays, walks, matches=4)["fountain_share"] > 0.8
-    assert evaluate(walks, stays, matches=4)["fountain_share"] < 0.2
+    assert evaluate(stays.player(), walks.player(), matches=4)["fountain_share"] > 0.8
+    assert evaluate(walks.player(), stays.player(), matches=4)["fountain_share"] < 0.2
 
 
 def test_the_ladder_shows_who_beats_whom() -> None:
