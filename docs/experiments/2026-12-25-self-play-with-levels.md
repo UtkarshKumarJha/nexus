@@ -87,3 +87,25 @@ Every opponent they met hits back at a tower, so walking there only ever cost so
 ```bash
 uv run python -m training.run league-seed51 --seed 51 --updates 1000 --opponents idle random pusher self past past --threads 2
 ```
+
+## Stopped: seed 52 after 350 updates
+
+Seed 52 never left home. It did not damage anything in 40 matches against the idle bot, so easy opponents did not help it. An untrained agent loses hp whenever it meets anyone, and staying away is the first thing it can learn. With five kinds of opponents, the few matches where fighting pays off did not outweigh the others.
+
+Seeds 51 and 53 ran to the end as information only.
+
+# Fourth attempt: first the bots, then itself
+
+All six agents that practised only against idle, random and pusher bots learned to win. So a run now has two parts.
+
+## Setup, written before the runs
+
+1. Seeds 61, 62 and 63 train against idle, random and pusher for 250 updates.
+2. Each continues as a run of its own (`--start`) for 1,000 updates, a quarter of the matches each against the pusher and itself, and half against its earlier versions, chosen as before.
+
+The baseline agents and the rule are unchanged. "Its own versions after 250 and 500 updates" means those of the second part.
+
+```bash
+uv run python -m training.run start-seed61 --seed 61 --updates 250 --threads 2
+uv run python -m training.run league-seed61 --seed 61 --updates 1000 --start start-seed61 --opponents self past past pusher --threads 2
+```

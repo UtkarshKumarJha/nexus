@@ -2,6 +2,7 @@
 
     uv run python -m training.run first --seed 1 --opponents idle random pusher
     uv run python -m training.run first --resume
+    uv run python -m training.run second --start first --opponents pusher self past
 
 Everything about a run is in `runs/<name>/`: its settings and code version, one line of numbers
 per update, TensorBoard logs, and checkpoints. A resumed run continues exactly where the newest
@@ -36,6 +37,7 @@ class RunConfig:
     seed: int
     opponents: tuple[str, ...] = ("idle", "random", "pusher")  # each gets an equal share
     matches: int = 64
+    start: str | None = None  # begin with the agent of this run instead of an untrained one
     updates: int = 1000
     save_every: int = 50
     hidden: int = 256
@@ -68,6 +70,9 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
     lane, past = make_lane(config), Past(config.seed)
     policy = lane.new_policy(config.hidden)
     optimiser = torch.optim.Adam(policy.parameters(), lr=config.ppo.learning_rate, eps=1e-5)
+    if new and config.start:
+        teacher = load_policy(checkpoints(folder.parent / config.start)[-1])
+        policy.load_state_dict(teacher.state_dict())
     if new:
         save(folder, 0, policy, optimiser, lane, past)
     done = restore(checkpoints(folder)[-1], policy, optimiser, lane, past)
@@ -211,6 +216,7 @@ def main() -> None:
     parser.add_argument("name", help="the folder in runs/")
     parser.add_argument("--resume", action="store_true", help="continue from the last checkpoint")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--start", metavar="RUN", help="begin with the agent of an earlier run")
     parser.add_argument("--updates", type=int, default=RunConfig(0).updates)
     bots = [p.name.lower() for p in Player if p not in (Player.LEARNER, HELD_OUT)]
     choices = ["self", *bots]
@@ -219,7 +225,7 @@ def main() -> None:
     given = parser.parse_args()
     torch.set_num_threads(given.threads)
     numba.set_num_threads(min(given.threads, numba.get_num_threads()))
-    config = RunConfig(given.seed, tuple(given.opponents), updates=given.updates)
+    config = RunConfig(given.seed, tuple(given.opponents), start=given.start, updates=given.updates)
     train(RUNS / given.name, None if given.resume else config)
 
 

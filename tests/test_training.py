@@ -63,6 +63,16 @@ def test_a_resumed_run_ends_exactly_like_one_that_never_stopped(
     assert all(torch.equal(one[name], two[name]) for name in one)
 
 
+def test_a_run_can_begin_with_the_agent_of_an_earlier_one(tmp_path: Path) -> None:
+    train(tmp_path / "bots", SMALL)
+    config = replace(SMALL, start="bots", opponents=("self", "past"))
+    train(tmp_path / "league", config, stop_after=1)
+    assert read_config(tmp_path / "league") == config
+    ends, begins = checkpoints(tmp_path / "bots")[-1], checkpoints(tmp_path / "league")[0]
+    one, two = (load_policy(checkpoint).state_dict() for checkpoint in (ends, begins))
+    assert all(torch.equal(one[name], two[name]) for name in one)
+
+
 def test_a_run_remembers_its_settings_and_is_never_overwritten(tmp_path: Path) -> None:
     folder = tmp_path / "run"
     train(folder, SMALL, stop_after=1)
