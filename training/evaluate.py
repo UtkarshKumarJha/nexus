@@ -49,12 +49,12 @@ def evaluate(
         rivals={0: opponent} if isinstance(opponent, Actor) else {},
     )
     torch.manual_seed(seed)
-    decisions = np.zeros((*lane.seats.shape, 3), np.int64)
+    decisions, mine = np.zeros((*lane.seats.shape, 3), np.int64), np.flatnonzero(lane.seats)
     outcomes = np.full(matches, Outcome.ONGOING)
     stats = np.zeros((matches, len(STATS)))
     while (outcomes == Outcome.ONGOING).any():
         if isinstance(who, Actor):
-            lane.decide(who, lane.seats, decisions)
+            lane.decide(who, mine, decisions)
         lane.play(decisions)
         ended = (outcomes == Outcome.ONGOING) & (lane.matches.outcomes != Outcome.ONGOING)
         outcomes[ended] = lane.matches.outcomes[ended]  # only the first match of each row counts

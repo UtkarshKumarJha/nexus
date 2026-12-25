@@ -1,6 +1,6 @@
 """Proximal policy optimisation (Schulman et al., 2017) with generalised advantage estimation."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 import torch
@@ -15,8 +15,8 @@ class Game(Protocol):
     def views(self) -> Views:
         """What each of them sees now."""
 
-    def overview(self) -> Tensor:
-        """What the critic may know about each of them now, (B, any)."""
+    def teams(self) -> Tensor:
+        """Who plays together: the numbers of everybody on each one's team, itself first."""
 
     def advice(self) -> Tensor:
         """What a teacher would decide now, (B, 3). Only asked for in lessons."""
@@ -43,12 +43,22 @@ class Rollout:
     """What happened during `steps` decisions, flattened to (steps * B, ...)."""
 
     views: Views
-    overviews: Tensor
+    observations: Tensor  # the same memory as in `views`, and one more step: where it stopped
+    teams: Tensor  # (B, team)
     decisions: Tensor
     log_probabilities: Tensor
-    advantages: Tensor
-    returns: Tensor
+    advantages: Tensor = field(default_factory=Tensor)
+    returns: Tensor = field(default_factory=Tensor)
     advice: Tensor | None = None
+
+    def overview(self, rows: Tensor) -> Tensor:
+        """What the critic may know: the views of the whole team side by side, the own one first.
+
+        Put together when needed. Kept for every decision, it would take as much memory again for
+        every member of a team.
+        """
+        who = rows % len(self.teams)
+        return self.observations[(rows - who)[:, None] + self.teams[who]].flatten(1)
 
 
 def advantages(rewards: Tensor, values: Tensor, over: Tensor, config: PPOConfig) -> Tensor:
@@ -69,32 +79,37 @@ def advantages(rewards: Tensor, values: Tensor, over: Tensor, config: PPOConfig)
 @torch.no_grad()
 def collect(policy: Policy, game: Game, config: PPOConfig, lesson: bool = False) -> Rollout:
     """Let the policy play and remember everything the update needs."""
-    seen, overviews, decisions, log_probabilities, rewards, over = [], [], [], [], [], []
-    advice = []
-    for _ in range(config.steps):
+    views, teams, steps = game.views(), game.teams(), config.steps
+    batch = len(teams)
+    seen = Views(*(torch.empty((steps + 1, *part.shape), dtype=part.dtype) for part in views))
+    decisions = torch.empty((steps, batch, 3), dtype=torch.long)
+    advice = torch.empty_like(decisions) if lesson else None
+    log_probabilities, rewards = torch.empty(steps, batch), torch.empty(steps, batch)
+    over = torch.empty((steps, batch), dtype=torch.bool)
+    for t in range(steps):
+        for room, part in zip(seen, views, strict=True):
+            room[t] = part
+        if advice is not None:
+            advice[t] = game.advice()
+        decisions[t], log_probabilities[t] = policy.act(views)
+        rewards[t], over[t] = game.step(decisions[t])
         views = game.views()
-        overviews.append(game.overview())
-        if lesson:
-            advice.append(game.advice())
-        decision, log_probability = policy.act(views)
-        reward, ended = game.step(decision)
-        seen.append(views)
-        decisions.append(decision)
-        log_probabilities.append(log_probability)
-        rewards.append(reward)
-        over.append(ended)
-    steps, batch = config.steps, len(decisions[0])
-    values = policy.value(torch.cat([*overviews, game.overview()])).view(steps + 1, batch)
-    advantage = advantages(torch.stack(rewards), values, torch.stack(over), config)
-    return Rollout(
-        Views(*(torch.cat(part) for part in zip(*seen, strict=True))),
-        torch.cat(overviews),
-        torch.cat(decisions),
-        torch.cat(log_probabilities),
-        advantage.flatten(),
-        (advantage + values[:-1]).flatten(),
-        torch.cat(advice) if lesson else None,
+    seen.observations[steps] = views.observations
+    rollout = Rollout(
+        Views(*(part[:steps].flatten(0, 1) for part in seen)),
+        seen.observations.flatten(0, 1),
+        teams,
+        decisions.flatten(0, 1),
+        log_probabilities.flatten(),
+        advice=advice.flatten(0, 1) if advice is not None else None,
     )
+    rows = torch.arange((steps + 1) * batch).split(4096)
+    values = torch.cat([policy.value(rollout.overview(some)) for some in rows])
+    values = values.view(steps + 1, batch)
+    advantage = advantages(rewards, values, over, config)
+    rollout.advantages = advantage.flatten()
+    rollout.returns = (advantage + values[:-1]).flatten()
+    return rollout
 
 
 def update(
@@ -121,7 +136,7 @@ def update(
             advantage = (advantage - advantage.mean()) / (advantage.std() + 1e-8)
             clipped = ratio.clamp(1 - config.clip, 1 + config.clip)
             policy_loss = -torch.minimum(ratio * advantage, clipped * advantage).mean()
-            values = policy.value(rollout.overviews[rows])
+            values = policy.value(rollout.overview(rows))
             value_loss = (values - rollout.returns[rows]).square().mean()
             loss = policy_loss + 0.5 * value_loss - config.entropy * entropy.mean()
             if rollout.advice is not None:

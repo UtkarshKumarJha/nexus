@@ -138,3 +138,17 @@ The network of an agent has 110,000 numbers and runs once for each hero, five ti
 PyTorch stays where it is good: learning, and choosing for all learners at once.
 
 **Cost:** the shape of the network is written down twice. Whoever adds a layer to `Policy` has to add it to `Actor`, and the test fails until then.
+
+## D-018 One thread for each training run
+
+Measured in 0.8.3 for duels against itself, earlier versions and the pusher:
+
+| Threads | Decisions per second | Decisions per second of processor time |
+|---|---|---|
+| 1 | 9,400 | 9,460 |
+| 2 | 10,769 | 5,439 |
+| 4 | 10,713 | 2,709 |
+
+The batches are small, so threads spend most of their time waiting for each other, and they wait by spinning. Several runs with one thread each use the same cores far better, and experiments need several seeds anyway.
+
+**Revisit if** networks or batches become several times larger.

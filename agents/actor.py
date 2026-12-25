@@ -19,7 +19,7 @@ from numba import njit
 type Floats = npt.NDArray[np.float32]
 type Flags = npt.NDArray[np.bool_]
 type Whole = npt.NDArray[np.int64]
-# What each layer does, in turn: weights as (inputs, outputs), and biases.
+# What each layer does, in turn: weights as (agents, inputs, outputs), and biases (agents, outputs).
 type Weights = tuple[Floats, Floats, Floats, Floats, Floats, Floats]
 
 STORAGES = {"FloatStorage": np.dtype("f4"), "ByteStorage": np.dtype("u1")}
@@ -27,6 +27,8 @@ KNOWN = ("collections", "numpy", "numpy._core.multiarray", "_codecs")
 
 
 class Actor:
+    """One agent, or several of the same shape that play at the same time: see `together`."""
+
     def __init__(self, sizes: dict[str, int], weights: Weights) -> None:
         self.sizes, self.weights = sizes, weights
 
@@ -36,11 +38,12 @@ class Actor:
         rows: Whole,
         luck: npt.NDArray[np.float64],
         decisions: Whole,
+        which: Whole | None = None,
     ) -> None:
         """Fill in `decisions[rows]`, each a direction, an action and a target.
 
         `views` are observations and masks as in `agents.policy.Views`. `luck` holds three random
-        numbers from 0 to 1 for each of the rows.
+        numbers from 0 to 1 for each of the rows, and `which` says which agent plays it.
         """
         seen, known = views[0].shape[1], self.sizes["features"]
         if seen != known:
@@ -48,7 +51,20 @@ class Actor:
                 f"this agent sees {known} numbers, but this game shows {seen}: it was trained for "
                 "another map, team size or version (--map, --heroes)"
             )
-        _act(self.weights, *views, rows, luck, decisions)
+        _act(
+            self.weights,
+            *views,
+            rows,
+            luck,
+            decisions,
+            np.zeros_like(rows) if which is None else which,
+        )
+
+
+def together(agents: Sequence[Actor]) -> Actor:
+    """Several agents as one, so that a single call lets them all decide."""
+    parts = [np.concatenate(part) for part in zip(*(a.weights for a in agents), strict=True)]
+    return Actor(agents[0].sizes, tuple(parts))  # type: ignore[arg-type]
 
 
 def load_actor(checkpoint: Path) -> Actor:
@@ -60,8 +76,8 @@ def load_actor(checkpoint: Path) -> Actor:
     policy, parts = state["policy"], []
     for layer in (0, 2, 4):  # an activation follows each of the first two
         weights, bias = (policy[f"actor.{layer}.{part}"] for part in ("weight", "bias"))
-        parts += [np.ascontiguousarray(weights.T), np.array(bias)]
-    return Actor(state["sizes"], tuple(parts))  # type: ignore[arg-type]
+        parts += [weights.T[None].copy("C"), bias[None].copy()]
+    return Actor(state["sizes"], tuple(parts))
 
 
 class _Reader(pickle.Unpickler):
@@ -100,18 +116,19 @@ def _act(
     rows: Whole,
     luck: npt.NDArray[np.float64],
     decisions: Whole,
+    which: Whole,
 ) -> None:
     first, first_bias, second, second_bias, last, last_bias = weights
-    one, two = np.empty(len(first_bias), np.float32), np.empty(len(second_bias), np.float32)
-    logits = np.empty(len(last_bias), np.float32)
+    one, two = np.empty(first.shape[2], np.float32), np.empty(second.shape[2], np.float32)
+    logits = np.empty(last.shape[2], np.float32)
     ways, kinds, places = moves.shape[1], actions.shape[1], targets.shape[2]
     for i in range(len(rows)):
-        row = rows[i]
-        _linear(observations[row], first, first_bias, one)
+        row, agent = rows[i], which[i]
+        _linear(observations[row], first[agent], first_bias[agent], one)
         _tanh(one)
-        _linear(one, second, second_bias, two)
+        _linear(one, second[agent], second_bias[agent], two)
         _tanh(two)
-        _linear(two, last, last_bias, logits)
+        _linear(two, last[agent], last_bias[agent], logits)
         action = _draw(logits[ways : ways + kinds], actions[row], luck[i, 1])
         begin = ways + kinds + action * places
         decisions[row, 0] = _draw(logits[:ways], moves[row], luck[i, 0])

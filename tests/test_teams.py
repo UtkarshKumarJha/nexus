@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import torch
 
 from agents.arena import play_match
 from agents.scripted import hunter, idle, pusher, random
@@ -16,7 +17,7 @@ from tests.helpers import attack, order, place
 from tests.test_match import assert_exact_mirror
 from training.evaluate import evaluate
 from training.lane import Lane
-from training.ppo import PPOConfig
+from training.ppo import PPOConfig, collect
 from training.run import RunConfig, make_lane, train
 from training.telemetry import STATS, record
 from training.vector import Matches
@@ -135,7 +136,9 @@ def test_evaluation_counts_whole_teams() -> None:
 
 def test_the_critic_sees_the_whole_team_with_the_own_view_first() -> None:
     lane = Lane(Matches([(Seat.LEARNER, Seat.IDLE), (Seat.IDLE, Seat.LEARNER)], 0, PAIRS))
-    seen, overview = lane.matches.observations, lane.overview().numpy()
+    seen, config = lane.matches.observations.copy(), PPOConfig(steps=1)
+    rollout = collect(lane.new_policy(hidden=8), lane, config)
+    overview = rollout.overview(torch.arange(4)).numpy()
     expected = [(0, BLUE_A, BLUE_B), (0, BLUE_B, BLUE_A), (1, RED_A, RED_B), (1, RED_B, RED_A)]
     for row, (match, me, ally) in zip(overview, expected, strict=True):
         assert (row == np.concatenate((seen[match, me], seen[match, ally]))).all()

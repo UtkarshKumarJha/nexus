@@ -44,8 +44,8 @@ class Puzzle:
         targets[:, ATTACK] = True
         return Views(observations, self.moves, actions, targets)
 
-    def overview(self) -> Tensor:
-        return self.views().observations
+    def teams(self) -> Tensor:
+        return torch.arange(self.batch)[:, None]
 
     def advice(self) -> Tensor:
         return torch.stack((self.move, self.attack, self.target * self.attack), dim=1)

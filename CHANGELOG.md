@@ -16,6 +16,21 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.8.3 - 2026-12-25: training on a quarter of the processor
+
+A run of 12 updates in a duel against itself, earlier versions and the pusher, with the default settings, from start to end:
+
+| | 0.8.1 | 0.8.3 |
+|---|---|---|
+| Duration | 38 s | 17 s |
+| Processor time | 71 s | 18 s |
+| Memory | 737 MB | 464 MB |
+
+- `--threads` is now 1 by default instead of 4. More threads mostly wait for each other: four are 14% faster than one, for three and a half times the processor time. To use more cores, train several agents at once.
+- The earlier versions that a learner meets decide together in one compiled call, instead of eight calls to PyTorch.
+- What a hero sees is stored once, also in teams. The critic's view of the whole team is put together when it is needed. Learning in 5v5 takes 616 MB instead of 1.8 GB.
+- Learning itself did not change. A run that is continued with this version does not repeat the exact numbers of 0.8.1, because the random numbers are drawn in another order.
+
 ### 0.8.2 - 2026-12-25: a live match starts at once
 
 Measured on the laptop that NEXUS is made on, before and after:

@@ -31,7 +31,7 @@ from training.past import Past
 from training.ppo import PPOConfig, collect, update
 from training.vector import HELD_OUT, Matches, Player, Rewards
 
-THREADS = 4  # more are no faster on the development laptop (benchmarks/vector.py)
+THREADS = 1  # more hardly help and mostly wait for each other: docs/DECISIONS.md D-018
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,11 +102,11 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
             if (number - 1) % config.save_every == 0:
                 past.remember(lane.against)
                 lane.against.clear()
-                lane.rivals = {}
+                lane.meet({})
             if "past" in config.opponents and not lane.rivals:  # new ones, or after a resume
-                for version in past.draw((number - 1) // config.save_every):
-                    path = checkpoint_path(folder, version * config.save_every)
-                    lane.rivals[version] = load_actor(path)
+                versions = past.draw((number - 1) // config.save_every)
+                paths = {v: checkpoint_path(folder, v * config.save_every) for v in versions}
+                lane.meet({version: load_actor(path) for version, path in paths.items()})
             for group in optimiser.param_groups:
                 group["lr"] = config.ppo.learning_rate * (1 - (number - 1) / config.updates)
             lesson = fading(number, config.lessons)
@@ -238,7 +238,9 @@ def main() -> None:
     parser.add_argument("--home", type=float, default=0.0, help="reward per second at home")
     parser.add_argument("--home-updates", type=int, default=200, help="until it has faded")
     parser.add_argument("--discount", type=float, default=PPOConfig().discount)
-    parser.add_argument("--threads", type=int, default=THREADS, help="2 each for several runs")
+    parser.add_argument(
+        "--threads", type=int, default=THREADS, help="more cost much and hardly help"
+    )
     given = parser.parse_args()
     torch.set_num_threads(given.threads)
     numba.set_num_threads(min(given.threads, numba.get_num_threads()))

@@ -70,7 +70,9 @@ class Policy(nn.Module):
     def player(self) -> Actor:
         """The same agent as it is now, without PyTorch: it only plays."""
         layers = [layer for layer in self.actor if isinstance(layer, nn.Linear)]
-        parts = [part.detach().numpy().T.copy("C") for x in layers for part in (x.weight, x.bias)]
+        parts = [
+            part.detach().numpy().T[None].copy("C") for x in layers for part in (x.weight, x.bias)
+        ]
         return Actor(self.sizes, tuple(parts))  # type: ignore[arg-type]
 
     def value(self, overview: Tensor) -> Tensor:

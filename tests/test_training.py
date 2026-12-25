@@ -166,7 +166,7 @@ def test_results_are_counted_for_each_rival() -> None:
         Matches([(Player.LEARNER, Player.PAST), (Player.PAST, Player.LEARNER)] * 4, 0, game)
     )
     policy = lane.new_policy(hidden=8)
-    lane.rivals = {3: policy.player(), 7: policy.player()}
+    lane.meet({3: policy.player(), 7: policy.player()})
     for _ in range(5):
         lane.step(policy.act(lane.views())[0])
     assert sum(lane.against.values()) == 8
