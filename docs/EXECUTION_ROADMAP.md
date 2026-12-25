@@ -9,7 +9,7 @@ A milestone is finished when its checks pass, not when its files exist. Mileston
 | Built | **M2 Environment** | PettingZoo's own API test passes; rewards and masks are tested |
 | Built | **M3 First agent** | It beats the scripted pusher across 3 training seeds, with confidence intervals |
 | Built, with a known limit | **M4 Self-play** | New generations beat older ones without forgetting the fixed opponents |
-| Next | **M5 Godot client** | A live AI match can be watched |
+| Built | **M5 Godot client** | A live AI match can be watched |
 | | **M6 Human and spectator** | A person can play a full match; replays reproduce it exactly |
 | | **M7 Full MOBA** | 2v2, then three lanes and jungle, then 5v5, each measured before the next |
 
@@ -57,11 +57,21 @@ Five steps, 0.3.1 to 0.3.5: many matches at once, PPO, training runs, evaluation
 | 3 | **Self-play with levels** | The same as step 1, against bots and earlier versions, with fewer deaths per match than in step 1. "First agents" then means a baseline trained on bots with levels | **Partly.** Fewer deaths, and all bots beaten. One of 3 seeds loses to a baseline agent, another to its own past ([experiment](experiments/2026-12-25-self-play-with-levels.md)) |
 | 4 | **Dangerous opponents come back**: earlier versions are drawn by how often they still win | The rule of step 3, with new seeds | **Narrowly missed.** All bots, 8 of 9 pairings with baseline agents, 5 of 6 with their own past. A fault that made beginners hide was found and fixed ([experiment](experiments/2026-12-25-self-play-with-levels.md)) |
 
+## Milestone 5: the Godot client (built)
+
+One step, 0.5.1. The server in `backend/` runs the match, and the client only draws it.
+
+| Condition | Result |
+|---|---|
+| A live match is the same match as a headless one | Yes, identical state at the end |
+| The client shows a whole match without an error or warning | Yes, tested with the real Godot in headless mode |
+| Client and server notice when they do not fit together | Yes, by a version number in the first message |
+
 ## Known limits today
 
 - Identical results are only promised on the same machine with the same lock file.
 - No CI, because the repository has no remote yet. The four commands in the README are the full check.
-- Godot is not installed. Fedora offers 4.7.2 (`sudo dnf install godot`). It is not needed before M5.
+- The client's tests need Godot. They look for it in `.godot-bin/godot` and in the path, and are skipped without it.
 
 ## Development log
 

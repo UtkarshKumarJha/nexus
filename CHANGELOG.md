@@ -7,12 +7,22 @@ The project is built in lines, one per milestone, and each line finishes before 
 | 1.0.0 | The finished game: 5v5, playable by people and AI | Planned |
 | 0.7.x | Full MOBA: teams, three lanes, jungle, more heroes, fog of war | Planned |
 | 0.6.x | Playing it yourself: human controls, spectator, replays | Planned |
-| 0.5.x | Seeing it: the Godot client | Planned |
+| [0.5.x](#05x-seeing-it) | Seeing it: the Godot client | Finished, `0.5.1` |
 | [0.4.x](#04x-self-play) | Self-play: agents that improve against each other | Finished with a known limit, `0.4.4` |
 | [0.3.x](#03x-learning) | Learning: the first trained agent | Finished, `0.3.5` |
 | [0.2.x](#02x-environment) | Environment: what agents see, do and are rewarded for | Finished, `0.2.4` |
 | [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | Finished, `0.1.7` |
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
+
+## 0.5.x: seeing it
+
+### 0.5.1 - 2026-12-25: matches on screen
+
+- `python -m backend` plays matches in real time, and the Godot client in `godot_client/` draws them: the isometric lane, heroes, minions, towers, abilities, damage, health, clock and result.
+- Any two bots or trained agents can meet. A live match is, byte for byte, the match that would have been played without graphics.
+- All art is original and drawn in code, so there are no image files.
+- Client and server refuse to talk if their protocol versions differ. The client reconnects by itself.
+- Milestone 5 is complete.
 
 ## 0.4.x: self-play
 

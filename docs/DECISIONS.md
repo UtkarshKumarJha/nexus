@@ -100,3 +100,9 @@ Until 0.3.3, a match that reached five minutes was a draw. Three trial runs of o
 Now the team with more hp left in its tower and base wins on time. It is a common tie-breaker, both players can see it coming, and mirrored matches still end in a draw. Evaluation reports wins by destroying the base separately, so a win on time cannot pass for one.
 
 **Alternative kept in reserve:** later waves that grow stronger, if agents learn to take a small lead and hide.
+
+## D-013 The client gets whole snapshots as JSON
+
+After every tick the server sends everything a client needs to draw that moment, about 1.7 kB for a lane, or 34 kB per second. A client can join at any time, miss nothing it needs, and be debugged by reading the messages. Sending only changes, or a binary format, would save bandwidth that costs nothing on one computer.
+
+**Revisit if** clients connect over the internet, or if building the messages takes a noticeable part of a tick.

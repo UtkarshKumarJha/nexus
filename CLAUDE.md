@@ -55,6 +55,6 @@ Build NEXUS: a CPU-first, multi-agent MOBA simulator with a Python-authoritative
 - Update `docs/DECISIONS.md` when a durable architectural decision changes. Update docs when actual commands, interfaces, or workflows change.
 
 ## Repository reality
-The initial repository may be incomplete. Do not assume every planned directory, script, command, or dependency already exists. Inspect first, then update this file and the scoped rules to match the actual codebase. `simulation/`, `environment/`, `agents/` and `training/` exist; `backend/` and `godot_client/` do not yet. See `docs/EXECUTION_ROADMAP.md` for what is built and what is next.
+The initial repository may be incomplete. Do not assume every planned directory, script, command, or dependency already exists. Inspect first, then update this file and the scoped rules to match the actual codebase. `simulation/`, `environment/`, `agents/`, `training/`, `backend/` and `godot_client/` exist. See `docs/EXECUTION_ROADMAP.md` for what is built and what is next.
 
 Canonical checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`.

@@ -135,6 +135,6 @@ The finished 1v1 lane reaches 137,000 ticks/s (`benchmarks/simulation.py`), or 7
 
 ## Live matches [M5]
 
-The backend runs the simulation at 20 ticks per second, loads frozen policy checkpoints, and sends each client a snapshot and the tick's events. Godot interpolates between snapshots. Every message carries a protocol version, and the client refuses a version it does not know. Messages start as JSON and become binary only if measurement shows a need.
+`backend/` runs the simulation at 20 ticks per second, loads frozen policy checkpoints, and sends each client a snapshot and the tick's events. Godot interpolates between snapshots. Every message carries a protocol version, and the client refuses a version it does not know. Messages start as JSON and become binary only if measurement shows a need.
 
 With fog of war **[M7]**, both snapshots and observations are built for one viewer and leave out what that viewer cannot see.
