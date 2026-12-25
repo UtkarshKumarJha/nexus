@@ -10,7 +10,7 @@ A milestone is finished when its checks pass, not when its files exist. Mileston
 | Built | **M3 First agent** | It beats the scripted pusher across 3 training seeds, with confidence intervals |
 | Built, with a known limit | **M4 Self-play** | New generations beat older ones without forgetting the fixed opponents |
 | Built | **M5 Godot client** | A live AI match can be watched |
-| | **M6 Human and spectator** | A person can play a full match; replays reproduce it exactly |
+| Built | **M6 Human and spectator** | A person can play a full match; replays reproduce it exactly |
 | | **M7 Full MOBA** | 2v2, then three lanes and jungle, then 5v5, each measured before the next |
 
 ## Milestone 1: a complete 1v1 lane (built)
@@ -66,6 +66,18 @@ One step, 0.5.1. The server in `backend/` runs the match, and the client only dr
 | A live match is the same match as a headless one | Yes, identical state at the end |
 | The client shows a whole match without an error or warning | Yes, tested with the real Godot in headless mode |
 | Client and server notice when they do not fit together | Yes, by a version number in the first message |
+
+## Milestone 6: human and spectator (built)
+
+Two steps, 0.6.1 and 0.6.2: recordings, then seats for people.
+
+| Condition | Result |
+|---|---|
+| A person can play with mouse and keyboard | Yes, tested by moving the mouse and pressing keys in the real client |
+| A match played over the network is reproduced exactly from its recording | Yes, with a fingerprint every 5 seconds |
+| Malformed messages from a client never disturb the match | Yes, each is refused with a reason |
+
+Not shown yet: how the game feels. No person has played a whole match and judged its controls and balance.
 
 ## Known limits today
 

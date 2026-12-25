@@ -6,7 +6,7 @@ The project is built in lines, one per milestone, and each line finishes before 
 |---|---|---|
 | 1.0.0 | The finished game: 5v5, playable by people and AI | Planned |
 | 0.7.x | Full MOBA: teams, three lanes, jungle, more heroes, fog of war | Planned |
-| [0.6.x](#06x-playing-it-yourself) | Playing it yourself: human controls, spectator, replays | **In progress** |
+| [0.6.x](#06x-playing-it-yourself) | Playing it yourself: human controls, spectator, replays | Finished, `0.6.2` |
 | [0.5.x](#05x-seeing-it) | Seeing it: the Godot client | Finished, `0.5.1` |
 | [0.4.x](#04x-self-play) | Self-play: agents that improve against each other | Finished with a known limit, `0.4.4` |
 | [0.3.x](#03x-learning) | Learning: the first trained agent | Finished, `0.3.5` |
@@ -15,6 +15,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
 
 ## 0.6.x: playing it yourself
+
+### 0.6.2 - 2026-12-25: take a seat
+
+- `python -m backend --blue human --red RUN` waits until somebody takes the seat in the client. Right click walks or attacks, Q and W use the abilities, S stops.
+- People follow the same rules as agents: clicks become the same commands, and the server decides everything.
+- Any number of people can watch, close to a hero or the whole lane. Two people can play each other.
+- `--save` records every match, and `--replay FILE` shows it again.
+- Milestone 6 is complete.
 
 ### 0.6.1 - 2026-12-25: matches that can be played again
 

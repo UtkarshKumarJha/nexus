@@ -2,7 +2,7 @@
 
 A CPU-first multi-agent MOBA simulator. A headless Python simulation owns the game, reinforcement-learning agents learn to play it, and a Godot client draws it.
 
-**Status: agents learn to win the 1v1 lane, and their matches can be watched.** Heroes fight with attacks and two abilities, minion waves march, towers shoot, and a match ends when a base falls. After about 20 minutes of training on a laptop CPU, an agent beats every scripted bot in the project, including one it never met. To watch, run `uv run python -m backend` and, in another terminal, `godot --path godot_client`. The [changelog](CHANGELOG.md) shows the version lines and what comes next.
+**Status: agents learn to win the 1v1 lane, and people can watch or play them.** Heroes fight with attacks and two abilities, minion waves march, towers shoot, and a match ends when a base falls. After about 20 minutes of training on a laptop CPU, an agent beats every scripted bot in the project, including one it never met. The [changelog](CHANGELOG.md) shows the version lines and what comes next.
 
 ## Run it
 
