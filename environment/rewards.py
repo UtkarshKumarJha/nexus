@@ -7,6 +7,9 @@ cancel out exactly, so they can guide an agent but never make it prefer anything
 Winning and buildings count for the whole team. Hp, deaths and levels are the hero's own, compared
 with the average enemy, so that each hero feels what it did itself. All rewards of both teams add up
 to zero.
+
+A building has as much hp as in a duel for each hero of a team, and its hints count as many times.
+So the same damage to a building is worth the same to a hero in a team of any size.
 """
 
 import numpy as np
@@ -27,25 +30,22 @@ WEIGHTS = (0.30, 0.20, 0.05, 0.02, 0.02)  # of the hints; a win is worth 1
 def standing(entities: Records, rules: np.void, slot: int, out: Parts) -> None:
     """How far ahead a hero is, one number per hint. Positive is good, an even match is zero."""
     totals = np.zeros((2, len(WEIGHTS)))  # enemies, own team
-    counts = np.zeros((2, len(WEIGHTS)))
+    heroes = rules["heroes_per_team"]
     for other in range(len(entities)):
         unit = entities[other]
         own = int(unit["team"] == entities[slot]["team"])
         health = unit["hp"] / max(unit["max_hp"], 1.0)
         if unit["kind"] == Kind.BASE:
-            totals[own, 0] += health
-            counts[own, 0] += 1.0
+            totals[own, 0] += health * heroes
         elif unit["kind"] == Kind.TOWER:
-            totals[own, 1] += health
-            counts[own, 1] += 1.0
+            totals[own, 1] += health * heroes
         elif unit["kind"] == Kind.HERO and (not own or other == slot):
-            totals[own, 2] += health
-            totals[own, 3] -= unit["deaths"]
-            totals[own, 4] += unit["level"] + progress(unit, rules["level_experience"])
-            counts[own, 2:] += 1.0
+            share = 1.0 if own else 1.0 / heroes
+            totals[own, 2] += share * health
+            totals[own, 3] -= share * unit["deaths"]
+            totals[own, 4] += share * (unit["level"] + progress(unit, rules["level_experience"]))
     for hint in range(len(WEIGHTS)):
-        ahead = totals[1, hint] / counts[1, hint] - totals[0, hint] / counts[0, hint]
-        out[hint] = WEIGHTS[hint] * ahead
+        out[hint] = WEIGHTS[hint] * (totals[1, hint] - totals[0, hint])
 
 
 @njit

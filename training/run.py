@@ -209,6 +209,7 @@ def main() -> None:
     parser.add_argument("--opponents", nargs="+", choices=choices, default=RunConfig(0).opponents)
     parser.add_argument("--heroes", type=int, default=1, help="in each team")
     parser.add_argument("--map", choices=MAPS, default="lane")
+    parser.add_argument("--discount", type=float, default=PPOConfig().discount)
     parser.add_argument("--threads", type=int, default=THREADS, help="2 each for several runs")
     given = parser.parse_args()
     torch.set_num_threads(given.threads)
@@ -220,6 +221,7 @@ def main() -> None:
         given.map,
         start=given.start,
         updates=given.updates,
+        ppo=PPOConfig(discount=given.discount),
     )
     train(RUNS / given.name, None if given.resume else config)
 

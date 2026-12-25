@@ -6,6 +6,7 @@ from environment.rewards import HINTS, PARTS, WEIGHTS, reward, standing
 from simulation import (
     COMMAND,
     DECISION_TICKS,
+    Kind,
     MatchConfig,
     MatchState,
     Outcome,
@@ -13,6 +14,7 @@ from simulation import (
     new_match,
     step,
 )
+from simulation.config import three_lanes
 from tests.helpers import BLUE_BASE, RED_BASE, RED_HERO, RED_TOWER
 
 DISCOUNT = 0.995
@@ -59,9 +61,19 @@ def test_a_hero_answers_for_itself_and_everyone_for_the_buildings() -> None:
     assert [round(hero["hero_hp"], 4) for hero in own] == [-0.025, 0.0125, 0.0, 0.0125]
     assert [round(hero["deaths"], 4) for hero in own] == [0.0, 0.01, -0.02, 0.01]
     assert [round(hero["levels"], 4) for hero in own] == [-0.02, 0.04, -0.02, 0.0]
-    assert [round(hero["tower"], 4) for hero in own] == [0.1, -0.1, 0.1, -0.1]
+    assert [round(hero["tower"], 4) for hero in own] == [0.2, -0.2, 0.2, -0.2]
     for hint in HINTS:
         assert sum(hero[hint] for hero in own) == pytest.approx(0.0)
+
+
+@pytest.mark.parametrize("rules", [MatchConfig(), MatchConfig(heroes_per_team=2), three_lanes(5)])
+def test_damage_to_a_building_is_worth_the_same_in_every_team(rules: MatchConfig) -> None:
+    match = new_match(rules, 0)
+    for kind, hint in ((Kind.TOWER, "tower"), (Kind.BASE, "base")):
+        enemy = (match.entities["kind"] == kind) & (match.entities["team"] == Team.RED)
+        match.entities["hp"][np.flatnonzero(enemy)[0]] -= 100.0
+        full = {"tower": 1000.0, "base": 1500.0}[hint]
+        assert score(match)[hint] == pytest.approx(WEIGHTS[HINTS.index(hint)] * 100.0 / full)
 
 
 def test_deaths_count_each_time(match: MatchState) -> None:
