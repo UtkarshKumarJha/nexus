@@ -94,7 +94,7 @@ Not shown yet: how the game feels. No person has played a whole match and judged
 ## Known limits today
 
 - Identical results are only promised on the same machine with the same lock file.
-- No CI, because the repository has no remote yet. The four commands in the README are the full check.
+- No CI yet. The commands under Development in the README are the full check.
 - The client's tests need Godot. They look for it in `.godot-bin/godot` and in the path, and are skipped without it.
 
 ## Development log
