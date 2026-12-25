@@ -44,6 +44,12 @@ Creatures live halfway between the lanes and belong to nobody. They leave everyo
 
 The team that defeats a Warden deals 25% more damage for 60 seconds, dead heroes included once they return. Against one hero a Warden wins, so it takes a team.
 
+### Fog of war
+
+A team sees everything within 12 units of its living heroes and buildings and within 9 of its minions, and always sees all buildings. Teammates share their sight. Fog hides information and nothing else: every attack and ability reaches less far than its owner sees.
+
+![What a blue player sees in fog](images/fog.png)
+
 ### Shape
 
 A lane bends instead of using walls, so there is nothing to walk around except buildings. Pathfinding is not needed.

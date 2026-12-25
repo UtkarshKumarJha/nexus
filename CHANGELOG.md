@@ -16,6 +16,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.7.4 - 2026-12-25: fog of war
+
+- On the large map, a team sees only what is near its living units. Buildings are always visible.
+- Agents learn from what their team sees, bots react only to that, and the server sends each player nothing else. Spectators see everything.
+- A hidden enemy hero appears to an agent as "alive, but out of sight".
+
 ### 0.7.3 - 2026-12-25: the jungle
 
 - Four camps between the lanes give experience. They fight back when hurt, give up a chase that leads too far, and return a minute after their defeat.

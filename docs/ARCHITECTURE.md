@@ -36,6 +36,7 @@ Inside `simulation/`:
 | `lanes.py` | Where the lanes run |
 | `creatures.py` | Camps and Wardens: resting, fighting back, the reward for a Warden |
 | `levels.py` | Experience from deaths nearby, and what a level gives |
+| `vision.py` | What a team sees |
 | `match.py` | `new_match`, `step`, `state_hash` |
 | `replay.py` | Recording a match and playing it again |
 
@@ -175,7 +176,7 @@ People may give a new order every tick, agents only every fourth. An agent plays
 | `hud.gd` | Clock, health, abilities, seats, result |
 | `orders.gd` | Mouse and keys to orders |
 
-With fog of war **[M7]**, both snapshots and observations are built for one viewer and leave out what that viewer cannot see.
+With fog of war, snapshots and observations are built for one team and leave out what it cannot see, so a changed client cannot reveal more. `simulation/vision.py` decides for both.
 
 ## Recordings
 

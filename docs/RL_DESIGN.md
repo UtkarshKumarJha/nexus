@@ -20,7 +20,7 @@ An agent decides every 4 ticks, 5 times per second, and its command is held in b
 
 Enemy rows are always hero, five nearest minions, tower, base. Ally rows are the same without the hero. In teams there is a row for every enemy hero and every teammate, so the count grows with the team: 130 numbers for 2v2. Missing or dead units are zeros with `present` = 0.
 
-Enemy cooldowns are left out because a player would not see them. Observations are built for one viewer from the start, so fog of war later removes rows without changing the interface.
+Enemy cooldowns are left out because a player would not see them. On the map with fog, rows of units out of sight are zeros, and one more number per enemy hero says that it is alive but hidden.
 
 ## What an agent does
 
