@@ -123,6 +123,12 @@ def test_forbidden_choices_are_never_made_and_probabilities_add_up() -> None:
     assert entropy[0].item() == pytest.approx(by_hand, abs=1e-5)
 
 
+def test_an_untrained_critic_expects_next_to_nothing() -> None:
+    torch.manual_seed(4)
+    policy = Policy(6, MOVES, ACTIONS, TARGETS)
+    assert policy.critic(torch.randn(1000, 6)).abs().max().item() < 0.1
+
+
 def test_sampling_follows_the_probabilities() -> None:
     torch.manual_seed(3)
     policy = Policy(6, MOVES, ACTIONS, TARGETS, hidden=16)

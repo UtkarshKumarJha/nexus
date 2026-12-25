@@ -35,8 +35,8 @@ class Policy(nn.Module):
             "targets": targets,
             "hidden": hidden,
         }
-        self.actor = _network(features, hidden, moves + actions + actions * targets, gain=0.01)
-        self.critic = _network(features, hidden, 1, gain=1.0)
+        self.actor = _network(features, hidden, moves + actions + actions * targets)
+        self.critic = _network(features, hidden, 1)
 
     def act(self, views: Views, greedy: bool = False) -> tuple[Tensor, Tensor]:
         """Decisions (B, 3) and the logarithm of their probability (B)."""
@@ -70,9 +70,13 @@ class Policy(nn.Module):
         )
 
 
-def _network(inputs: int, hidden: int, outputs: int, gain: float) -> nn.Sequential:
+def _network(inputs: int, hidden: int, outputs: int) -> nn.Sequential:
+    """Starts with outputs close to zero: no favourite action, and no expected reward.
+
+    A critic that starts with large random guesses misleads the actor. Many agents learned to hide.
+    """
     layers = [nn.Linear(inputs, hidden), nn.Linear(hidden, hidden), nn.Linear(hidden, outputs)]
-    for layer, scale in zip(layers, (math.sqrt(2), math.sqrt(2), gain), strict=True):
+    for layer, scale in zip(layers, (math.sqrt(2), math.sqrt(2), 0.01), strict=True):
         nn.init.orthogonal_(layer.weight, scale)
         nn.init.zeros_(layer.bias)
     return nn.Sequential(layers[0], nn.Tanh(), layers[1], nn.Tanh(), layers[2])

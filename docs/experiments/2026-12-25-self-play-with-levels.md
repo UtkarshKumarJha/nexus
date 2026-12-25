@@ -92,7 +92,14 @@ uv run python -m training.run league-seed51 --seed 51 --updates 1000 --opponents
 
 Seed 52 never left home. It did not damage anything in 40 matches against the idle bot, so easy opponents did not help it. An untrained agent loses hp whenever it meets anyone, and staying away is the first thing it can learn. With five kinds of opponents, the few matches where fighting pays off did not outweigh the others.
 
-Seeds 51 and 53 ran to the end as information only.
+Seeds 51 and 53 ran to the end as information only. Wins in 200 matches:
+
+| The last version against | Seed 51 | Seed 53 |
+|---|---|---|
+| Baselines, seeds 21 / 22 / 23 | 89% / 89.5% / 81.5% | 87% / 89.5% / 51.5% |
+| Itself after 250 / 500 / 750 updates | 85% / 77% / 48% | 88.5% / **42.5%** / 63% |
+| Every bot | 200 of 200 | 200 of 200 |
+| Own deaths per match, pusher / hunter | 5.2 / 8.3 | 3.5 / 6.7 |
 
 # Fourth attempt: first the bots, then itself
 
@@ -109,3 +116,40 @@ The baseline agents and the rule are unchanged. "Its own versions after 250 and 
 uv run python -m training.run start-seed61 --seed 61 --updates 250 --threads 2
 uv run python -m training.run league-seed61 --seed 61 --updates 1000 --start start-seed61 --opponents self past past pusher --threads 2
 ```
+
+## Stopped in the second part
+
+After the first part, only seed 61 beat the pusher. Seed 62 beat the idle bot in about 8 of 10 matches and the pusher in none. Seed 63 beat nobody. The second part did not free them: about 120 updates later both still lost every match against the pusher.
+
+So bots alone are not enough either, and the sentence above about six agents was luck.
+
+# Why beginners learned to hide
+
+The critic guesses how much reward is still to come, and the actor learns from what turns out better or worse than that guess. Its last layer started with large random weights, so an untrained critic guessed rewards of up to 1.2. A whole match is worth about 1. So the first lessons were probably about wrong guesses and not about the game.
+
+**Test:** short runs of 150 updates against idle, random and pusher, six seeds (1 to 6) for each setting. The code was the coming version for teams, in which experience counts at once and not only at the next level. A bot counts as beaten when an update won more than 90% of the matches against it.
+
+| Setting | Beat idle | Beat the pusher |
+|---|---|---|
+| As before | 2 of 6 | 2 of 6 |
+| Ten times more weight on trying things out (entropy 0.01) | 5 of 6 | 3 of 6 |
+| Hints that count levels more and hp less | 4 of 6 | 3 of 6 |
+| **Critic starts close to zero (chosen)** | **6 of 6** | **6 of 6** |
+| Critic starts close to zero, and the other hints | 6 of 6 | 4 of 6 |
+
+Six seeds are few. But all twelve runs with the new critic beat the idle bot by update 20, and seven of the eighteen others never did.
+
+# Fifth attempt: a critic that starts at zero
+
+## Setup, written before the runs
+
+- **Changed:** the last layer of the critic starts with a hundredth of its former weights, like that of the actor.
+- **Self-play:** new seeds 71, 72 and 73, in two parts as in the fourth attempt: 250 updates against bots, then 1,000 in self-play.
+- **Unchanged:** the baseline agents and the rule. The baseline agents were trained with the old critic, and all three beat the pusher.
+
+```bash
+uv run python -m training.run start-seed71 --seed 71 --updates 250 --threads 2
+uv run python -m training.run league-seed71 --seed 71 --updates 1000 --start start-seed71 --opponents self past past pusher --threads 2
+```
+
+This is the fifth attempt at the same rule. If it is met, that counts for these three seeds. It does not undo the four attempts before.
