@@ -82,7 +82,7 @@ All heroes share one network. The team wins or loses together, each hero answers
 
 A hero's own view explains little of what happens to its team, which makes the critic's judgement noisy. During training the critic therefore gets the views of the whole team side by side, the own one first. This is multi-agent PPO with a central critic (MAPPO; Yu and others, 2022). The critic is not needed to play.
 
-Teams need easy opponents at the start. Against itself and the pusher alone, a team of three learned within 3 million decisions to stay away from everything, because meeting the enemy only ever cost something. With idle and random teams among the opponents, it learned to fight and push.
+A team on the large map does not start from nothing. Beginners there mostly learned to stay away from everything, because meeting the enemy only ever cost something. So the pusher gives lessons: at every decision of the first 100 updates it says what it would do in the agent's place, and the agent is pulled towards that. The weight of the advice falls from full to none, and after that only the rewards count. This is called kickstarting (Schmitt and others, 2018). The trials are in [the experiment](experiments/2026-12-25-teams.md).
 
 ## Proving that something was learned
 
