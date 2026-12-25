@@ -16,6 +16,18 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.7.x: full MOBA
 
+### 0.8.6 - 2026-12-25: health bars are drawn when they change
+
+- Each health bar is a picture of its own that moves with its unit. It is drawn again when hp, mana, shield or level change by a pixel, instead of 60 times a second.
+
+Watching a live 1v1 at 1920x1200 now takes, as a share of one core and with the memory that belongs to it alone:
+
+| | 0.8.1 | 0.8.6 |
+|---|---|---|
+| Window, normal speed / 10x | 21% / 24% | 17% / 21% |
+| Server, normal speed / 10x | 2.2% / 11.8% | 1.5% / 7.0% |
+| Memory of the server | 403 MB | 118 MB |
+
 ### 0.8.5 - 2026-12-25: heroes cannot walk on water
 
 - The river stops heroes, also while they dash. They cross it on the lane. Shots fly over it, and minions wade through.
