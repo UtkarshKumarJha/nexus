@@ -5,6 +5,8 @@ from dataclasses import dataclass, field, fields
 
 import numpy as np
 
+from simulation.contracts import Hero
+
 TICKS_PER_SECOND = 20
 DT = 1.0 / TICKS_PER_SECOND
 DECISION_TICKS = 4  # bots and policies decide this often, and their order is held in between
@@ -46,6 +48,9 @@ class UnitStats:
             raise ValueError("attack_period must be at least one tick")
 
 
+HEROES = {"kestrel": Hero.KESTREL, "bastion": Hero.BASTION, "willow": Hero.WILLOW}
+
+
 @dataclass(frozen=True, slots=True)
 class MatchConfig:
     """A lane along the x axis, centred on the origin. Blue holds negative x, red positive.
@@ -55,6 +60,7 @@ class MatchConfig:
     """
 
     heroes_per_team: int = 1
+    roster: tuple[str, ...] = ("kestrel",)  # who plays in each team, over and over
     jungle: int = 0  # 1 puts creatures between the lanes; needs 3 lanes
     lanes: int = 1  # or 3, which needs a map as wide as `three_lanes` makes it
     lane_gap: float = 14.0  # between the middles of neighbouring lanes
@@ -81,7 +87,7 @@ class MatchConfig:
     experience_range: float = 10.0
     hp_per_level: float = 50.0
     damage_per_level: float = 5.0
-    lance_per_level: float = 12.0
+    ability_per_level: float = 12.0  # more damage or healing
 
     lance_damage: float = 130.0
     lance_speed: float = 14.0
@@ -93,6 +99,26 @@ class MatchConfig:
     slipstep_time: float = 0.2
     slipstep_mana: float = 40.0
     slipstep_cooldown: float = 10.0
+    quake_damage: float = 90.0
+    quake_radius: float = 3.0
+    quake_stun: float = 0.75
+    quake_mana: float = 60.0
+    quake_cooldown: float = 8.0
+    bulwark_shield: float = 180.0
+    bulwark_time: float = 3.0
+    bulwark_mana: float = 50.0
+    bulwark_cooldown: float = 12.0
+    snare_damage: float = 70.0
+    snare_speed: float = 12.0
+    snare_range: float = 8.0
+    snare_radius: float = 0.35
+    snare_root: float = 1.25
+    snare_mana: float = 50.0
+    snare_cooldown: float = 8.0
+    mend_amount: float = 130.0
+    mend_range: float = 7.0
+    mend_mana: float = 70.0
+    mend_cooldown: float = 8.0
 
     hero: UnitStats = field(
         default=UnitStats(
@@ -102,6 +128,30 @@ class MatchConfig:
             max_mana=300.0,
             attack_damage=55.0,
             attack_range=5.0,
+            attack_period=1.0,
+            bounty=100.0,
+        )
+    )
+    bastion: UnitStats = field(
+        default=UnitStats(
+            max_hp=850.0,
+            radius=0.6,
+            move_speed=3.4,
+            max_mana=250.0,
+            attack_damage=62.0,
+            attack_range=1.3,
+            attack_period=1.0,
+            bounty=100.0,
+        )
+    )
+    willow: UnitStats = field(
+        default=UnitStats(
+            max_hp=520.0,
+            radius=0.5,
+            move_speed=3.4,
+            max_mana=350.0,
+            attack_damage=42.0,
+            attack_range=5.5,
             attack_period=1.0,
             bounty=100.0,
         )
@@ -184,6 +234,8 @@ class MatchConfig:
             raise ValueError("max_level and level_experience must be positive")
         if self.lance_range > self.lance_speed * self.lance_cooldown:
             raise ValueError("a Lance must land before the next one is ready")
+        if self.snare_range > self.snare_speed * self.snare_cooldown:
+            raise ValueError("a Snare must land before the next one is ready")
         if to_ticks(self.slipstep_time) < 1:
             raise ValueError("slipstep_time must be at least one tick")
         if to_ticks(self.wave_interval) < 1:
@@ -192,13 +244,17 @@ class MatchConfig:
             raise ValueError("minion counts must not be negative")
         if self.heroes_per_team < 1:
             raise ValueError("heroes_per_team must be at least 1")
+        if not self.roster or not set(self.roster) <= HEROES.keys():
+            raise ValueError(f"roster must name heroes: {', '.join(HEROES)}")
         if self.lanes not in (1, 3):
             raise ValueError("lanes must be 1 or 3")
         if self.jungle not in (0, 1) or self.jungle > self.lanes // 3:
             raise ValueError("jungle must be 0, or 1 on a map with 3 lanes")
         if self.fog not in (0, 1):
             raise ValueError("fog must be 0 or 1")
-        reach = max(self.hero.attack_range, self.lance_range) + self.hero.radius
+        heroes = [self.stats_of(name) for name in HEROES]
+        reach = max(self.lance_range, self.snare_range, *(hero.attack_range for hero in heroes))
+        reach += max(hero.radius for hero in heroes)
         if self.hero_sight < reach + max(self.base.radius, self.warden.radius):
             raise ValueError("a hero must see everything that it can hit")
         spawn_reach = self.spawn_jitter + self.hero.radius
@@ -218,6 +274,13 @@ class MatchConfig:
         if width > self.half_width:
             raise ValueError("half_width is too narrow for the units in the lane")
 
+    def stats_of(self, hero: str) -> UnitStats:
+        return self.hero if hero == "kestrel" else getattr(self, hero)
+
+    def lineup(self) -> tuple[str, ...]:
+        """The hero in each place of a team."""
+        return tuple(self.roster[i % len(self.roster)] for i in range(self.heroes_per_team))
+
 
 def three_lanes(heroes_per_team: int = 5) -> MatchConfig:
     """The larger map, with a tower in each lane. A base is open once any of its towers falls."""
@@ -226,6 +289,7 @@ def three_lanes(heroes_per_team: int = 5) -> MatchConfig:
         lanes=3,
         jungle=1,
         fog=1,
+        roster=("kestrel", "bastion", "willow"),
         half_length=40.0,
         half_width=22.0,
         base_x=37.0,
@@ -250,6 +314,13 @@ DURATIONS = frozenset(
         "lance_cooldown",
         "slipstep_time",
         "slipstep_cooldown",
+        "quake_stun",
+        "quake_cooldown",
+        "bulwark_time",
+        "bulwark_cooldown",
+        "snare_root",
+        "snare_cooldown",
+        "mend_cooldown",
     }
 )
 

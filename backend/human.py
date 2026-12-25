@@ -15,7 +15,7 @@ from simulation import Action, MatchState
 from simulation.combat import can_attack
 
 ARRIVED = 0.2  # near enough to a clicked point
-ABILITIES = {"lance": Action.ABILITY_1, "slipstep": Action.ABILITY_2}
+ABILITIES = {"ability_1": Action.ABILITY_1, "ability_2": Action.ABILITY_2}
 
 
 class OrderError(ValueError):

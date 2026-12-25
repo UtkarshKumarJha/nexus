@@ -8,8 +8,9 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit
 
+from simulation.abilities import price
 from simulation.combat import can_attack, gap
-from simulation.contracts import NEUTRAL, Kind, Records
+from simulation.contracts import NEUTRAL, Action, Kind, Records
 from simulation.levels import experience_for
 from simulation.movement import side
 from simulation.vision import sees_place, visible
@@ -33,6 +34,8 @@ SELF = (
 ENEMY = ("present", "hp", "dx", "dy", "gap", "in_reach")
 ENEMY_HERO = ("level", "vx", "vy", "lance", "lance_dx", "lance_dy", "lance_aim_x", "lance_aim_y")
 ALLY = ("present", "hp", "dx", "dy", "gap")
+# About every hero, but only on the large map.
+LARGE_MAP = ("kestrel", "bastion", "willow", "strong", "held", "shield")
 
 
 def row_names(entities: Records, slot: int, team: int) -> list[str]:
@@ -72,14 +75,13 @@ def feature_names(entities: Records, slot: int = 0) -> list[str]:
 
 
 def _large_map_names(entities: Records, slot: int) -> list[str]:
-    """How long each hero stays stronger after a Warden's death, and which enemies are hidden."""
+    """Who each hero is and what affects it, and which enemies are hidden."""
     team = int(entities["team"][slot])
     enemies = [r for r in row_names(entities, slot, 1 - team) if r.startswith("hero")]
     allies = [r for r in row_names(entities, slot, team) if r.startswith("hero")]
+    enemies_, allies_ = [f"enemy.{row}" for row in enemies], [f"ally.{row}" for row in allies]
     return [
-        "self.strong",
-        *(f"enemy.{row}.strong" for row in enemies),
-        *(f"ally.{row}.strong" for row in allies),
+        *(f"{who}.{name}" for who in ("self", *enemies_, *allies_) for name in LARGE_MAP),
         *(f"enemy.{row}.hidden" for row in enemies),
     ]
 
@@ -168,18 +170,31 @@ def observe(
             _unit(me, entities[other], out[k:])
         k += len(ALLY)
     if k == len(out):
-        return  # the small map: nothing makes a hero stronger or hides it
-    out[k] = _wait(me["strong_until"], tick, rules["blessing_time"])
+        return  # the small map: everyone is Kestrel, and nothing hides or changes it
+    _affected(me, rules, tick, out[k:])
+    k += len(LARGE_MAP)
     for allies_turn in (False, True):
         for other in range(len(projectiles)):
             hero = entities[other]
             if other != slot and (hero["team"] == me["team"]) == allies_turn:
-                k += 1
-                out[k] = _wait(hero["strong_until"], tick, rules["blessing_time"])
+                if seen[other] or hero["hp"] <= 0.0:
+                    _affected(hero, rules, tick, out[k:])
+                else:
+                    out[k + hero["hero"]] = 1.0  # who plays is no secret
+                k += len(LARGE_MAP)
     for other in range(len(projectiles)):
         if entities[other]["team"] != me["team"]:
-            k += 1
             out[k] = entities[other]["hp"] > 0.0 and not seen[other]
+            k += 1
+
+
+@njit
+def _affected(hero: np.void, rules: np.void, tick: int, out: Floats) -> None:
+    out[hero["hero"]] = 1.0
+    out[3] = _wait(hero["strong_until"], tick, rules["blessing_time"])
+    out[4] = _wait(max(hero["stunned_until"], hero["rooted_until"]), tick, rules["snare_root"])
+    if tick < hero["shield_until"]:
+        out[5] = hero["shield"] / rules["bulwark_shield"]
 
 
 @njit
@@ -214,8 +229,8 @@ def _match_and_self(entities: Records, rules: np.void, tick: int, slot: int, out
         me["vx"] * forward / SPEED_SCALE,
         me["vy"] * forward / SPEED_SCALE,
         _wait(me["attack_ready"], tick, me["attack_period"]),
-        _wait(me["ability_1_ready"], tick, rules["lance_cooldown"]),
-        _wait(me["ability_2_ready"], tick, rules["slipstep_cooldown"]),
+        _wait(me["ability_1_ready"], tick, price(me["hero"], Action.ABILITY_1, rules)[1]),
+        _wait(me["ability_2_ready"], tick, price(me["hero"], Action.ABILITY_2, rules)[1]),
         _wait(me["locked_until"], tick, rules["attack_lock"] + 1),
         1.0 * alive,
         0.0 if alive else _wait(me["respawn_at"], tick, longest_death),

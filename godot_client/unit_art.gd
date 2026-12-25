@@ -7,7 +7,12 @@ const STEEL := Color("dfe8e6")
 
 static func draw(on: CanvasItem, unit: Dictionary, pose: Dictionary) -> void:
 	match unit.kind:
-		"hero": _hero(on, unit, pose)
+		"hero":
+			match unit.hero:
+				"bastion": _bastion(on, unit, pose)
+				"willow": _willow(on, unit, pose)
+				_: _kestrel(on, unit, pose)
+			_state_of_hero(on, unit, pose)
 		"minion": _minion(on, unit, pose)
 		"tower": _tower(on, unit, pose)
 		"base": _base(on, unit, pose)
@@ -25,19 +30,14 @@ static func draw_lance(on: CanvasItem, tip: Vector2, along: Vector2, team: int) 
 
 
 ## A hooded falconer: cloak, beaked mask, two tail feathers and a throwing lance.
-static func _hero(on: CanvasItem, unit: Dictionary, pose: Dictionary) -> void:
+static func _kestrel(on: CanvasItem, unit: Dictionary, pose: Dictionary) -> void:
 	var team := int(unit.team)
 	var bob: float = absf(sin(pose.time * 11.0)) * 2.5 if pose.walking else sin(pose.time * 2.5) * 0.7
 	var feet: Vector2 = pose.at
 	var body := feet - Vector2(0, bob)
 	var look: Vector2 = pose.look
 	var side := 1.0 if look.x >= 0.0 else -1.0
-	_shadow(on, feet, 0.8)
-	if unit.strong > 0.0:  # a Warden's strength
-		_ellipse(on, feet, (1.25 + 0.08 * sin(pose.time * 6.0)) * U, Color(Palette.GOLD, 0.3))
-	on.draw_set_transform(feet, 0, Vector2(1, 0.58))
-	on.draw_arc(Vector2.ZERO, 0.95 * U, 0, TAU, 32, Color(Palette.TEAM[team], 0.8), 2.0)
-	on.draw_set_transform_matrix(Transform2D.IDENTITY)
+	_ground_of_hero(on, unit, pose)
 	var cloak := _tint(Palette.TEAM[team].darkened(0.18), pose)
 	var fold := _tint(Palette.DEEP[team], pose)
 	for i in 2:  # tail feathers
@@ -69,6 +69,96 @@ static func _hero(on: CanvasItem, unit: Dictionary, pose: Dictionary) -> void:
 	)
 	on.draw_circle(head + Vector2(side * 0.14, -0.05) * U, 1.8, Color("10171c"))
 	_hero_bars(on, unit, body - Vector2(0, 2.45 * U))
+
+
+static func _ground_of_hero(on: CanvasItem, unit: Dictionary, pose: Dictionary) -> void:
+	var feet: Vector2 = pose.at
+	_shadow(on, feet, 0.8)
+	if unit.strong > 0.0:  # a Warden's strength
+		_ellipse(on, feet, (1.25 + 0.08 * sin(pose.time * 6.0)) * U, Color(Palette.GOLD, 0.3))
+	on.draw_set_transform(feet, 0, Vector2(1, 0.58))
+	on.draw_arc(Vector2.ZERO, 0.95 * U, 0, TAU, 32, Color(Palette.TEAM[int(unit.team)], 0.8), 2.0)
+	on.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+static func _state_of_hero(on: CanvasItem, unit: Dictionary, pose: Dictionary) -> void:
+	var middle: Vector2 = pose.at - Vector2(0, 0.9 * U)
+	if unit.shield > 0.0:
+		on.draw_circle(middle, 1.45 * U, Color(Palette.PALE[int(unit.team)], 0.16))
+		on.draw_arc(middle, 1.45 * U, 0, TAU, 40, Color(Palette.PALE[int(unit.team)], 0.8), 2.0)
+	if unit.held > 0.0:  # roots, or stars around the head
+		for i in 5:
+			var angle: float = pose.time * 4.0 + i * TAU / 5.0
+			var spot: Vector2 = pose.at + Vector2(cos(angle), sin(angle) * 0.5) * 0.8 * U
+			on.draw_line(spot, spot - Vector2(0, 0.45 * U), Palette.GOLD, 2.5)
+
+
+## A walking keep: broad stone shoulders, a slit for the eyes, and a shield as tall as itself.
+static func _bastion(on: CanvasItem, unit: Dictionary, pose: Dictionary) -> void:
+	var team := int(unit.team)
+	var sway: float = absf(sin(pose.time * 7.0)) * 2.0 if pose.walking else 0.0
+	var body: Vector2 = pose.at - Vector2(0, sway)
+	var look: Vector2 = pose.look
+	var side := 1.0 if look.x >= 0.0 else -1.0
+	_ground_of_hero(on, unit, pose)
+	var stone := _tint(Color("7c8f92"), pose)
+	on.draw_colored_polygon(
+		_shape(body, [[-0.6, 0.05], [0.6, 0.05], [0.85, -1.2], [0.5, -1.55], [-0.5, -1.55], [-0.85, -1.2]]),
+		stone.darkened(0.25)
+	)
+	on.draw_colored_polygon(
+		_shape(body, [[-0.35, -0.1], [0.35, -0.1], [0.45, -1.25], [-0.45, -1.25]]),
+		_tint(Palette.TEAM[team].darkened(0.2), pose)
+	)
+	on.draw_colored_polygon(
+		_shape(body, [[-0.34, -1.4], [0.34, -1.4], [0.3, -2.05], [0.0, -2.2], [-0.3, -2.05]]), stone
+	)
+	on.draw_line(
+		body + Vector2(-0.1 + side * 0.1, -1.78) * U, body + Vector2(0.1 + side * 0.18, -1.78) * U,
+		Palette.GOLD, 3.0
+	)
+	var shield := body + Vector2(side * 0.75, -0.75) * U
+	on.draw_colored_polygon(
+		_shape(shield, [[-0.32, -0.75], [0.32, -0.75], [0.36, 0.25], [0.0, 0.7], [-0.36, 0.25]]),
+		_tint(Palette.DEEP[team], pose)
+	)
+	on.draw_polyline(
+		_shape(shield, [[-0.32, -0.75], [0.32, -0.75], [0.36, 0.25], [0.0, 0.7], [-0.36, 0.25], [-0.32, -0.75]]),
+		Palette.PALE[team], 2.0
+	)
+	_hero_bars(on, unit, body - Vector2(0, 2.85 * U))
+
+
+## A keeper of the grove: a hood of leaves and a crooked staff with a light in it.
+static func _willow(on: CanvasItem, unit: Dictionary, pose: Dictionary) -> void:
+	var team := int(unit.team)
+	var bob: float = sin(pose.time * (8.0 if pose.walking else 2.0)) * 1.5
+	var body: Vector2 = pose.at - Vector2(0, bob + 1.5)
+	var side := 1.0 if pose.look.x >= 0.0 else -1.0
+	_ground_of_hero(on, unit, pose)
+	var leaf := _tint(Color("6fa06a"), pose)
+	on.draw_colored_polygon(
+		_shape(body, [[-0.5, 0.05], [0.0, 0.18], [0.5, 0.05], [0.22, -1.25], [-0.22, -1.25]]),
+		_tint(Palette.TEAM[team].darkened(0.3), pose)
+	)
+	for i in 5:  # hanging leaves
+		var x := -0.44 + 0.22 * i
+		on.draw_line(
+			body + Vector2(x * 0.7, -1.3) * U,
+			body + Vector2(x * 1.25, -0.55 + 0.05 * sin(pose.time * 3.0 + i)) * U, leaf, 3.5
+		)
+	on.draw_circle(body + Vector2(0, -1.55) * U, 0.38 * U, leaf)
+	on.draw_circle(body + Vector2(side * 0.1, -1.5) * U, 0.24 * U, _tint(STEEL, pose))
+	on.draw_circle(body + Vector2(side * 0.18, -1.52) * U, 1.8, Color("10171c"))
+	var staff := body + Vector2(side * 0.62, 0) * U
+	on.draw_polyline(
+		_shape(staff, [[0.0, 0.05], [0.0, -1.7], [side * 0.22, -2.0], [side * 0.05, -2.15]]),
+		Color("8b6b4a"), 3.5
+	)
+	var glow := staff + Vector2(side * 0.05, -1.95) * U
+	on.draw_circle(glow, 0.32 * U, Color(Palette.PALE[team], 0.3))
+	on.draw_circle(glow, 0.16 * U, Palette.PALE[team])
+	_hero_bars(on, unit, body - Vector2(0, 2.65 * U))
 
 
 static func _hero_bars(on: CanvasItem, unit: Dictionary, top: Vector2) -> void:

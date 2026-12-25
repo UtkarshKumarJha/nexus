@@ -17,7 +17,7 @@ from simulation.contracts import NEUTRAL
 from tests.helpers import Order, attack, lance, order, place
 from tests.test_match import assert_exact_mirror
 
-QUIET = replace(three_lanes(2), waves_at_once=0)
+QUIET = replace(three_lanes(2), waves_at_once=0, roster=("kestrel",))
 BLUE, RED, ALLY = 0, 1, 2
 
 

@@ -66,11 +66,11 @@ def test_abilities_fly_towards_the_clicked_point_without_ending_the_walk(
     place(live.match, BLUE_HERO, -5.0, 0.0)
     place(live.match, RED_HERO, -5.0, -6.0)
     human.order(live.match, {"order": "walk", "x": 3.0, "y": 0.0})
-    human.order(live.match, {"order": "lance", "x": -5.0, "y": -4.0})
+    human.order(live.match, {"order": "ability_1", "x": -5.0, "y": -4.0})
     play(live, 15)
     assert live.match.entities["hp"][RED_HERO] == 600.0 - 130.0
     assert live.match.entities["x"][BLUE_HERO] > -5.0
-    human.order(live.match, {"order": "slipstep", "x": -30.0, "y": 0.0})
+    human.order(live.match, {"order": "ability_2", "x": -30.0, "y": 0.0})
     play(live, 2)  # it starts on the tick after the cast
     assert live.match.entities["vx"][BLUE_HERO] < -10.0
 
@@ -85,7 +85,7 @@ def test_abilities_fly_towards_the_clicked_point_without_ending_the_walk(
         {"order": "walk", "x": "1", "y": 2},
         {"order": "walk", "x": float("nan"), "y": 2},
         {"order": "walk", "x": float("inf"), "y": 2},
-        {"order": "lance", "x": True, "y": 2},
+        {"order": "ability_1", "x": True, "y": 2},
         {"order": "attack"},
         {"order": "attack", "target": 7},  # an empty minion slot or another match
         {"order": "attack", "target": -1},

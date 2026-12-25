@@ -45,7 +45,7 @@ def test_a_level_makes_a_hero_stronger_and_its_death_longer(match: MatchState) -
     units["hp"][RED_HERO] = 600.0
     play(match, 5)
     play(match, 10, blue=lance(1, 0))
-    assert units["hp"][RED_HERO] == 600.0 - config.lance_damage - config.lance_per_level
+    assert units["hp"][RED_HERO] == 600.0 - config.lance_damage - config.ability_per_level
 
     units["hp"][BLUE_HERO] = 1.0
     tick = match.tick

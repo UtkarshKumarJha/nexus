@@ -3,12 +3,20 @@
 from typing import Any, Protocol
 
 from simulation import EventKind, Kind, MatchConfig, MatchState
+from simulation.abilities import missile
 from simulation.config import DT, TICKS_PER_SECOND
+from simulation.contracts import Hero
 from simulation.lanes import BEND, lane_y
 from simulation.match import lane_centres
 from simulation.vision import sees, sees_place, sight
 
-PROTOCOL = 4
+PROTOCOL = 5
+
+ABILITIES = {
+    Hero.KESTREL: ("Lance", "Slipstep"),
+    Hero.BASTION: ("Quake", "Bulwark"),
+    Hero.WILLOW: ("Snare", "Mend"),
+}
 
 type Message = dict[str, Any]
 
@@ -64,6 +72,9 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
     def seen(slot: int) -> bool:
         return team is None or slot < 0 or bool(sees(entities, rules, team, slot))
 
+    def seconds(until: int) -> float:
+        return round(max(int(until) - match.tick, 0) * DT, 2)
+
     units, hidden = [], []
     for slot, unit in enumerate(entities):
         kind = Kind(int(unit["kind"]))
@@ -72,7 +83,8 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
             continue
         if alive and not seen(slot):
             if kind == Kind.HERO:
-                score = {name: int(unit[name]) for name in ("team", "level", "kills", "deaths")}
+                score: Message = {"hero": Hero(int(unit["hero"])).name.lower()}
+                score |= {name: int(unit[name]) for name in ("team", "level", "kills", "deaths")}
                 hidden.append({"id": slot} | score)
             continue
         shown: Message = {
@@ -88,21 +100,22 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
             "sight": sight(unit, rules),
         }
         if kind == Kind.HERO:
+            hero = Hero(int(unit["hero"]))
             shown |= {
+                "hero": hero.name.lower(),
                 "mana": round(float(unit["mana"]), 1),
                 "max_mana": float(unit["max_mana"]),
                 "level": int(unit["level"]),
                 "kills": int(unit["kills"]),
                 "deaths": int(unit["deaths"]),
-                "strong": round(max(int(unit["strong_until"]) - match.tick, 0) * DT, 2),
-                "waits": {
-                    name: round(max(int(unit[field]) - match.tick, 0) * DT, 2)
-                    for name, field in (
-                        ("lance", "ability_1_ready"),
-                        ("slipstep", "ability_2_ready"),
-                        ("respawn", "respawn_at"),
-                    )
-                },
+                "strong": seconds(unit["strong_until"]),
+                "shield": round(float(unit["shield"]), 1) if seconds(unit["shield_until"]) else 0.0,
+                "held": max(seconds(unit["stunned_until"]), seconds(unit["rooted_until"])),
+                "back_in": seconds(unit["respawn_at"]),
+                "abilities": [
+                    {"name": name, "wait": seconds(unit[f"ability_{i}_ready"])}
+                    for i, name in enumerate(ABILITIES[hero], start=1)
+                ],
             }
         units.append(shown)
     return {
@@ -116,6 +129,7 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
             {
                 "id": owner,
                 "team": int(match.entities["team"][owner]),
+                "speed": float(missile(match.entities["hero"][owner], rules)[0]),
                 **{k: round(float(lance[k]), 3) for k in ("x", "y", "aim_x", "aim_y")},
             }
             for owner, lance in enumerate(match.projectiles)

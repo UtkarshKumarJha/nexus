@@ -72,7 +72,7 @@ func _draw() -> void:
 	elif open_seats:
 		_notice("Waiting for the other players", 18, Palette.TEXT)
 	elif mine >= 0:
-		_notice("Right click: walk or attack      Q  Lance      W  Slipstep      S  Stop", 14, Palette.MUTED)
+		_notice("Right click: walk or attack      Q, W: abilities      S: stop", 14, Palette.MUTED)
 
 
 func _notice(text: String, points: int, color: Color) -> void:
@@ -123,7 +123,10 @@ func _height(team: int) -> float:
 
 func _hero(id: int, corner: Vector2, color: Color) -> void:
 	var hero: Dictionary = heroes[id]
-	_left(names[id], corner + Vector2(0, 24), 17, color)
+	var who: String = names[id]
+	if names.size() > 2:  # everyone plays Kestrel in a duel
+		who = "%s  %s" % [hero.hero.capitalize(), names[id].get_file().left(9)]
+	_left(who, corner + Vector2(0, 24), 17 if names.size() == 2 else 14, color)
 	var score := "Lv %d    %d / %d" % [hero.level, hero.kills, hero.deaths]
 	var width := WIDTH - 30
 	_right(score, corner + Vector2(width, 24), 14, Palette.TEXT)
@@ -131,14 +134,15 @@ func _hero(id: int, corner: Vector2, color: Color) -> void:
 		_left("Out of sight", corner + Vector2(0, 46), 14, Palette.MUTED)
 		return
 	if hero.hp <= 0.0:
-		_left("Back in %d s" % ceili(hero.waits.respawn), corner + Vector2(0, 46), 14, Palette.GOLD)
+		_left("Back in %d s" % ceili(hero.back_in), corner + Vector2(0, 46), 14, Palette.GOLD)
 		return
 	_bar(corner + Vector2(0, 34), width, 9, hero.hp / hero.max_hp, color)
 	_bar(corner + Vector2(0, 46), width, 4, hero.mana / hero.max_mana, Palette.MANA)
 	if _shows_abilities(id):
 		var keys := ["Q  ", "W  "] if id == mine else ["", ""]
-		_ability(keys[0] + "Lance", hero.waits.lance, corner + Vector2(0, 58), color)
-		_ability(keys[1] + "Slipstep", hero.waits.slipstep, corner + Vector2(122, 58), color)
+		for i in 2:
+			var ability: Dictionary = hero.abilities[i]
+			_ability(keys[i] + ability.name, ability.wait, corner + Vector2(122 * i, 58), color)
 
 
 func _ability(label: String, wait: float, corner: Vector2, color: Color) -> void:

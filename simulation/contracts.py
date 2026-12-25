@@ -28,6 +28,12 @@ class Kind(IntEnum):
     WARDEN = 5  # the strong one in the middle
 
 
+class Hero(IntEnum):
+    KESTREL = 0  # a fragile ranged skirmisher
+    BASTION = 1  # a sturdy protector who fights up close
+    WILLOW = 2  # a supporter who heals and holds enemies in place
+
+
 class Outcome(IntEnum):
     ONGOING = 0
     BLUE_WIN = 1
@@ -50,6 +56,7 @@ class EventKind(IntEnum):
     RESPAWN = 2
     CAST = 3
     LEVEL_UP = 4
+    HEAL = 5
 
 
 ENTITY = np.dtype(
@@ -73,6 +80,11 @@ ENTITY = np.dtype(
         ("home_x", "f8"),  # where a creature lives
         ("home_y", "f8"),
         ("strong_until", "i8"),  # a hero deals more damage before this tick
+        ("hero", "i8"),  # which hero this is
+        ("stunned_until", "i8"),  # may do nothing before this tick
+        ("rooted_until", "i8"),  # may not walk or dash
+        ("shield", "f8"),  # absorbs this much damage
+        ("shield_until", "i8"),
         ("lane", "f8"),  # the y of the middle of a minion's lane
         ("lane_y", "f8"),  # its own place beside that middle
         ("spawned_at", "i8"),  # tells apart minions that use the same slot one after another

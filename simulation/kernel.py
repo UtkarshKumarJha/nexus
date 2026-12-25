@@ -34,7 +34,8 @@ def advance(
     """Advance the match by one tick in place. Returns the outcome and the number of events."""
     check_commands(commands, len(entities))
     log = (events, np.zeros(1, np.int64))
-    hits = (np.zeros((len(entities), 3)), np.full((len(entities), 3), -1))
+    n = len(entities)
+    hits = (np.zeros((n, 3)), np.full((n, 3), -1), np.zeros(n, np.int64), np.zeros(n, np.int64))
 
     revive_and_recover(entities, len(commands), log, rules, tick)
     spawn_wave(entities, wave, rules, tick)
@@ -44,7 +45,7 @@ def advance(
 
     before_x, before_y = entities["x"].copy(), entities["y"].copy()
     heroes_walk(entities, commands, tick)
-    minions_and_creatures_walk(entities, rules)
+    minions_and_creatures_walk(entities, rules, tick)
     resolve(entities, before_x, before_y, rules, tick)
 
     heroes_act(entities, projectiles, commands, hits, log, rules, tick)
@@ -81,6 +82,7 @@ def revive_and_recover(entities: Records, heroes: int, log: Log, rules: np.void,
                 hero["x"], hero["y"] = home_x, 0.0
                 hero["hp"], hero["mana"] = hero["max_hp"], hero["max_mana"]
                 hero["locked_until"] = hero["dash_until"] = tick
+                hero["stunned_until"] = hero["rooted_until"] = hero["shield_until"] = tick
                 emit(log, EventKind.RESPAWN, -1, slot, 0.0)
             continue
         rate = 0.0
@@ -103,17 +105,21 @@ def heroes_act(
 ) -> None:
     for slot in range(len(commands)):
         command = commands[slot]
+        if tick < entities[slot]["stunned_until"]:
+            continue
         if command["action"] == Action.ATTACK:
             if attack(entities, hits, log, rules, tick, slot, command["target"]):
                 entities[slot]["locked_until"] = tick + 1 + rules["attack_lock"]
         elif command["action"] != Action.NONE:
-            cast(entities, projectiles, log, rules, tick, slot, command)
+            cast(entities, projectiles, hits, log, rules, tick, slot, command)
 
 
 @njit
 def others_act(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int) -> None:
     for slot in range(len(entities)):
         unit = entities[slot]
+        if tick < unit["stunned_until"]:
+            continue
         if unit["kind"] != Kind.HERO and unit["target"] >= 0:
             attack(entities, hits, log, rules, tick, slot, unit["target"])
 

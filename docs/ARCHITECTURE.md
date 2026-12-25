@@ -160,7 +160,7 @@ Messages are JSON objects with a `type`:
 | Server | `seats` | Which heroes wait for a person |
 | Server | `seat`, `refused` | The answer to `join`, or why a message was not accepted |
 | Client | `join` | `seat`: the number of a free hero |
-| Client | `order` | `order` is `walk`, `lance` or `slipstep` with `x` and `y`, `attack` with a unit's `target`, or `stop` |
+| Client | `order` | `order` is `walk`, `ability_1` or `ability_2` with `x` and `y`, `attack` with a unit's `target`, or `stop` |
 
 `welcome` carries the protocol version, and the client refuses one it does not know. A client that falls two seconds behind is disconnected, so it can never slow down the match. Messages become binary only if measurement shows a need.
 

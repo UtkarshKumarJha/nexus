@@ -10,8 +10,9 @@ from collections.abc import Callable
 import numpy as np
 from numba import njit
 
+from simulation.abilities import is_ready, missile, weakest_ally
 from simulation.combat import can_attack, gap
-from simulation.contracts import NEUTRAL, Action, Kind, Records
+from simulation.contracts import NEUTRAL, Action, Hero, Kind, Records
 from simulation.lanes import lane_centre, lane_y
 from simulation.movement import side
 from simulation.vision import sees
@@ -96,20 +97,23 @@ def pusher(
     if health < RETREAT_BELOW or (at_home and health < RECOVERED_ABOVE):
         to_x, to_y = home_x - me["x"], -me["y"]
         chased = enemy >= 0 and gap(me, entities[enemy]) < rules["lance_range"]
-        dash = chased and not at_home
-        order(command, to_x, to_y, Action.ABILITY_2 if dash else Action.NONE, -1, to_x, to_y)
+        escape = (chased and not at_home) or me["hero"] == Hero.WILLOW
+        order(command, to_x, to_y, Action.ABILITY_2 if escape else Action.NONE, -1, to_x, to_y)
         return
 
     x, y = where_to_stand(entities, rules, slot)
     to_x, to_y = x - me["x"], y - me["y"]
+    if is_ready(me, Action.ABILITY_2, rules, tick) and helps_now(entities, rules, slot, enemy):
+        order(command, to_x, to_y, Action.ABILITY_2, -1, 0.0, 0.0)
+        return
+    reach = rules["quake_radius"] if me["hero"] == Hero.BASTION else LANCE_FROM
     if (
         enemy >= 0
-        and tick >= me["ability_1_ready"]
-        and me["mana"] >= rules["lance_mana"]
-        and gap(me, entities[enemy]) <= LANCE_FROM
+        and is_ready(me, Action.ABILITY_1, rules, tick)
+        and gap(me, entities[enemy]) <= reach
     ):
         target = entities[enemy]
-        flight = gap(me, target) / rules["lance_speed"]
+        flight = gap(me, target) / missile(me["hero"], rules)[0]
         aim_x = target["x"] + target["vx"] * flight - me["x"]
         aim_y = target["y"] + target["vy"] * flight - me["y"]
         order(command, to_x, to_y, Action.ABILITY_1, -1, aim_x, aim_y)
@@ -117,6 +121,17 @@ def pusher(
     target_slot = best_target(entities, slot)
     action = Action.ATTACK if target_slot >= 0 else Action.NONE
     order(command, to_x, to_y, action, target_slot, 0.0, 0.0)
+
+
+@njit
+def helps_now(entities: Records, rules: np.void, slot: int, enemy: int) -> bool:
+    """Whether a Bulwark or a Mend is worth its mana. Kestrel keeps its Slipstep for escapes."""
+    me = entities[slot]
+    if me["hero"] == Hero.WILLOW:
+        ally = entities[weakest_ally(entities, rules, slot)]
+        return bool(ally["max_hp"] - ally["hp"] >= rules["mend_amount"])
+    near = enemy >= 0 and gap(me, entities[enemy]) <= rules["quake_radius"]
+    return bool(me["hero"] == Hero.BASTION and near)
 
 
 @njit
@@ -148,11 +163,11 @@ def hunter(
         command["move_x"], command["move_y"] = 0.0, 0.0
     else:
         command["move_x"], command["move_y"] = max(target["x"] * home, reach) * home - me["x"], y
-    if command["action"] == Action.ABILITY_1:
+    if command["action"] in (Action.ABILITY_1, Action.ABILITY_2):
         return
     if can_attack(entities, slot, enemy):
         command["action"], command["target"] = Action.ATTACK, enemy
-    elif distance <= me["attack_range"] + rules["slipstep_distance"]:
+    elif me["hero"] == Hero.KESTREL and distance <= me["attack_range"] + rules["slipstep_distance"]:
         command["action"], command["aim_x"], command["aim_y"] = Action.ABILITY_2, x, y
 
 

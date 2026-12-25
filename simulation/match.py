@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from simulation.config import MatchConfig, UnitStats, rules_record, to_ticks
+from simulation.config import HEROES, MatchConfig, UnitStats, rules_record, to_ticks
 from simulation.contracts import (
     COMMAND,
     ENTITY,
@@ -20,7 +20,7 @@ from simulation.contracts import (
 from simulation.kernel import advance
 from simulation.lanes import lane_centre, lane_y
 
-MAX_EVENTS = 128  # in one tick; far more than every unit attacking and dying at once
+MAX_EVENTS = 512  # in one tick; far more than every unit attacking and dying at once
 
 
 @dataclass(slots=True)
@@ -44,11 +44,15 @@ class MatchState:
 def new_match(config: MatchConfig, seed: int) -> MatchState:
     """Set up a match. The seed only places the heroes; no later tick uses randomness."""
     jitter_x, jitter_y = np.random.default_rng(seed).uniform(-1.0, 1.0, 2) * config.spawn_jitter
+    heroes = config.lineup()
     # Teammates start side by side, two body widths apart.
-    rows = 4.0 * config.hero.radius * (np.arange(config.heroes_per_team) + 0.5)
+    rows = 4.0 * max(config.stats_of(hero).radius for hero in heroes) * np.arange(len(heroes))
     rows -= rows.mean()
     red_layout = [
-        *((Kind.HERO, config.hero, config.hero_spawn_x + jitter_x, jitter_y + y) for y in rows),
+        *(
+            (Kind.HERO, config.stats_of(hero), config.hero_spawn_x + jitter_x, jitter_y + y)
+            for hero, y in zip(heroes, rows, strict=True)
+        ),
         *((Kind.TOWER, config.tower, config.tower_x, y) for y in lane_centres(config)),
         (Kind.BASE, config.base, config.base_x, 0.0),
     ]
@@ -64,6 +68,8 @@ def new_match(config: MatchConfig, seed: int) -> MatchState:
     for i, (kind, stats, x, y) in enumerate(red_layout):
         for team, side in ((Team.BLUE, -1.0), (Team.RED, 1.0)):
             _place(entities[i * len(Team) + team], kind, team, stats, side * x, side * y)
+    for i, hero in enumerate(heroes):
+        entities["hero"][2 * i : 2 * i + 2] = HEROES[hero]
     return MatchState(
         config,
         rules_record(config),

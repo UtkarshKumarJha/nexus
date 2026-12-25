@@ -45,10 +45,16 @@ def resolve(
 
 
 @njit
+def held(unit: np.void, tick: int) -> bool:
+    """Stunned or rooted: it cannot move by itself. Others can still push it."""
+    return bool(tick < unit["stunned_until"] or tick < unit["rooted_until"])
+
+
+@njit
 def heroes_walk(entities: Records, commands: Records, tick: int) -> None:
     for slot in range(len(commands)):
         hero, command = entities[slot], commands[slot]
-        if hero["hp"] <= 0.0:
+        if hero["hp"] <= 0.0 or held(hero, tick):
             continue
         if tick < hero["dash_until"]:
             hero["x"] += hero["dash_x"]

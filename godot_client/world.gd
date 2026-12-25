@@ -171,7 +171,7 @@ func _draw() -> void:
 		UnitArt.draw(self, unit, pose)
 	for lance: Dictionary in lances:
 		var tip := Iso.at(
-			lance.x + lance.aim_x * _age * 14.0, lance.y + lance.aim_y * _age * 14.0
+			lance.x + lance.aim_x * _age * lance.speed, lance.y + lance.aim_y * _age * lance.speed
 		)
 		UnitArt.draw_lance(self, tip, Iso.at(lance.aim_x, lance.aim_y).normalized(), int(lance.team))
 	effects.draw_above(self)

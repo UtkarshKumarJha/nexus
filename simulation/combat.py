@@ -12,9 +12,12 @@ from numba import njit
 
 from simulation.contracts import NEUTRAL, EventKind, Kind, Records, Team
 
-# (events, how many are used), and for each slot and team: (damage, first unit that hit or -1).
+# (events, how many are used), and what happened to each slot this tick: damage and the first unit
+# that hit it or -1, both by team, and ticks of stun and of root.
 type Log = tuple[Records, npt.NDArray[np.int64]]
-type Hits = tuple[npt.NDArray[np.float64], npt.NDArray[np.int64]]
+type Hits = tuple[
+    npt.NDArray[np.float64], npt.NDArray[np.int64], npt.NDArray[np.int64], npt.NDArray[np.int64]
+]
 
 
 @njit
@@ -69,7 +72,7 @@ def hit(
 ) -> None:
     if tick < entities[source]["strong_until"]:
         amount *= 1.0 + rules["blessing"]
-    damage, first = hits
+    damage, first, _, _ = hits
     team = entities[source]["team"]
     damage[target, team] += amount
     if first[target, team] < 0:
@@ -93,12 +96,20 @@ def attack(
 @njit
 def settle(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int) -> None:
     """Apply everything that landed this tick at once."""
-    damage, first = hits
+    damage, first, stun, root = hits
     for slot in range(len(entities)):
         unit = entities[slot]
         total = damage[slot, Team.BLUE] + damage[slot, Team.RED] + damage[slot, NEUTRAL]
         if unit["hp"] <= 0.0 or total == 0.0:
             continue
+        if stun[slot] > 0:
+            unit["stunned_until"] = max(unit["stunned_until"], tick + 1 + stun[slot])
+        if root[slot] > 0:
+            unit["rooted_until"] = max(unit["rooted_until"], tick + 1 + root[slot])
+        if tick < unit["shield_until"]:
+            absorbed = min(unit["shield"], total)
+            unit["shield"] -= absorbed
+            total -= absorbed
         unit["hp"] = max(unit["hp"] - total, 0.0)
         if unit["hp"] == 0.0:
             killer = who_killed(damage[slot], first[slot])

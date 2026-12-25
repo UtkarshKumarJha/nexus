@@ -2,7 +2,7 @@ extends Node
 ## Turns mouse and keys into orders while this client controls a hero. The server decides what
 ## they do.
 ##
-## Right click walks or attacks, Q throws the Lance and W slipsteps towards the cursor, S stops.
+## Right click walks or attacks, Q and W use the two abilities towards the cursor, S stops.
 
 signal ordered(message: Dictionary)
 
@@ -25,8 +25,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_click()
 	elif event is InputEventKey:
 		match event.keycode:
-			KEY_Q: _aim("lance")
-			KEY_W: _aim("slipstep")
+			KEY_Q: _aim("ability_1")
+			KEY_W: _aim("ability_2")
 			KEY_S: ordered.emit({"type": "order", "order": "stop"})
 
 

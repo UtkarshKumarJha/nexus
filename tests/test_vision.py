@@ -106,7 +106,9 @@ def test_players_are_only_told_what_their_team_sees() -> None:
     assert {RED, OTHER} <= {unit["id"] for unit in everything["units"]}
     assert everything["hidden"] == []
     assert OTHER not in {unit["id"] for unit in mine["units"]}
-    assert mine["hidden"] == [{"id": OTHER, "team": 1, "level": 1, "kills": 0, "deaths": 0}]
+    assert mine["hidden"] == [
+        {"id": OTHER, "hero": "bastion", "team": 1, "level": 1, "kills": 0, "deaths": 0}
+    ]
     assert (len(everything["lances"]), len(mine["lances"])) == (1, 0)
     camps = {(unit["x"] > 0.0) for unit in mine["units"] if unit["kind"] == "camp"}
     assert camps == {False}  # those on the far side are out of sight

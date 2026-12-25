@@ -12,9 +12,10 @@ import numpy.typing as npt
 from numba import njit
 
 from environment.observation import Slots
+from simulation.abilities import can_be_struck, is_ready, missile
 from simulation.combat import can_attack, gap
 from simulation.config import DECISION_TICKS
-from simulation.contracts import Action, Kind, Records
+from simulation.contracts import Action, Hero, Records
 from simulation.movement import side
 
 type Flags = npt.NDArray[np.bool_]
@@ -58,25 +59,25 @@ def find_masks(
         targets[Action.ATTACK, 0] = targets[Action.ABILITY_1, 0] = True
         return
     moves[:] = True
+    _, reach, size, _ = missile(me["hero"], rules)
+    near = False  # someone whom an ability without a target would strike
     for row in range(len(enemies)):
         other = enemies[row]
         if other < 0:
             continue
         enemy = entities[other]
+        near |= can_be_struck(entities, slot, other) and gap(me, enemy) <= rules["quake_radius"]
         targets[Action.ATTACK, row] = can_attack(entities, slot, other)
         targets[Action.ABILITY_1, row] = (
-            enemy["kind"] not in (Kind.TOWER, Kind.BASE)
-            and gap(me, enemy) + me["radius"] <= rules["lance_range"] + rules["lance_radius"]
+            can_be_struck(entities, slot, other) and gap(me, enemy) + me["radius"] <= reach + size
         )
+    if me["hero"] == Hero.BASTION:
+        targets[Action.ABILITY_1, 0] = near
     actions[Action.ATTACK] = me["attack_ready"] < deadline and targets[Action.ATTACK].any()
     actions[Action.ABILITY_1] = (
-        me["ability_1_ready"] < deadline
-        and me["mana"] >= rules["lance_mana"]
-        and targets[Action.ABILITY_1].any()
+        is_ready(me, Action.ABILITY_1, rules, deadline - 1) and targets[Action.ABILITY_1].any()
     )
-    actions[Action.ABILITY_2] = (
-        me["ability_2_ready"] < deadline and me["mana"] >= rules["slipstep_mana"]
-    )
+    actions[Action.ABILITY_2] = is_ready(me, Action.ABILITY_2, rules, deadline - 1)
     for action in (Action.ATTACK, Action.ABILITY_1):
         if not targets[action].any():
             targets[action, 0] = True  # never read: the action itself is masked
@@ -99,6 +100,8 @@ def give_order(
     command["move_x"], command["move_y"] = x * forward, y * forward
     command["aim_x"], command["aim_y"] = 0.0, 0.0
     command["action"], command["target"] = action, -1
+    if action == Action.ABILITY_1 and me["hero"] == Hero.BASTION:
+        return  # Quake strikes everyone around
     if action == Action.ABILITY_2:  # Slipstep goes where the hero is walking
         command["aim_x"], command["aim_y"] = command["move_x"], command["move_y"]
     elif action in (Action.ATTACK, Action.ABILITY_1):

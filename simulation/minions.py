@@ -10,7 +10,7 @@ from simulation.config import DT
 from simulation.contracts import NEUTRAL, Kind, Records, Team
 from simulation.creatures import is_creature
 from simulation.lanes import lane_y
-from simulation.movement import side
+from simulation.movement import held, side
 
 LOOK_AHEAD = 4.0  # how far in front of itself a marching minion aims for its lane
 
@@ -53,7 +53,7 @@ def minions_choose(entities: Records, rules: np.void) -> None:
 
 
 @njit
-def minions_and_creatures_walk(entities: Records, rules: np.void) -> None:
+def minions_and_creatures_walk(entities: Records, rules: np.void, tick: int) -> None:
     """Close in on the target until it is in reach. Otherwise march along the lane, or go home.
 
     All steps are chosen before anyone moves. Otherwise the second of two minions that walk
@@ -63,6 +63,8 @@ def minions_and_creatures_walk(entities: Records, rules: np.void) -> None:
     for slot in range(len(entities)):
         minion = entities[slot]
         if minion["hp"] <= 0.0 or not (minion["kind"] == Kind.MINION or is_creature(minion)):
+            continue
+        if held(minion, tick):
             continue
         to_x = -side(minion) * LOOK_AHEAD
         to_y = lane_y(minion["lane"], minion["x"] + to_x, rules) + minion["lane_y"] - minion["y"]

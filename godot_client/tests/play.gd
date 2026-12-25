@@ -28,7 +28,7 @@ func _run() -> void:
 	var hero := _hero()
 	print("walked to within %.2f" % Vector2(hero.x, hero.y).distance_to(goal))
 	_press(KEY_Q)
-	while _hero().waits.lance <= 0.0:
+	while _hero().abilities[0].wait <= 0.0:
 		await process_frame
 	print("threw a lance")
 	quit()

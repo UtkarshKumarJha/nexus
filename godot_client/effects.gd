@@ -3,7 +3,7 @@ class_name Effects
 
 const U := Iso.UNIT
 const FLASH := 0.14
-const LIFE := {"shot": 0.16, "number": 0.9, "burst": 0.55, "ring": 0.7, "light": 0.8, "words": 1.4, "click": 0.35}
+const LIFE := {"shot": 0.16, "number": 0.9, "burst": 0.55, "ring": 0.7, "quake": 0.6, "light": 0.8, "words": 1.4, "click": 0.35}
 
 var _running: Array[Dictionary] = []
 var _hit := {}  # id -> seconds of flash left
@@ -47,6 +47,11 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary) -> void:
 			if not target.is_empty():
 				var size := 1.0 if target.kind == "minion" else 2.6
 				_start("burst", Iso.of(target), int(target.team), {"size": size})
+		"heal":
+			if not target.is_empty():
+				var chest := Iso.of(target) - Vector2(0, 0.8 * U)
+				_start("number", chest, int(target.team), {"text": "+%d" % event.amount})
+				_start("light", Iso.of(target), int(target.team), {})
 		"respawn":
 			_start("light", Iso.of(target), int(target.team), {})
 		"level_up":
@@ -54,7 +59,8 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary) -> void:
 			_start("words", Iso.of(target), int(target.team), {"text": "LEVEL %d" % event.amount})
 		"cast":
 			if not source.is_empty():
-				_start("ring", Iso.of(source), int(source.team), {})
+				var wide: bool = source.get("hero") == "bastion" and int(event.amount) == 2
+				_start("quake" if wide else "ring", Iso.of(source), int(source.team), {})
 
 
 func click(at: Vector2, color: Color) -> void:
@@ -67,13 +73,17 @@ func _start(kind: String, at: Vector2, team: int, more: Dictionary) -> void:
 
 func draw_below(on: CanvasItem) -> void:
 	for effect in _running:
-		if effect.kind not in ["ring", "click"]:
+		if effect.kind not in ["ring", "click", "quake"]:
 			continue
 		var done: float = effect.age / LIFE[effect.kind]
 		on.draw_set_transform(effect.at, 0, Vector2(1, 0.58))
 		if effect.kind == "ring":
 			var color := Color(Palette.PALE[effect.team], 0.8 * (1.0 - done))
 			on.draw_arc(Vector2.ZERO, (0.7 + 1.6 * done) * U, 0, TAU, 40, color, 3.0)
+		elif effect.kind == "quake":
+			var color := Color(Palette.PALE[effect.team], 0.7 * (1.0 - done))
+			for i in 3:
+				on.draw_arc(Vector2.ZERO, (3.6 * sqrt(done) - 0.5 * i) * U, 0, TAU, 48, color, 4.0)
 		else:
 			var color := Color(effect.color, 1.0 - done)
 			on.draw_arc(Vector2.ZERO, 0.7 * (1.0 - done) * U, 0, TAU, 24, color, 2.5)
