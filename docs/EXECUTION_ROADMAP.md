@@ -11,7 +11,7 @@ A milestone is finished when its checks pass, not when its files exist. Mileston
 | Built, with a known limit | **M4 Self-play** | New generations beat older ones without forgetting the fixed opponents |
 | Built | **M5 Godot client** | A live AI match can be watched |
 | Built | **M6 Human and spectator** | A person can play a full match; replays reproduce it exactly |
-| | **M7 Full MOBA** | 2v2, then three lanes and jungle, then 5v5, each measured before the next |
+| Next | **M7 Full MOBA** | 2v2, then three lanes and jungle, then 5v5, each measured before the next |
 
 ## Milestone 1: a complete 1v1 lane (built)
 
@@ -78,6 +78,18 @@ Two steps, 0.6.1 and 0.6.2: recordings, then seats for people.
 | Malformed messages from a client never disturb the match | Yes, each is refused with a reason |
 
 Not shown yet: how the game feels. No person has played a whole match and judged its controls and balance.
+
+## Milestone 7: full MOBA (in progress)
+
+| # | Step | Must be shown | Result |
+|---|---|---|---|
+| 1 | **Teams** of several heroes | A duel is unchanged; teams are exact mirrors; teams can train | Yes |
+| 2 | **Three lanes** on a larger map | The same, with bots that finish whole matches | |
+| 3 | **Jungle** with camps and an objective | A camp is worth fighting, and neither team gains from the slot order | |
+| 4 | **Fog of war** | Nothing hidden reaches an agent, a bot or a client | |
+| 5 | **More heroes** with different roles | Every ability and passive tested, usable by agents, bots and people | |
+| 6 | **Spectators** can follow a team match | Minimap, events, scoreboard, what agents are doing | |
+| 7 | **Trained teams**, from 2v2 to 5v5 | With 3 seeds each: beat teams of every bot, and their own earlier versions | |
 
 ## Known limits today
 

@@ -106,3 +106,11 @@ Now the team with more hp left in its tower and base wins on time. It is a commo
 After every tick the server sends everything a client needs to draw that moment, about 1.7 kB for a lane, or 34 kB per second. A client can join at any time, miss nothing it needs, and be debugged by reading the messages. Sending only changes, or a binary format, would save bandwidth that costs nothing on one computer.
 
 **Revisit if** clients connect over the internet, or if building the messages takes a noticeable part of a tick.
+
+## D-014 Teams share one network, and only the critic sees more than one hero
+
+One network for every seat learns from every hero's experience, and it is why agents that were trained as blue can play red. Heroes with different abilities can share it because each one sees which hero it is.
+
+The critic gets the views of its team, not the full state with everything the enemy hides. What a team cannot know should not decide how its choices are judged, and it needs no second description of the state to keep in step with the first.
+
+**Not measured:** whether the team critic beats one that sees a single hero. That needs a comparison with several seeds.

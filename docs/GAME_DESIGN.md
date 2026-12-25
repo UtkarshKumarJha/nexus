@@ -18,6 +18,8 @@ Heroes walk 3.5 units/s, so they meet in the middle after about 7 seconds. A tow
 
 **Built so far:** walking, basic attacks, both abilities, minion waves, death and respawn, the fountain, mana, winning and draws. Bodies are solid, towers shoot, and a base is safe while its tower stands. All rules of the 1v1 lane are in place.
 
+**Teams:** `heroes_per_team` sets their size. Teammates start side by side, two body widths apart. A kill belongs to the first hero who hit in that tick, and experience is shared by everyone near.
+
 ## Combat
 
 - **Basic attack:** hits instantly, then the hero stands still for 0.25 s. Without that cost, running while shooting would beat everything else.

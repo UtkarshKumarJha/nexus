@@ -18,7 +18,7 @@ An agent decides every 4 ticks, 5 times per second, and its command is held in b
 | Enemy hero | Level, velocity (2), and its Lance in flight: present, offset (2), direction (2) | 8 |
 | Allies | 7 rows of 5: the same without attack reach | 35 |
 
-Enemy rows are always hero, five nearest minions, tower, base. Ally rows are the same without the hero. Missing or dead units are zeros with `present` = 0.
+Enemy rows are always hero, five nearest minions, tower, base. Ally rows are the same without the hero. In teams there is a row for every enemy hero and every teammate, so the count grows with the team: 130 numbers for 2v2. Missing or dead units are zeros with `present` = 0.
 
 Enemy cooldowns are left out because a player would not see them. Observations are built for one viewer from the start, so fog of war later removes rows without changing the interface.
 
@@ -68,7 +68,13 @@ The time limit is a rule of the game and the clock is visible, so a timeout is a
 |---|---|
 | M3 | Idle, then random, then scripted pusher |
 | M4 | First the bots. Then itself, the pusher, and earlier versions of itself, drawn by how often they still win |
-| M7 | Teams, with MAPPO: a critic that sees everything during training, actors that see only their own view |
+| M7 | The same for teams, with a critic that sees the whole team |
+
+### Teams
+
+All heroes share one network and one reward: the team wins or loses together, and hints compare whole teams. What each hero does is decided from its own view only.
+
+A hero's own view explains little of what happens to its team, which makes the critic's judgement noisy. During training the critic therefore gets the views of the whole team side by side, the own one first. This is multi-agent PPO with a central critic (MAPPO; Yu and others, 2022). The critic is not needed to play.
 
 ## Proving that something was learned
 

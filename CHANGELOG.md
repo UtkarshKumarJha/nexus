@@ -5,7 +5,7 @@ The project is built in lines, one per milestone, and each line finishes before 
 | Line | About | State |
 |---|---|---|
 | 1.0.0 | The finished game: 5v5, playable by people and AI | Planned |
-| 0.7.x | Full MOBA: teams, three lanes, jungle, more heroes, fog of war | Planned |
+| [0.7.x](#07x-full-moba) | Full MOBA: teams, three lanes, jungle, more heroes, fog of war | **In progress** |
 | [0.6.x](#06x-playing-it-yourself) | Playing it yourself: human controls, spectator, replays | Finished, `0.6.2` |
 | [0.5.x](#05x-seeing-it) | Seeing it: the Godot client | Finished, `0.5.1` |
 | [0.4.x](#04x-self-play) | Self-play: agents that improve against each other | Finished with a known limit, `0.4.4` |
@@ -13,6 +13,15 @@ The project is built in lines, one per milestone, and each line finishes before 
 | [0.2.x](#02x-environment) | Environment: what agents see, do and are rewarded for | Finished, `0.2.4` |
 | [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | Finished, `0.1.7` |
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
+
+## 0.7.x: full MOBA
+
+### 0.7.1 - 2026-12-25: teams
+
+- Any number of heroes per team, in the game, in training, in evaluation and on screen (`--heroes 2`).
+- In a live match every hero is a seat of its own. People, bots and different agents can share a team: `--blue human,first --red pusher`.
+- Teams learn together, in the way known as MAPPO: during training the critic judges from the views of the whole team, while each hero decides from its own view alone.
+- A lane with one hero per team plays exactly as before, compared field by field.
 
 ## 0.6.x: playing it yourself
 
