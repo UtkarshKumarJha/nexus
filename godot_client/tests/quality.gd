@@ -8,7 +8,6 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var quality := Quality.new()
-	quality.air = Environment.new()
 	quality.sun = DirectionalLight3D.new()
 	root.add_child(quality)
 	quality.set_process(false)
