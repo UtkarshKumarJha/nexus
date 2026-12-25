@@ -1,12 +1,13 @@
 """Masks are checked against the game itself, in thousands of situations from real matches."""
 
+from collections import Counter
 from collections.abc import Iterator
 
 import numpy as np
 import pytest
 
 from agents.scripted import pusher, random
-from environment.actions import MOVES, find_masks, give_order
+from environment.actions import MOVES, find_masks, give_order, read_order
 from environment.observation import find_rows
 from simulation import (
     COMMAND,
@@ -127,6 +128,31 @@ def test_what_a_mask_allows_really_happens() -> None:
             assert happened or excused or result.entities["hp"][slot] == 0.0, (state.tick, action)
             seen[action] += bool(happened)
     assert min(seen.values()) > 50
+
+
+def test_a_bots_order_comes_back_as_the_closest_possible_decision() -> None:
+    wanted, given = np.zeros(2, COMMAND)
+    seen: Counter[int] = Counter()
+    for state in situations(seed=3):
+        for slot in (BLUE_HERO, RED_HERO):
+            enemies, moves, actions, targets = choices(state, slot)
+            pusher(state.entities, state.rules, state.tick, slot, 3, wanted)
+            decision = np.zeros(3, np.int64)
+            read_order(state.entities, slot, enemies, actions, targets, wanted, decision)
+            move, action, target = decision.tolist()
+            assert moves[move] and actions[action] and targets[action, target]
+            give_order(state.entities, slot, enemies, move, action, target, given)
+            if state.entities["hp"][slot] <= 0.0:
+                continue
+            seen[action] += 1
+            assert given["action"] == (wanted["action"] if actions[wanted["action"]] else 0)
+            if action == Action.ATTACK:
+                assert given["target"] == wanted["target"]
+            length = np.hypot(wanted["move_x"], wanted["move_y"])
+            if length > 0.5:  # at most half of the angle between two directions away
+                dot = wanted["move_x"] * given["move_x"] + wanted["move_y"] * given["move_y"]
+                assert dot / length > np.cos(np.pi / 8) - 1e-9
+    assert min(seen[action] for action in Action) > 0
 
 
 def test_the_dead_can_only_wait(match: MatchState) -> None:

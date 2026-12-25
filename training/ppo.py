@@ -18,6 +18,9 @@ class Game(Protocol):
     def overview(self) -> Tensor:
         """What the critic may know about each of them now, (B, any)."""
 
+    def advice(self) -> Tensor:
+        """What a teacher would decide now, (B, 3). Only asked for in lessons."""
+
     def step(self, decisions: Tensor) -> tuple[Tensor, Tensor]:
         """Play decisions (B, 3). Returns rewards (B) and whether each episode ended (B)."""
 
@@ -45,6 +48,7 @@ class Rollout:
     log_probabilities: Tensor
     advantages: Tensor
     returns: Tensor
+    advice: Tensor | None = None
 
 
 def advantages(rewards: Tensor, values: Tensor, over: Tensor, config: PPOConfig) -> Tensor:
@@ -63,12 +67,15 @@ def advantages(rewards: Tensor, values: Tensor, over: Tensor, config: PPOConfig)
 
 
 @torch.no_grad()
-def collect(policy: Policy, game: Game, config: PPOConfig) -> Rollout:
+def collect(policy: Policy, game: Game, config: PPOConfig, lesson: bool = False) -> Rollout:
     """Let the policy play and remember everything the update needs."""
     seen, overviews, decisions, log_probabilities, rewards, over = [], [], [], [], [], []
+    advice = []
     for _ in range(config.steps):
         views = game.views()
         overviews.append(game.overview())
+        if lesson:
+            advice.append(game.advice())
         decision, log_probability = policy.act(views)
         reward, ended = game.step(decision)
         seen.append(views)
@@ -86,13 +93,21 @@ def collect(policy: Policy, game: Game, config: PPOConfig) -> Rollout:
         torch.cat(log_probabilities),
         advantage.flatten(),
         (advantage + values[:-1]).flatten(),
+        torch.cat(advice) if lesson else None,
     )
 
 
 def update(
-    policy: Policy, optimiser: torch.optim.Optimizer, rollout: Rollout, config: PPOConfig
+    policy: Policy,
+    optimiser: torch.optim.Optimizer,
+    rollout: Rollout,
+    config: PPOConfig,
+    lesson: float = 0.0,
 ) -> dict[str, float]:
-    """Improve the policy on one rollout. Returns averages worth watching."""
+    """Improve the policy on one rollout. Returns averages worth watching.
+
+    `lesson` is the weight of the teacher's advice next to the agent's own experience.
+    """
     size = len(rollout.decisions)
     totals: dict[str, float] = {}
     count = 0
@@ -109,6 +124,9 @@ def update(
             values = policy.value(rollout.overviews[rows])
             value_loss = (values - rollout.returns[rows]).square().mean()
             loss = policy_loss + 0.5 * value_loss - config.entropy * entropy.mean()
+            if rollout.advice is not None:
+                advised, _ = policy.judge(views, rollout.advice[rows])
+                loss = loss - lesson * advised.mean()
 
             optimiser.zero_grad(set_to_none=True)
             loss.backward()

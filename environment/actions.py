@@ -112,3 +112,45 @@ def give_order(
         command["target"] = other
         command["aim_x"] = entities[other]["x"] - me["x"]
         command["aim_y"] = entities[other]["y"] - me["y"]
+
+
+@njit
+def read_order(
+    entities: Records,
+    slot: int,
+    enemies: Slots,
+    actions: Flags,
+    targets: Flags,
+    command: np.void,
+    decision: Slots,
+) -> None:
+    """The reverse of `give_order`: the possible decision that comes closest to a bot's command."""
+    me = entities[slot]
+    decision[:] = 0
+    if me["hp"] <= 0.0:
+        return
+    forward = -side(me)
+    x, y = command["move_x"] * forward, command["move_y"] * forward
+    if math.hypot(x, y) > 0.5:  # a decision lasts longer than such a short way
+        along = [x * MOVES[move][0] + y * MOVES[move][1] for move in range(1, len(MOVES))]
+        decision[0] = 1 + np.argmax(np.array(along))
+    action = command["action"]
+    if not actions[action]:
+        return
+    decision[1] = action
+    if action not in (Action.ATTACK, Action.ABILITY_1):
+        return
+    best = -np.inf
+    for row in range(len(enemies)):
+        if not targets[action, row]:
+            continue
+        fit = 0.0
+        if enemies[row] >= 0 and action == Action.ATTACK:
+            fit = 1.0 if enemies[row] == command["target"] else 0.0
+        elif enemies[row] >= 0:  # a bot aims at a point, a decision at a unit
+            enemy = entities[enemies[row]]
+            to_x, to_y = enemy["x"] - me["x"], enemy["y"] - me["y"]
+            along_aim = to_x * command["aim_x"] + to_y * command["aim_y"]
+            fit = along_aim / max(math.hypot(to_x, to_y), 1e-9)
+        if fit > best:
+            best, decision[2] = fit, row

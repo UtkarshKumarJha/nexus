@@ -42,6 +42,7 @@ class RunConfig:
     buildings: float = 1.0  # how much of their hp they have; less makes a short game for beginners
     matches: int = 64
     start: str | None = None  # begin with the agent of this run instead of an untrained one
+    lessons: int = 0  # updates in which the pusher gives advice, fading from full weight to none
     updates: int = 1000
     save_every: int = 50
     hidden: int = 256
@@ -103,7 +104,8 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
                     lane.rivals[version] = load_policy(path)
             for group in optimiser.param_groups:
                 group["lr"] = config.ppo.learning_rate * (1 - (number - 1) / config.updates)
-            row = {"update": number} | improve(policy, optimiser, lane, config.ppo)
+            lesson = max(0.0, 1 - (number - 1) / config.lessons) if config.lessons else 0.0
+            row = {"update": number} | improve(policy, optimiser, lane, config.ppo, lesson)
             row["decisions"] = number * config.ppo.steps * int(lane.seats.sum())
             if number % 10 == 0:  # matches last longer than one update
                 row |= win_rates(lane)
@@ -119,13 +121,17 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
 
 
 def improve(
-    policy: Policy, optimiser: torch.optim.Optimizer, lane: Lane, config: PPOConfig
+    policy: Policy,
+    optimiser: torch.optim.Optimizer,
+    lane: Lane,
+    config: PPOConfig,
+    lesson: float = 0.0,
 ) -> dict[str, float]:
     """Play and learn once. Returns the numbers worth logging."""
     start = time.perf_counter()
-    rollout = collect(policy, lane, config)
+    rollout = collect(policy, lane, config, lesson > 0.0)
     played = time.perf_counter()
-    row = update(policy, optimiser, rollout, config)
+    row = update(policy, optimiser, rollout, config, lesson)
     learned = time.perf_counter()
     return row | {
         "return": rollout.returns.mean().item(),
@@ -216,6 +222,7 @@ def main() -> None:
     parser.add_argument("--heroes", type=int, default=1, help="in each team")
     parser.add_argument("--map", choices=MAPS, default="lane")
     parser.add_argument("--buildings", type=float, default=1.0, help="share of their hp")
+    parser.add_argument("--lessons", type=int, default=0, help="updates with a bot's advice")
     parser.add_argument("--discount", type=float, default=PPOConfig().discount)
     parser.add_argument("--threads", type=int, default=THREADS, help="2 each for several runs")
     given = parser.parse_args()
@@ -228,6 +235,7 @@ def main() -> None:
         given.map,
         buildings=given.buildings,
         start=given.start,
+        lessons=given.lessons,
         updates=given.updates,
         ppo=PPOConfig(discount=given.discount),
     )

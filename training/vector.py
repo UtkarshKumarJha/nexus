@@ -13,7 +13,7 @@ import numpy.typing as npt
 from numba import njit, prange
 
 from agents.scripted import hunter, idle, pusher, random
-from environment.actions import MOVES, find_masks, give_order
+from environment.actions import MOVES, find_masks, give_order, read_order
 from environment.observation import feature_names, find_rows, observe, row_names
 from environment.rewards import HINTS, PARTS, reward, standing
 from simulation import (
@@ -121,6 +121,21 @@ class Matches:
             self._restart(int(match))
         self._look()
         return over
+
+    def advice(self) -> npt.NDArray[np.int64]:
+        """What the pusher would decide now in every seat, shape (match, seat, 3)."""
+        decisions = np.zeros((*self.players.shape, 3), np.int64)
+        _advise(
+            self.entities,
+            self._rules,
+            self.ticks,
+            self.seeds,
+            self._rows,
+            self.action_masks,
+            self.target_masks,
+            decisions,
+        )
+        return decisions
 
     def state(self) -> dict[str, Any]:
         """Everything needed to continue exactly here, as plain numbers and arrays."""
@@ -257,6 +272,50 @@ def _choose(
         pusher(units, rules, tick, seat, seed, command)
     else:
         hunter(units, rules, tick, seat, seed, command)
+
+
+@njit(parallel=True)
+def _advise(
+    entities: Records,
+    rules: Records,
+    ticks: Array,
+    seeds: Array,
+    rows: Array,
+    actions: Array,
+    targets: Array,
+    decisions: Array,
+) -> None:
+    for i in prange(len(entities)):
+        _advise_one(
+            entities[i],
+            rules[0],
+            ticks[i],
+            seeds[i],
+            rows[i],
+            actions[i],
+            targets[i],
+            decisions[i],
+        )
+
+
+@njit
+def _advise_one(
+    units: Records,
+    rules: np.void,
+    tick: int,
+    seed: int,
+    rows: Array,
+    actions: Array,
+    targets: Array,
+    decisions: Array,
+) -> None:
+    commands = np.zeros(len(decisions), COMMAND)
+    for seat in range(len(decisions)):
+        pusher(units, rules, tick, seat, seed, commands[seat])
+        enemies = rows[seat, : targets.shape[2]]
+        read_order(
+            units, seat, enemies, actions[seat], targets[seat], commands[seat], decisions[seat]
+        )
 
 
 @njit(parallel=True)

@@ -47,6 +47,9 @@ class Puzzle:
     def overview(self) -> Tensor:
         return self.views().observations
 
+    def advice(self) -> Tensor:
+        return torch.stack((self.move, self.attack, self.target * self.attack), dim=1)
+
     def step(self, decisions: Tensor) -> tuple[Tensor, Tensor]:
         move, action, target = decisions.unbind(1)
         assert self.moves[torch.arange(self.batch), move].all()
@@ -76,6 +79,17 @@ def test_ppo_solves_the_puzzle() -> None:
     for _ in range(120):
         update(policy, optimiser, collect(policy, puzzle, config), config)
     assert average_reward() > 0.95
+
+
+def test_lessons_teach_what_the_teacher_does() -> None:
+    torch.manual_seed(0)
+    puzzle, config = Puzzle(64), PPOConfig(steps=32, minibatch=256, learning_rate=3e-3)
+    policy = Policy(MOVES + TARGETS + 1, MOVES, ACTIONS, TARGETS, hidden=32)
+    optimiser = torch.optim.Adam(policy.parameters(), lr=config.learning_rate)
+    for _ in range(20):
+        update(policy, optimiser, collect(policy, puzzle, config, lesson=True), config, lesson=1.0)
+    decisions, _ = policy.act(puzzle.views(), greedy=True)
+    assert (decisions == puzzle.advice()).all(dim=1).float().mean() > 0.9
 
 
 def test_advantages_match_their_definition() -> None:

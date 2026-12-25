@@ -113,6 +113,14 @@ def test_an_agent_refuses_a_game_it_was_not_trained_for() -> None:
         evaluate(policy, Seat.IDLE, matches=2)
 
 
+def test_whoever_follows_the_advice_plays_like_the_pusher() -> None:
+    game = replace(MAPS["three-lanes"](3), jungle=0)
+    lane = Lane(Matches([(Seat.LEARNER, Seat.RANDOM), (Seat.RANDOM, Seat.LEARNER)] * 2, 5, game))
+    while sum(lane.results.values()) < 3 * 4:
+        lane.step(lane.advice())
+    assert set(lane.results) == {(Seat.RANDOM, "win")}
+
+
 def test_beginners_can_train_with_weaker_buildings() -> None:
     units = make_lane(RunConfig(0, heroes=3, buildings=0.5, matches=2)).matches.entities[0]
     assert units["max_hp"][units["kind"] == Kind.TOWER].tolist() == [1500.0] * 2

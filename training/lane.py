@@ -44,6 +44,10 @@ class Lane:
         team = [np.roll(seen, -2 * step, axis=1) for step in range(size)]
         return torch.from_numpy(np.concatenate(team, axis=2)[self.seats])
 
+    def advice(self) -> Tensor:
+        """What the pusher would decide now in the learner's place, (B, 3)."""
+        return torch.from_numpy(self.matches.advice()[self.seats])
+
     def _views(self, seats: npt.NDArray[np.bool_]) -> Views:
         m = self.matches
         seen = (m.observations, m.move_masks, m.action_masks, m.target_masks)
