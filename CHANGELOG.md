@@ -16,6 +16,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 ## 0.4.x: self-play
 
+### 0.4.2 - 2026-12-25: levels
+
+- Heroes gain experience from enemies that die nearby, up to level 6. Each level brings more hp and damage, and a longer wait after death.
+- Agents see their own level, the way to the next one, and the enemy's level. The view grew from 108 to 111 numbers, so agents from before this version cannot play it.
+- 138,000 ticks per second on one core, down from about 158,000. The target is 100,000.
+
 ### 0.4.1 - 2026-12-25: agents that practise against themselves
 
 - Three agents trained mostly against themselves win every match against every bot, and each later version beats the earlier ones.
