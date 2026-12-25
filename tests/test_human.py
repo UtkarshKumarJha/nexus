@@ -107,33 +107,36 @@ def until(socket: Any, kind: str) -> dict[str, Any]:
 
 def test_a_person_plays_over_the_network_and_the_match_waits_for_them(tmp_path: Path) -> None:
     arena = contest(
-        "human", "idle", 1, speed=20.0, config=MatchConfig(time_limit=10.0), save_to=tmp_path
+        "human", "human", 1, speed=20.0, config=MatchConfig(time_limit=10.0), save_to=tmp_path
     )
     with TestClient(create_app(arena)) as web:
         with web.websocket_connect("/match") as watcher, web.websocket_connect("/match") as person:
-            assert until(watcher, "seats")["free"] == [0]
+            assert until(watcher, "seats")["free"] == [0, 1]
             for nonsense in (
                 *("no json", "[]", "{}", '{"type": ["join"]}', '{"type": "join", "seat": [0]}'),
                 *('{"type": "join", "seat": false}', '{"type": "order", "order": "stop"}'),
             ):
                 person.send_text(nonsense)
                 assert until(person, "refused")["reason"]
-            person.send_json({"type": "join", "seat": 1})
+            person.send_json({"type": "join", "seat": 2})
             assert "not free" in until(person, "refused")["reason"]
-            assert arena.live.match.tick == 0  # nobody plays yet
             person.send_json({"type": "join", "seat": 0})
             assert until(person, "seat")["seat"] == 0
             person.send_text(json.dumps({"type": "order", "order": "walk", "x": 0, "y": 5}))
             watcher.send_json({"type": "join", "seat": 0})
             assert until(watcher, "refused")
+            person.send_text("[]")
+            assert until(person, "refused")  # so the order has arrived too
+            assert arena.live.match.tick == 0  # it waits for the second person
+            watcher.send_json({"type": "join", "seat": 1})
             while (last := until(watcher, "snapshot"))["outcome"] == "ongoing":
                 pass
             walked = next(unit for unit in last["units"] if unit["id"] == 0)
-            assert walked["x"] > -20.0  # it started near -23; how far it gets depends on the load
+            assert walked["x"] > -5.0  # it started near -23
             until(watcher, "welcome")
         assert not arena.ready.is_set()  # the person has left
 
-    saved = next(tmp_path.iterdir())
+    saved = next(tmp_path.glob("*-1.npz"))  # seed 1: the next match may have been saved too
     again = Player(load(saved))
     while again.match.outcome is Outcome.ONGOING:
         again.tick()
@@ -141,7 +144,7 @@ def test_a_person_plays_over_the_network_and_the_match_waits_for_them(tmp_path: 
 
     show = rerun(saved, speed=50.0)
     with TestClient(create_app(show)) as web, web.websocket_connect("/match") as watcher:
-        assert until(watcher, "welcome")["names"] == ["human", "idle"]
+        assert until(watcher, "welcome")["names"] == ["human", "human"]
         while (last := until(watcher, "snapshot"))["outcome"] == "ongoing":
             pass
         assert last["tick"] == again.match.tick
