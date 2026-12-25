@@ -28,6 +28,8 @@ func _run() -> void:
 	main.world.follow = int(options.follow)
 	main.world.whole = options.follow == "whole"
 	main.hud.show_status("")
+	if options.pictures != "":  # always with all the polish, however long that takes
+		main.world.quality.set_process(false)
 	var wanted := Array(options.at.split(",", false)).map(func(tick: String) -> int: return int(tick))
 	var shown := 0
 	var arrived := false

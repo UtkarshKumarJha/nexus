@@ -9,57 +9,104 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-CPU%20only-EE4C2C?logo=pytorch&logoColor=white)
 ![PettingZoo](https://img.shields.io/badge/PettingZoo-environment-44cad9)
 
-![A team fight in the middle lane](docs/images/fight.gif)
+![Two trained agents fight at the bridge. One dies, the other reaches level 5](docs/images/fight.webp)
 
-*Five against five, recorded live. These teams are scripted bots. Trained teams are the next step.*
+*Two trained agents, one against one. One falls at the bridge, the other reaches level 5.*
 
 </div>
 
 ## What it is
 
-- **A real game.** Three lanes, towers, minion waves, a jungle, fog of war, and three heroes with abilities and levels. Matches run from one against one up to five against five.
-- **Agents that learn it.** They learn by playing, first against bots and then against themselves. In a duel they start from random moves. On the large map, a bot gives them lessons first. No GPU is needed.
+- **A real game.** A lane with towers and bases, minion waves, a river that only the lane crosses, abilities, levels and healing at home.
+- **Agents that learn it.** They start with random moves and learn by playing, first against bots, then against themselves. A simple bot may advise them in the beginning; after that, only results count. No GPU is needed.
 - **Something to watch and play.** A Godot client shows live matches and replays, and you can take a seat yourself.
 
-The rules, the code, the shaders and the map are original. The characters and buildings are free models by [Kay Lousberg](https://www.kaylousberg.com), who gave them to the public domain ([details](godot_client/assets/README.md)).
+One against one is the focus now. A larger map for teams of up to five exists as well, but no trained teams play on it yet.
+
+## Watch an agent grow up
+
+![Four ages of the same agent at the same moment of a match](docs/images/learning.webp)
+
+The same agent at four ages, against the same bot, at the same moment of the match. Untrained, it stands around. After 50 updates of its network it hides at home. After 250 it holds the lane. After 750 it fights for it.
+
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/images/learning-curve-dark.svg">
+<img src="docs/images/learning-curve-light.svg" alt="Matches won by updates: from 0% to nearly 100% within 300 updates, against both bots">
+</picture>
+
+*Three agents, 200 matches against each bot at every age, with starting positions never used in training. A bot advised them during the first 100 updates. Lines are their average, bands reach from the worst to the best of the three.*
+
+| After 750 updates | Agent 1 | Agent 2 | Agent 3 |
+|---|---|---|---|
+| Pusher, a bot that follows the waves and attacks towers | 200 of 200 won | 200 | 199 |
+| Hunter, a bot that chases heroes, **never met in training** | 200 of 200 won | 200 | 200 |
+| Random moves | 200 of 200 won | 200 | 200 |
+
+What they are still bad at:
+
+- **Going home to heal.** With little hp left, they mostly fight on and die. [What was tried](docs/experiments/2026-12-25-rewards.md)
+- **The river.** It is new, and these three were trained before it existed.
+- **Growing beyond themselves.** Self-play narrowly missed its goal: of three agents, one was only even with an earlier version of itself. [All numbers](docs/experiments/2026-12-25-self-play-with-levels.md), also those of the failed attempts.
 
 ## The game
 
-![The whole map, five minutes into a match](docs/images/three-lanes.png)
+![The whole map of a duel](docs/images/map.webp)
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/playing.png" alt="A person plays blue against a bot"><br><b>Play it yourself.</b> One against one, on a single lane.</td>
-<td width="50%"><img src="docs/images/fog.png" alt="The map as the blue team sees it"><br><b>Fog of war.</b> You see what your team sees. Hidden enemies are never sent to your screen.</td>
+<td width="50%"><img src="docs/images/bridge.webp" alt="Two heroes and their minions on the paved lane between two banks"><br><b>One way across.</b> The river stops heroes, and the lane is the only crossing.</td>
+<td width="50%"><img src="docs/images/level-up.webp" alt="A hero levels up in a pillar of light"><br><b>Kills pay.</b> Experience brings levels: more hp, more damage.</td>
 </tr>
 <tr>
-<td><img src="docs/images/heroes.png" alt="Bastion under its shield, facing Willow"><br><b>Three heroes.</b> Here Bastion hides behind its Bulwark.</td>
-<td><img src="docs/images/spectator.png" alt="The end of a match with the scoreboard"><br><b>Follow a match.</b> Minimap, events, scoreboard, and what each agent is doing.</td>
+<td><img src="docs/images/base-attack.webp" alt="An agent attacks the red castle while a glowing Lance flies at it"><br><b>Break the base.</b> The tower has fallen, the castle is open, and a Lance is on its way.</td>
+<td><img src="docs/images/player.webp" alt="The view of a player with the ring that shows their reach"><br><b>Your seat.</b> What you see when you play: the ring is your reach, Q and W are your abilities.</td>
 </tr>
 </table>
 
-| Hero | Role | Abilities | On the large map also |
+![Both bases are almost gone, and blue is faster](docs/images/base-falls.webp)
+
+*Both bases are almost gone, both agents attack, and blue is faster.*
+
+| Ability | Key | What it does |
+|---|---|---|
+| **Lance** | Q | Flies straight and hits the first enemy in its path. It can be dodged |
+| **Slipstep** | W | A short dash, to dodge, chase or flee |
+
+Destroy the tower to open the enemy base, then destroy the base. If time runs out, the healthier buildings win. [All rules and numbers](docs/GAME_DESIGN.md)
+
+The rules, the code, the shaders and the map are original. The characters and buildings are free models by [Kay Lousberg](https://www.kaylousberg.com), who gave them to the public domain ([details](godot_client/assets/README.md)).
+
+<details>
+<summary><b>The larger map: three lanes, up to five against five</b></summary>
+<br>
+
+![The whole large map, five minutes into a match between bots](docs/images/three-lanes.png)
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/fog.png" alt="The map as the blue team sees it"><br><b>Fog of war.</b> You see what your team sees. Hidden enemies are never sent to your screen.</td>
+<td width="50%"><img src="docs/images/heroes.png" alt="Bastion under its shield, facing Willow"><br><b>Three heroes.</b> Here Bastion hides behind its Bulwark.</td>
+</tr>
+</table>
+
+| Hero | Role | Abilities | Also |
 |---|---|---|---|
-| **Kestrel** | Fragile, fights from afar | **Lance** hits the first enemy in its path. **Slipstep** dashes | Hits wounded targets harder |
+| **Kestrel** | Fragile, fights from afar | **Lance** and **Slipstep**, as in a duel | Hits wounded targets harder |
 | **Bastion** | Sturdy protector | **Quake** hurts and stuns everyone around it. **Bulwark** absorbs damage | Takes less damage when wounded |
 | **Willow** | Supporter | **Snare** holds an enemy in place. **Mend** heals the ally in most need | Heals teammates close by |
 
-Destroy a tower to open the enemy base, then destroy the base. If time runs out, the healthier buildings win. [All rules and numbers](docs/GAME_DESIGN.md)
+Scripted bots play here. Trained teams come after the duel.
 
-## Can the agents really play?
+</details>
 
-One against one, yes. The three newest agents were tested in 200 matches against each bot, from starting positions never used in training:
+## Made for ordinary laptops
 
-| Opponent | Agent 1 | Agent 2 | Agent 3 |
-|---|---|---|---|
-| Pusher, a bot that follows the waves and attacks towers | 200 won | 200 won | 200 won |
-| Hunter, a bot that chases heroes, **never met in training** | 200 won | 200 won | 200 won |
-| Random moves | 200 won | 200 won | 200 won |
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/images/cheaper-dark.svg">
+<img src="docs/images/cheaper-light.svg" alt="What a duel needs now compared with version 0.8.1: 9% of the starting time, 25% of the processor time to train, 29% of the server's memory, 63% of the memory to train, 83% of the window's processor time">
+</picture>
 
-What does not work yet:
-
-- One of the three is only even with an agent that trained against bots alone, and another is only even with an earlier version of itself. So self-play narrowly missed its goal. The [experiment](docs/experiments/2026-12-25-self-play-with-levels.md) has every number, including the four failed attempts before.
-- There are no trained teams yet. In 2v2 to 5v5, scripted bots play.
+*Measured on a laptop with an Intel i7-1360P and no graphics card. The window's share is of one of its 16 threads, at 1920x1200.*
 
 ## Try it
 
@@ -123,7 +170,7 @@ flowchart LR
 
 - **One source of truth.** The rules exist once, in `simulation/`. The client only draws, and training never touches the network.
 - **Exactly repeatable.** The same seed and commands give the same match, byte for byte. Replays rely on that.
-- **Fast.** The duel runs at 138,000 game ticks per second on one core, 6,900 times faster than real time.
+- **Fast.** The duel runs at about 90,000 game ticks per second on one core, 4,500 times faster than real time.
 
 <details>
 <summary><b>Use the game from Python</b></summary>
