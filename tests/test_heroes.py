@@ -12,7 +12,7 @@ from simulation.config import three_lanes
 from simulation.contracts import Hero
 from tests.helpers import Order, attack, order, place
 
-CONFIG = replace(three_lanes(3), waves_at_once=0)
+CONFIG = replace(three_lanes(3), waves_at_once=0, passives=0)
 KESTREL, RED_KESTREL, BASTION, RED_BASTION, WILLOW, RED_WILLOW = range(6)
 FIRST = order(action=Action.ABILITY_1)
 SECOND = order(action=Action.ABILITY_2)
@@ -156,3 +156,30 @@ def test_every_allowed_ability_really_happens(match: MatchState, slot: int, hero
         casts = match.events[match.events["kind"] == EventKind.CAST]
         assert casts["amount"].tolist() == [action]
         assert not seat.look(match).actions[action]
+
+
+def test_passives_change_damage_and_recovery_as_described() -> None:
+    match = new_match(replace(CONFIG, passives=1), seed=0)
+    units = match.entities
+    for slot in range(6):
+        place(match, slot, (slot // 2 * 9.0 - 9.0), 18.0 if slot % 2 else -18.0)
+
+    place(match, KESTREL, 0.0, 0.0)
+    place(match, RED_KESTREL, 4.0, 0.0)
+    units["hp"][RED_KESTREL] = 239.0  # below 40%
+    play(match, 1, {KESTREL: attack(RED_KESTREL), RED_KESTREL: attack(KESTREL)})
+    assert units["hp"][RED_KESTREL] == 239.0 - 55.0 * 1.25
+    assert units["hp"][KESTREL] == 600.0 - 55.0
+
+    place(match, RED_BASTION, 0.0, 4.0)
+    units["hp"][RED_BASTION], units["attack_ready"][KESTREL] = 340.0, 0  # exactly 40%: not yet
+    play(match, 1, {KESTREL: attack(RED_BASTION)})
+    assert units["hp"][RED_BASTION] == 340.0 - 55.0
+    units["attack_ready"][KESTREL] = 0
+    play(match, 1, {KESTREL: attack(RED_BASTION)})
+    assert units["hp"][RED_BASTION] == 285.0 - 55.0 * 1.25 * 0.75
+
+    units["hp"][[KESTREL, RED_KESTREL, WILLOW]] = 300.0
+    place(match, WILLOW, 0.0, -5.0)
+    play(match, 20, {})
+    assert units["hp"][[KESTREL, RED_KESTREL, WILLOW]] == pytest.approx([306.0, 300.0, 305.2])

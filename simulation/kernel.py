@@ -18,6 +18,7 @@ from simulation.creatures import creatures_fight_back, creatures_rest
 from simulation.levels import share_experience
 from simulation.minions import minions_and_creatures_walk, minions_choose, spawn_wave
 from simulation.movement import heroes_walk, resolve, side
+from simulation.passives import groves_breath
 from simulation.towers import towers_choose, towers_defend
 
 
@@ -88,7 +89,7 @@ def revive_and_recover(entities: Records, heroes: int, log: Log, rules: np.void,
         rate = 0.0
         if math.sqrt((hero["x"] - home_x) ** 2 + hero["y"] ** 2) <= rules["fountain_radius"]:
             rate = rules["fountain_rate"]
-        hp = hero["hp"] + rate * hero["max_hp"] * DT
+        hp = hero["hp"] + (rate + groves_breath(entities, slot, rules)) * hero["max_hp"] * DT
         mana = hero["mana"] + (rate * hero["max_mana"] + rules["mana_regen"]) * DT
         hero["hp"], hero["mana"] = min(hp, hero["max_hp"]), min(mana, hero["max_mana"])
 

@@ -61,6 +61,7 @@ class MatchConfig:
 
     heroes_per_team: int = 1
     roster: tuple[str, ...] = ("kestrel",)  # who plays in each team, over and over
+    passives: int = 0  # 1 gives each hero its passive ability
     jungle: int = 0  # 1 puts creatures between the lanes; needs 3 lanes
     lanes: int = 1  # or 3, which needs a map as wide as `three_lanes` makes it
     lane_gap: float = 14.0  # between the middles of neighbouring lanes
@@ -119,6 +120,12 @@ class MatchConfig:
     mend_range: float = 7.0
     mend_mana: float = 70.0
     mend_cooldown: float = 8.0
+    keen_eye_below: float = 0.4  # share of the target's hp
+    keen_eye_bonus: float = 0.25
+    old_stone_below: float = 0.4
+    old_stone_cut: float = 0.25
+    breath_radius: float = 6.0
+    breath_rate: float = 0.01  # share of hp per second
 
     hero: UnitStats = field(
         default=UnitStats(
@@ -289,6 +296,7 @@ def three_lanes(heroes_per_team: int = 5) -> MatchConfig:
         lanes=3,
         jungle=1,
         fog=1,
+        passives=1,
         roster=("kestrel", "bastion", "willow"),
         half_length=40.0,
         half_width=22.0,

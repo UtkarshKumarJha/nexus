@@ -11,6 +11,7 @@ import numpy.typing as npt
 from numba import njit
 
 from simulation.contracts import NEUTRAL, EventKind, Kind, Records, Team
+from simulation.passives import keen_eye, old_stone
 
 # (events, how many are used), and what happened to each slot this tick: damage and the first unit
 # that hit it or -1, both by team, and ticks of stun and of root.
@@ -89,7 +90,8 @@ def attack(
     if tick < attacker["attack_ready"] or not can_attack(entities, source, target):
         return False
     attacker["attack_ready"] = tick + attacker["attack_period"]
-    hit(entities, hits, log, rules, tick, source, target, attacker["attack_damage"])
+    amount = attacker["attack_damage"] * keen_eye(attacker, entities[target], rules)
+    hit(entities, hits, log, rules, tick, source, target, amount)
     return True
 
 
@@ -106,6 +108,7 @@ def settle(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int) -
             unit["stunned_until"] = max(unit["stunned_until"], tick + 1 + stun[slot])
         if root[slot] > 0:
             unit["rooted_until"] = max(unit["rooted_until"], tick + 1 + root[slot])
+        total *= old_stone(unit, rules)
         if tick < unit["shield_until"]:
             absorbed = min(unit["shield"], total)
             unit["shield"] -= absorbed
