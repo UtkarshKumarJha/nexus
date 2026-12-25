@@ -17,7 +17,7 @@ from tests.test_match import assert_exact_mirror
 from training.evaluate import evaluate
 from training.lane import Lane
 from training.ppo import PPOConfig
-from training.run import RunConfig, train
+from training.run import RunConfig, make_lane, train
 from training.telemetry import STATS, record
 from training.vector import Matches
 from training.vector import Player as Seat
@@ -111,6 +111,12 @@ def test_an_agent_refuses_a_game_it_was_not_trained_for() -> None:
     policy = Lane(Matches([(Seat.LEARNER, Seat.IDLE)], 0, PAIRS)).new_policy(hidden=8)
     with pytest.raises(ValueError, match="another map, team size or version"):
         evaluate(policy, Seat.IDLE, matches=2)
+
+
+def test_beginners_can_train_with_weaker_buildings() -> None:
+    units = make_lane(RunConfig(0, heroes=3, buildings=0.5, matches=2)).matches.entities[0]
+    assert units["max_hp"][units["kind"] == Kind.TOWER].tolist() == [1500.0] * 2
+    assert units["max_hp"][units["kind"] == Kind.BASE].tolist() == [2250.0] * 2
 
 
 def test_evaluation_counts_whole_teams() -> None:

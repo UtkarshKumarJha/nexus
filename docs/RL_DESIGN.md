@@ -46,8 +46,8 @@ Hints use *potential-based shaping* (Ng, Harada and Russell, 1999). Score a stat
 
 | Part of the score | Weight |
 |---|---|
-| Base hp fraction, own minus enemy | 0.30 |
-| Tower hp fraction, own minus enemy | 0.20 |
+| Base hp, own minus enemy, as a fraction of a base in a duel | 0.30 |
+| Tower hp, own minus enemy, as a fraction of a tower in a duel | 0.20 for each tower |
 | Hero hp fraction, the hero's own minus the average enemy's | 0.05 |
 | Deaths, the average enemy's minus the hero's own, each | 0.02 |
 | Level with the progress to the next one, the hero's own minus the average enemy's | 0.02 |
@@ -55,6 +55,8 @@ Hints use *potential-based shaping* (Ng, Harada and Russell, 1999). Score a stat
 Two properties make this resistant to exploitation. Going back and forth earns nothing, because gains are repaid on the way back. And all rewards of both teams add up to zero, so agents cannot cooperate to farm.
 
 The result and the buildings count for the whole team, the last three hints for each hero alone. If a hero also got its teammates' hints, it could hardly tell what its own choices were worth.
+
+Buildings have the hp of a duel once for each hero in a team, and the hints grow with it. The same damage to a building is therefore worth the same to a hero in every team. With fractions of the full hp instead, averaged over three towers, it was worth a ninth in a team of three, while losing own hp cost as much as ever. Beginners then learned to stay at home.
 
 Each part is reported separately, so it can be tested and logged on its own. Ability use and damage per mana are **measured but not rewarded**: paying for casting teaches casting, not winning.
 
@@ -65,7 +67,7 @@ The time limit is a rule of the game and the clock is visible, so a timeout is a
 - **Algorithm:** PPO with one shared network, two hidden layers of 256.
 - **Implementation:** a small one of our own in PyTorch. We need masks that depend on the chosen action, plus opponents drawn from a pool, and both fight the design of ready-made libraries (D-010).
 - **Start:** both networks begin with outputs close to zero, so an untrained agent has no favourite action and expects no reward. A critic with large first guesses taught many agents to hide.
-- **Starting discount:** 0.995, which looks about 40 seconds ahead.
+- **Discount:** 0.995 for duels, which looks about 40 seconds ahead. 0.998 on the large map, where matches last longer: 100 seconds.
 - **Speed:** the full loop runs 12,000-15,000 decisions/s on the busy laptop, 70% of it in network updates. 10 million decisions take about 12 minutes.
 
 | Stage | Opponent |

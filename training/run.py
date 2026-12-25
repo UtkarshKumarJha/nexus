@@ -15,7 +15,7 @@ import os
 import subprocess
 import time
 from collections import Counter
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 import numba
@@ -39,6 +39,7 @@ class RunConfig:
     opponents: tuple[str, ...] = ("idle", "random", "pusher")  # each gets an equal share
     heroes: int = 1  # in each team
     map: str = "lane"
+    buildings: float = 1.0  # how much of their hp they have; less makes a short game for beginners
     matches: int = 64
     start: str | None = None  # begin with the agent of this run instead of an untrained one
     updates: int = 1000
@@ -57,6 +58,11 @@ def make_lane(config: RunConfig) -> Lane:
         opponent = Player.LEARNER if name == "self" else Player[name.upper()]
         players.append((Player.LEARNER, opponent) if i % 2 == 0 else (opponent, Player.LEARNER))
     game = MAPS[config.map](config.heroes)
+    tower, base = (
+        replace(building, max_hp=building.max_hp * config.buildings)
+        for building in (game.tower, game.base)
+    )
+    game = replace(game, tower=tower, base=base)
     return Lane(Matches(players, config.seed, game, config.ppo.discount))
 
 
@@ -209,6 +215,7 @@ def main() -> None:
     parser.add_argument("--opponents", nargs="+", choices=choices, default=RunConfig(0).opponents)
     parser.add_argument("--heroes", type=int, default=1, help="in each team")
     parser.add_argument("--map", choices=MAPS, default="lane")
+    parser.add_argument("--buildings", type=float, default=1.0, help="share of their hp")
     parser.add_argument("--discount", type=float, default=PPOConfig().discount)
     parser.add_argument("--threads", type=int, default=THREADS, help="2 each for several runs")
     given = parser.parse_args()
@@ -219,6 +226,7 @@ def main() -> None:
         tuple(given.opponents),
         given.heroes,
         given.map,
+        buildings=given.buildings,
         start=given.start,
         updates=given.updates,
         ppo=PPOConfig(discount=given.discount),
