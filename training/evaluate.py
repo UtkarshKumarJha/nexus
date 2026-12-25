@@ -21,7 +21,7 @@ import torch
 from agents.checkpoints import find_checkpoint, load_policy
 from agents.policy import Policy
 from simulation import MatchConfig, Outcome, Team
-from simulation.config import TICKS_PER_SECOND, to_ticks
+from simulation.config import MAPS, TICKS_PER_SECOND, to_ticks
 from training.lane import Lane
 from training.run import THREADS
 from training.telemetry import STATS, TICKS
@@ -100,6 +100,8 @@ def summary(won: Any, drawn: Any, in_time: Any, stats: Any) -> dict[str, float]:
         "lances_per_minute": total["lances"] / minutes,
         "lance_hero_hit_rate": total["lances_that_hit_the_hero"] / max(total["lances"], 1.0),
         "slipsteps_per_minute": total["slipsteps"] / minutes,
+        "other_abilities_per_minute": total["other_abilities"] / minutes,
+        "healing_per_minute": total["healing"] / minutes,
         "idle_share": total["idle_ticks"] / total["ticks"],
         "fountain_share": total["fountain_ticks"] / total["ticks"],
     }
@@ -128,11 +130,12 @@ def main() -> None:
     parser.add_argument("name", help="run, run@update or the name of a scripted bot")
     parser.add_argument("--matches", type=int, default=200, help="against each opponent")
     parser.add_argument("--heroes", type=int, default=1, help="in each team")
+    parser.add_argument("--map", choices=MAPS, default="lane")
     given = parser.parse_args()
     torch.set_num_threads(THREADS)
     numba.set_num_threads(min(THREADS, numba.get_num_threads()))
     who = contestant(given.name)
-    game = MatchConfig(heroes_per_team=given.heroes)
+    game = MAPS[given.map](given.heroes)
     report = {bot.name.lower(): evaluate(who, bot, given.matches, game=game) for bot in BOTS}
     print(table(report))
     if isinstance(who, Policy):

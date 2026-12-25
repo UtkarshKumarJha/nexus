@@ -14,6 +14,7 @@ import numpy.typing as npt
 import torch
 
 from simulation import MatchConfig
+from simulation.config import MAPS
 from training.evaluate import Contestant, contestant, evaluate
 from training.run import THREADS
 
@@ -36,10 +37,11 @@ def main() -> None:
     parser.add_argument("names", nargs="+", help="run, run@update or the name of a scripted bot")
     parser.add_argument("--matches", type=int, default=100, help="for each pair")
     parser.add_argument("--heroes", type=int, default=1, help="in each team")
+    parser.add_argument("--map", choices=MAPS, default="lane")
     given = parser.parse_args()
     torch.set_num_threads(THREADS)
     numba.set_num_threads(min(THREADS, numba.get_num_threads()))
-    game = MatchConfig(heroes_per_team=given.heroes)
+    game = MAPS[given.map](given.heroes)
     points = ladder([contestant(name) for name in given.names], given.matches, game)
     width = max(map(len, given.names)) + 2
     print(" " * width + "".join(f"{name:>{width}}" for name in given.names) + "   average")

@@ -1,5 +1,6 @@
 """The rules that only matter when a team has more than one hero."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +10,7 @@ from agents.arena import play_match
 from agents.scripted import hunter, idle, pusher, random
 from environment.observation import feature_names
 from simulation import COMMAND, Kind, MatchConfig, Outcome, new_match, step
+from simulation.config import MAPS
 from simulation.replay import Player, Recorder
 from tests.helpers import order, place
 from tests.test_match import assert_exact_mirror
@@ -116,11 +118,14 @@ def test_the_critic_sees_the_whole_team_with_the_own_view_first() -> None:
         assert (row == np.concatenate((seen[match, me], seen[match, ally]))).all()
 
 
-def test_teams_can_be_trained_and_evaluated(tmp_path: Path) -> None:
+@pytest.mark.parametrize("map", MAPS)
+def test_teams_can_be_trained_and_evaluated(tmp_path: Path, map: str) -> None:
     ppo = PPOConfig(steps=8, epochs=1)
-    config = RunConfig(0, ("self", "past", "pusher"), 2, matches=6, updates=2, hidden=16, ppo=ppo)
+    config = RunConfig(
+        0, ("self", "past", "pusher"), 2, map, matches=6, updates=2, hidden=16, ppo=ppo
+    )
     policy = train(tmp_path / "pairs", config)
     assert policy.sizes["team"] == 2
-    short = MatchConfig(time_limit=4.0, heroes_per_team=2)
+    short = replace(MAPS[map](2), time_limit=4.0)
     report = evaluate(policy, Seat.IDLE, matches=2, game=short)
     assert report["draw"] + report["win"] + report["loss"] == 1.0

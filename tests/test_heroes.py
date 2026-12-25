@@ -128,6 +128,12 @@ def test_mend_heals_the_near_ally_in_most_need_but_never_beyond_full(match: Matc
     assert units["hp"][[KESTREL, BASTION, WILLOW]].tolist() == [600.0, 800.0, 520.0]
 
 
+def test_no_basic_attack_of_kestrel_can_be_mistaken_for_a_lance() -> None:
+    strongest = CONFIG.hero.attack_damage + (CONFIG.max_level - 1) * CONFIG.damage_per_level
+    strongest *= (1.0 + CONFIG.blessing) * (1.0 + CONFIG.keen_eye_bonus)
+    assert strongest < CONFIG.lance_damage  # training/telemetry.py tells them apart by damage
+
+
 def test_agents_know_who_everyone_is_and_what_holds_them(match: MatchState) -> None:
     place(match, BASTION, 0.0, 0.0)
     place(match, RED_KESTREL, 2.0, 0.0)

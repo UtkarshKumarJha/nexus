@@ -1,6 +1,7 @@
 """Every tunable number in the simulation. Distances are world units, times are seconds."""
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field, fields
 
 import numpy as np
@@ -306,6 +307,9 @@ def three_lanes(heroes_per_team: int = 5) -> MatchConfig:
         wave_x=34.0,
         time_limit=600.0,
     )
+
+
+MAPS: dict[str, Callable[[int], MatchConfig]] = {"lane": MatchConfig, "three-lanes": three_lanes}
 
 
 DURATIONS = frozenset(

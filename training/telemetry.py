@@ -6,7 +6,7 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit
 
-from simulation.contracts import NEUTRAL, Action, EventKind, Kind, Records
+from simulation.contracts import NEUTRAL, Action, EventKind, Hero, Kind, Records
 from simulation.movement import side
 
 STATS = (
@@ -17,6 +17,8 @@ STATS = (
     "lances",
     "lances_that_hit_the_hero",
     "slipsteps",
+    "other_abilities",  # of heroes besides Kestrel
+    "healing",  # by abilities, also what was too much
     "kills",
     "kills_after_the_tower_fell",
     "deaths",
@@ -33,6 +35,8 @@ STATS = (
     LANCES,
     HITS,
     SLIPSTEPS,
+    OTHERS,
+    HEALING,
     KILLS,
     LATE_KILLS,
     DEATHS,
@@ -57,14 +61,18 @@ def record(
     for event in events[:used]:
         source, target = event["source"], event["target"]
         if event["kind"] == EventKind.CAST:
-            stats[source, LANCES if int(event["amount"]) == Action.ABILITY_1 else SLIPSTEPS] += 1.0
+            column = LANCES if int(event["amount"]) == Action.ABILITY_1 else SLIPSTEPS
+            stats[source, column if entities[source]["hero"] == Hero.KESTREL else OTHERS] += 1.0
+        elif event["kind"] == EventKind.HEAL:
+            stats[source, HEALING] += event["amount"]
         elif event["kind"] == EventKind.DAMAGE and source < seats:
             kind = entities[target]["kind"]
             column = HERO if kind == Kind.HERO else MINION if kind == Kind.MINION else BUILDING
             if entities[target]["team"] == NEUTRAL:
                 column = CREATURE
             stats[source, column] += event["amount"]
-            if kind == Kind.HERO and event["amount"] >= rules["lance_damage"]:
+            lance = event["amount"] >= rules["lance_damage"]  # no attack is that strong
+            if kind == Kind.HERO and lance and entities[source]["hero"] == Hero.KESTREL:
                 stats[source, HITS] += 1.0
         elif event["kind"] == EventKind.DEATH and target < seats:
             stats[target, DEATHS] += 1.0
