@@ -17,7 +17,7 @@ title = "Dust and broken ground"
 files = ["effects/*"]
 author = "NEXUS"
 licence = "own"
-changed = "Made from numbers by art/effects.py: light that falls through a cloud, and stone that Blender 5.1.2 breaks and paints"
+changed = "Made from numbers by art/effects.py: light that falls through a cloud, a simulated flow of burning gas, and stone that Blender 5.1.2 breaks and paints"
 
 [[work]]
 title = "Characters with real proportions"

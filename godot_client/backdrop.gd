@@ -9,6 +9,7 @@ const FLAT := preload("res://shaders/backdrop.gdshader")
 const TALL := preload("res://shaders/backdrop_tall.gdshader")
 const FALLS := preload("res://shaders/backdrop_falls.gdshader")
 const FLAME := preload("res://shaders/flame.gdshader")
+const FIRE := preload("res://assets/effects/fire.webp")
 const LEAF := preload("res://shaders/leaves.gdshader")
 const TREETOP := 4.0  ## how high leaves come loose
 const TO_SUN := Vector3(-0.62, 0.86, 0.50)  ## as in art/world.py
@@ -119,7 +120,7 @@ func _light_fires(fires: Array) -> void:
 		all.set_instance_transform(i, Transform3D(World.FACING, Vector3(fires[i][0], 1.05, fires[i][1])))
 	var made := MultiMeshInstance3D.new()
 	made.multimesh = all
-	made.material_override = Shapes.paint(FLAME, {"pattern": preload("res://assets/world/pattern.png")})
+	made.material_override = Shapes.paint(FLAME, {"fire": FIRE})
 	made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(made)
 
@@ -155,17 +156,28 @@ func ruin(spot: Vector2, seconds: float) -> void:
 			create_tween().tween_method(_set_fallen.bind(i), 0.0, 1.0, seconds)
 
 
+## The building at this spot shows how much of its health is gone.
+func wear(spot: Vector2, lost: float) -> void:
+	for i in _ruins.size():
+		if _ruins[i].distance_to(spot) < 1.0:
+			_falls[i].set_shader_parameter("worn", lost)
+
+
 ## What fell before anybody watched lies in ruins from the start. Buildings are always in sight.
 func settle(units: Array) -> void:
 	for i in _ruins.size():
 		var stands := units.any(func(unit: Dictionary) -> bool: return _ruins[i].distance_to(Vector2(unit.x, unit.y)) < 1.0 and unit.kind in ["tower", "base"])
 		_set_fallen(0.0 if stands else 1.0, i)
+	for unit: Dictionary in units:
+		if unit.kind in ["tower", "base"]:
+			wear(Vector2(unit.x, unit.y), 1.0 - unit.hp / unit.max_hp)
 
 
 ## Everything stands again.
 func restore() -> void:
 	for i in _falls.size():
 		_set_fallen(0.0, i)
+		_falls[i].set_shader_parameter("worn", 0.0)
 
 
 func _set_fallen(share: float, which: int) -> void:

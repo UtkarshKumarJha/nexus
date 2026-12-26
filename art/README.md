@@ -19,7 +19,7 @@ Scripts that build NEXUS in [Blender](https://www.blender.org) 5.1 without a win
 | `wardrobe.py` | What characters have in common: materials, boots, hoods, skirts, feathers |
 | `kestrel.py`, `bastion.py`, `willow.py`, `minions.py`, `creatures.py` | What each one wears and carries |
 | `people.py` | Who there is, how they are built, and which movements they have |
-| `effects.py` | Dust and broken ground for the effects of abilities |
+| `effects.py` | Dust and broken ground for the effects of abilities, and the fire of torches and burning buildings |
 | `figure.py` | Bakes a character's light and colours, and writes its model |
 | `slim.py`, `slim.gd` | Take out triangles that nobody sees, for bodies that are many and small |
 

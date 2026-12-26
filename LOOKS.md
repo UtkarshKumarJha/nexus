@@ -2,7 +2,16 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** towers and bases from as close, whole, burning and in ruins.
+**Next:** the panels, bars and buttons around the game, seen from as close.
+
+## 0.11.19 - 27 December 2026: real fire, and walls that crack
+
+**Buildings**
+- **Fire looks like fire.** Every flame was the same small drop. Now each one has several tongues with torn tips, no two next to each other are alike, and they have different sizes. The torches on both maps have the same fire.
+- **Walls crack under attack.** Towers and bases get cracks and soot that spread as their health goes down. Before, a tower with 5% health looked like new behind its flames.
+- Two flames at each base burned in the air beside it. Now they are on its arms.
+
+![A hurt blue tower, a red one that is nearly gone, and a blue base: before on top, now below](docs/images/looks/0.11.19.webp)
 
 ## 0.11.18 - 27 December 2026: soldiers fall
 

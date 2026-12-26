@@ -1,6 +1,8 @@
-"""Pictures for the effects of abilities: a cloud of dust from birth to end, and broken ground.
+"""Pictures for effects: a cloud of dust from birth to end, broken ground and an endless fire.
 
-blender -b --factory-startup --python art/effects.py -- godot_client/assets/effects [dust|crater]
+blender -b --factory-startup --python art/effects.py -- godot_client/assets/effects [NAME]
+
+The names are dust, crater and fire. Without one it makes all three.
 """
 
 import math
@@ -219,9 +221,97 @@ def crater(target: Path) -> None:
     )
 
 
+# ------------------------------------------------------------------------------------------- fire
+
+
+FLAMES, FLAME = (8, 4), (96, 160)  # moments across and down in the sheet, and pixels of each
+RATE = 24  # moments in a second
+ROUND = [(1, 0), (-1, 0), (1, 1), (-1, 1)]  # the four neighbours: how far, and along which axis
+
+
+def look(field: np.ndarray, y: np.ndarray, x: np.ndarray) -> np.ndarray:
+    """The field between its points."""
+    high, wide = field.shape
+    y, x = np.clip(y, 0, high - 1.001), np.clip(x, 0, wide - 1.001)
+    j, i = y.astype(int), x.astype(int)
+    a, b, at, flat = x - i, y - j, j * wide + i, field.ravel()
+    above = flat[at + wide] * (1 - a) + flat[at + wide + 1] * a
+    return (flat[at] * (1 - a) + flat[at + 1] * a) * (1 - b) + above * b
+
+
+def slope(field: np.ndarray, axis: int) -> np.ndarray:
+    return (np.roll(field, -1, axis) - np.roll(field, 1, axis)) / 2
+
+
+def fire(target: Path) -> None:
+    """Gas that burns while it rises: a small simulation of a flow. One unit is the picture's width.
+    The room is wider and higher than the picture, or the air would come back down at its walls."""
+    chance = np.random.default_rng(5)
+    wide, high, fine, step = 224, 272, 128, 1 / 150
+    wind, lift, burn, curl = 1.6, 7.0, 2.4, 8.0
+    y, x = np.mgrid[0:high, 0:wide].astype(np.float32)
+    across, above = (x + 0.5 - wide / 2) / fine, (y + 0.5) / fine
+    wave = np.sin(np.fft.rfftfreq(wide) * math.tau) ** 2
+    wave = -(wave + np.sin(np.fft.fftfreq(high)[:, None] * math.tau) ** 2)
+    wave[np.abs(wave) < 1e-6] = 1
+    calm = np.clip((high - y) / 50, 0, 1) * np.clip((x + 0.5) / 14, 0, 1)
+    calm *= np.clip((wide - x - 0.5) / 14, 0, 1)
+    up, side, gas = np.zeros((3, high, wide), np.float32)
+    pace, start = chance.uniform(5, 15, (5, 3)), chance.random((5, 3)) * math.tau
+
+    def carried(field: np.ndarray) -> np.ndarray:
+        dy, dx = (up + wind) * step * fine, side * step * fine
+        once = look(field, y - dy, x - dx)
+        fixed = once + 0.5 * (field - look(once, y + dy, x + dx))
+        return np.clip(fixed, once - 0.12, once + 0.12)
+
+    count, extra, every, before = FLAMES[0] * FLAMES[1], 12, round(1 / step / RATE), 450
+    seen = []
+    for k in range(before + every * (count + extra)):
+        source = np.zeros_like(up)
+        for jet in range(5):  # they flicker, each in its own way
+            strong = 0.68 + 0.2 * np.sin(pace[jet] * k * step + start[jet]).sum()
+            at = 0.08 * (jet - 2) + 0.035 * math.sin(0.6 * pace[jet, 0] * k * step + start[jet, 1])
+            size = 0.06 + 0.03 * strong
+            far = (across - at) ** 2 + ((above - 0.12) * 1.1) ** 2
+            source = np.maximum(source, strong * np.exp(-far / size**2))
+        gas = np.maximum(gas, np.clip(1.5 * source, 0, 1))
+        up += step * lift * gas * (1.15 - 0.3 * gas)
+        up = np.where(source > 0.3, np.maximum(up, 1.1 * source), up)
+        side -= step * (2.2 * side + 2.0 * across * np.exp(-(((above - 0.35) / 0.35) ** 2)))
+        # Small whirls get lost between the points, so they are made stronger.
+        turn = slope(up, 1) - slope(side, 0)
+        east, north = slope(np.abs(turn), 1), slope(np.abs(turn), 0)
+        steep = np.hypot(east, north) + 1e-5
+        side += step * curl * north / steep * turn
+        up -= step * curl * east / steep * turn
+        # What flows in must flow out, except where gas comes from.
+        press = np.fft.rfft2(slope(side, 1) + slope(up, 0) - 0.05 * source) / wave
+        press = np.fft.irfft2(press, (high, wide))
+        side, up = side - slope(press, 1), up - slope(press, 0)
+        # Points with even and odd numbers hardly know of each other, so mix them a little.
+        side, up = (v + 0.06 * sum(np.roll(v, *r) - v for r in ROUND) for v in (side, up))
+        side, up, gas = carried(side) * calm, carried(up) * calm, carried(gas)
+        up[:4] = np.maximum(up[:4], 0)
+        gas = np.clip(gas - burn * step * (1.25 - 0.5 * np.clip(gas, 0, 1)), 0, 1) * calm
+        if k >= before and (k - before) % every == 0:
+            seen.append(gas)
+    for k in range(extra):  # its end flows into its beginning
+        seen[k] = mix(seen[count + k], seen[k], k / extra)
+    left, tall = (wide - fine) // 2, fine * FLAME[1] // FLAME[0]
+    shots = np.array(seen[:count])[:, :tall, left : left + fine][:, ::-1]
+    shots = shots * smooth(0, 0.12, np.linspace(0, 1, tall))[:, None]
+    down, right = (np.linspace(0, n - 1, m) for n, m in zip((tall, fine), FLAME[::-1], strict=True))
+    down, right = np.meshgrid(down, right, indexing="ij")
+    tiles = np.array([look(shot, down, right) for shot in shots])
+    sheet = tiles.reshape(FLAMES[1], FLAMES[0], *FLAME[::-1]).swapaxes(1, 2)
+    sheet = sheet.reshape(FLAMES[1] * FLAME[1], FLAMES[0] * FLAME[0])
+    save(target / "fire.webp", np.dstack([sheet] * 3), 92)
+
+
 if __name__ == "__main__":
     folder, *wanted = sys.argv[sys.argv.index("--") + 1 :]
     Path(folder).mkdir(parents=True, exist_ok=True)
-    for work in (dust, crater):
+    for work in (dust, crater, fire):
         if not wanted or work.__name__ in wanted:
             work(Path(folder))

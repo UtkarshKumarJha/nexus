@@ -170,6 +170,8 @@ func _turn_to(snapshot: Dictionary) -> void:
 			var step := Vector2(units[id].x - before[id].x, units[id].y - before[id].y)
 			if step.length() > 0.03:
 				facing[id] = step.normalized()
+			if units[id].hp != before[id].hp and units[id].kind in ["tower", "base"]:
+				_arena.wear(Vector2(units[id].x, units[id].y), 1.0 - units[id].hp / units[id].max_hp)
 	for event: Dictionary in snapshot.events:
 		_react(event)
 	fog.look(snapshot.units, mine)

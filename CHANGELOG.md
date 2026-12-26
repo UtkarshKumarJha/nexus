@@ -21,6 +21,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.19 - 2026-12-27: real fire, and walls that crack
+
+- **Fire is a small simulation of burning gas** (`fire` in `art/effects.py`), stored as 32 moments that repeat without a seam. `flame.gdshader` reads two of them instead of making a flame from noise. The file has 38 kB.
+- **`Backdrop.wear` tells the ground around a building how much of its health is gone,** and `backdrop_falls.gdshader` draws cracks and soot on its walls. It is only called when that health changes. Who comes late sees the same.
+- The test for ruins checks that only the building that was hurt has cracks, and that a new match starts without any.
+- A picture with burning buildings takes the graphics chip 7.20 ms instead of 7.06 ms. Without them nothing changes: 7.0 ms in 3v3, 4.7 ms in a duel. The processor needs the same as before.
+
 ### 0.11.18 - 2026-12-27: soldiers fall
 
 - **The clip `death-a` is cut to what the game has time for** (`KNEES` in `art/people.py`). It took 3.5 seconds, but a body sinks into the ground after 1.5, so the guard, the veteran, the bulwark and Mossback vanished on their feet. Now every head is down within 0.75 seconds.

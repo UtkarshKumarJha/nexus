@@ -190,7 +190,7 @@ func _build_wounds(fires: Array[Vector3], smoke: Vector3, size: float) -> void:
 	var flame := QuadMesh.new()
 	flame.size = Vector2(1.0, 1.7) * size
 	flame.center_offset = Vector3(0, 0.62, 0) * size
-	_fires = _several(flame, Shapes.paint(Backdrop.FLAME, {"pattern": PATTERN, "soot": 0.7}), fires)
+	_fires = _several(flame, Shapes.paint(Backdrop.FLAME, {"fire": Backdrop.FIRE, "soot": 0.7}), fires)
 	var puffs: Array[Vector3] = []
 	puffs.resize(9)
 	puffs.fill(smoke)
@@ -205,7 +205,9 @@ func _several(mesh: Mesh, material: Material, spots: Array[Vector3]) -> MultiMes
 	all.instance_count = spots.size()
 	for i in spots.size():
 		var spot := Vector3(spots[i].x - spots[i].z, 0, spots[i].x + spots[i].z) / sqrt(2.0)
-		all.set_instance_transform(i, Transform3D(World.FACING, spot + Vector3.UP * spots[i].y))
+		var large: float = [1.0, 0.72, 1.3, 0.85, 1.12][i % 5]
+		# Nearer to the camera, where it looks the same, the wall does not cut it.
+		all.set_instance_transform(i, Transform3D(World.FACING.scaled(Vector3.ONE * large), spot + Vector3.UP * spots[i].y + World.FACING.z * 1.2))
 	var made := MultiMeshInstance3D.new()
 	made.multimesh = all
 	made.material_override = material
@@ -240,7 +242,7 @@ func _build_castle(team: int, unit: Dictionary) -> void:
 	height = 5.6
 	muzzle = Vector3(0, 3.0, 0)
 	_build_crystal(team, unit, 1.35)
-	_build_wounds([Vector3(-2.2, 0.8, 1.6), Vector3(1.9, 0.9, 1.9), Vector3(-0.4, 0.6, 2.7), Vector3(2.7, 1.2, 0.3), Vector3(-2.8, 1.3, -0.2), Vector3(0.9, 0.5, 2.8)], Vector3(0.6, 1.4, -1.9), 1.3)
+	_build_wounds([Vector3(-2.2, 0.8, 1.6), Vector3(1.9, 0.9, 1.9), Vector3(-0.4, 0.6, 2.7), Vector3(2.15, 2.0, 0.3), Vector3(-1.8, 3.5, 1.0), Vector3(0.9, 0.5, 2.8)], Vector3(0.6, 1.4, -1.9), 1.3)
 	var pool := Shapes.thing(PlaneMesh.new(), Shapes.paint(POOL, HEARTS[team]))
 	pool.mesh.size = Vector2.ONE * 2.26
 	add_child(_at(0.83, pool))

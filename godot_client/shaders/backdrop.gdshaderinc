@@ -14,6 +14,7 @@ uniform vec4 ruin_at; // corner and size in the picture
 uniform vec2 slot; // its place in the sheet
 uniform vec2 sheet; // how many places that has
 uniform float fallen = 0.0; // how far it has fallen
+uniform float worn = 0.0; // share of its health that is gone
 #endif
 
 const float HIGHEST = 12.0;
@@ -40,6 +41,27 @@ vec3 flowing(vec2 uv, float water, float sun) {
 	river += (0.3 + 0.7 * sun) * vec3(0.09, 0.22, 0.20) * net;
 	return mix(waves, river, smoothstep(0.2, 0.45, water) * (1.0 - falls));
 }
+
+#ifdef FALLS
+// How deep the wall is broken here: wide cracks with narrow ones between them.
+float broken(vec2 p) {
+	float wide = smoothstep(0.60 - 0.42 * worn, 0.95 - 0.2 * worn, texture(pattern, p * 0.083 + 0.21).b); // they end somewhere
+	float large = wide * smoothstep(0.06 + 0.26 * wide, 0.0, texture(pattern, p * 0.075).r);
+	float small = wide * smoothstep(0.16, 0.0, texture(pattern, p * 0.21 + 0.4).r);
+	return max(large, 0.6 * small);
+}
+
+// A wall under fire. It breaks at a few places first. Light comes from the upper left.
+vec3 battered(vec3 color, vec2 p, float wall) {
+	float bad = wall * smoothstep(0.0, 0.4, worn * 1.2 - 0.15 - 0.8 * texture(pattern, p * 0.037).b);
+	if (bad <= 0.0) return color;
+	vec2 bent = p + 0.5 * (texture(pattern, p * 0.09).ab - 0.5);
+	float deep = broken(bent);
+	float edge = broken(bent + vec2(-0.045, -0.06)) - deep; // above zero where the light falls on the far side
+	color *= 1.0 - bad * (0.25 * worn + 0.68 * deep);
+	return color * (1.0 + bad * clamp(-0.5 * edge, -0.35, 0.0)) + bad * 0.16 * max(edge, 0.0);
+}
+#endif
 
 vec3 painted(vec2 uv) {
 	vec3 note = texture(notes, uv).rgb;
