@@ -20,6 +20,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 How it is made: [art](art/README.md). Why: [D-023 and D-024](docs/DECISIONS.md).
 
+### 0.10.4 - in progress: the large map
+
+- **The 3v3 map is painted** in the same way as the duel: three lanes, three bridges, towers on round squares, camps with stone rings, two rune stones in the river. `art/place.py` reads from the map of the simulation where everything stands, and `tests/test_art.py` compares both maps with the rules. **Still a rough painting:** the sharp one is being rendered.
+- **The two creatures are our own,** made by `art/creatures.py`: Mossback in the camps, 10,861 triangles, and the Warden in the river, 11,128. At rest they look at the camera.
+- **All models from the KayKit packs are gone,** and with them `arena.gd`, `iso.gd`, `characters.py`, three shaders and the second way to draw the world.
+- The minimap shows the painted world on both maps.
+
 ### 0.10.3 - 2026-12-26: a castle and a tree
 
 - **Bastion is modelled anew** by `art/bastion.py`: plate, towers of stone on the shoulders and the helmet, a shield like a gate, a stone hammer. 11,969 triangles. Quake brings the hammer down to the ground, Bulwark braces behind the shield.

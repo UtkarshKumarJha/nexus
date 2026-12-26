@@ -187,7 +187,7 @@ Since 0.9.6, `godot_client/assets/parts.py` builds the beak of Kestrel, the batt
 
 **Cost:** changing a shape needs Blender 5.1. Building the game does not.
 
-## D-023 The world of the duel is one picture, painted ahead of time
+## D-023 The world is one picture, painted ahead of time
 
 Since 0.10.0 the 1v1 map is a single picture of 5040 x 3840 pixels. `art/world.py` builds the land, every stone and every leaf from numbers, and Blender follows the light through it for some hours, once. The camera of the game always looks in the same direction and has no perspective, so nobody can see that the world is flat. A second picture holds the height of each pixel, so units walk behind towers and columns. A third says where the sun shines, where wind blows and where water flows, and the shader moves those. Fallen buildings are four more small pictures.
 
@@ -195,7 +195,9 @@ Since 0.10.0 the 1v1 map is a single picture of 5040 x 3840 pixels. `art/world.p
 
 **The picture is packed as BC1, not BC7.** The better format looks the same here, needs twice the memory, and made drawing without a graphics chip six times slower (157 against 24 to 28 ms at 1280 x 720), because Mesa has a fast path only for the older one.
 
-**Cost:** the camera cannot turn or tilt. Each change of the map needs a new render, and the picture must fit the map of the simulation exactly: `tests/test_art.py` compares the two. The 3v3 map still uses the old scenery (`arena.gd`).
+**Cost:** the camera cannot turn or tilt. Each change of the map needs a new render, and the picture must fit the map of the simulation exactly: `tests/test_art.py` compares the two.
+
+**Since 0.10.4 the 3v3 map is painted as well,** 120 x 88 units instead of 84 x 64. The scripts read from `art/place.py` which map it is, so both have the same stones, trees and light. The old scenery and its models are gone.
 
 **No smoothing of edges for the whole picture any more.** It cost a third of all the time, and a painted world has smooth edges already. Characters get a thin soft contour instead.
 
@@ -205,6 +207,6 @@ Since 0.10.0 `art/people.py` dresses the characters: every plate, feather, strap
 
 **Why not finished models?** Free realistic ones do not match each other, and nobody would recognise them as NEXUS. Why not an image or model generator? The good ones need a paid service or a strong graphics card, and their licence is less clear.
 
-**This replaces D-022** for every character that is made this way. Since 0.10.3 those are all heroes and minions. The two creatures of the 3v3 map still come from the original packs.
+**This replaces D-022** for every character that is made this way. Since 0.10.4 those are all characters: the two creatures of the 3v3 map were the last from the original packs, and `characters.py` went with them.
 
 **Cost:** 14,794 triangles instead of about 6,000 for a hero, which is why the limit in `tests/test_assets.py` rose to 15,000.

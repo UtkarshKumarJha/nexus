@@ -1,12 +1,11 @@
-"""The land of the 1v1 map: causeway, squares, river gorge, cliffs, and what grows on them.
+"""The land of a map: lanes, squares, river gorge, cliffs, and what grows on them.
 
 Heights are worked out for whole nets of points at once. The rules want level ground wherever units
 walk, so all relief there is a few centimetres; the drama begins behind the edge of the field.
+Numbers for the country are those of the 1v1 map: place.without() carries them over to a larger one.
 """
 
-import json
 import math
-from pathlib import Path
 
 import flora
 import masonry
@@ -26,24 +25,43 @@ from forge import (
     squares,
     stones,
 )
+from place import (
+    BEYOND,
+    BRIDGES,
+    CAMPS,
+    CASTLE,
+    FALL_FAR,
+    FALL_NEAR,
+    FIELD,
+    LANES,
+    LARGE,
+    LONGER,
+    MAP,
+    MORE,
+    NEXUS,
+    SPRING,
+    SQUARE,
+    TOWERS,
+    WARDENS,
+    WIDER,
+    from_lanes,
+    from_paths,
+    from_spots,
+    on_lane,
+    river_x,
+    without,
+)
 
-MAP = json.loads((Path(__file__).parent / "duel.json").read_text())
-FIELD = np.array([MAP["half_length"], MAP["half_width"]])
-SPRING, NEXUS, TOWER = MAP["fountain_x"], 25.0, 15.0
 LANE = 3.5  # half as wide as the paving
-SQUARE = 28.4, 7.3  # middle and radius of the paved square at each end
+COURTS = (-14.6, 14.6) if LARGE else ()  # y of the round courts between the bases and the edge
 WATER = -0.42
-FALL_FAR, FALL_NEAR = 15.5, -10.8  # where the river falls over a cliff
-
-
-def river_x(y: Array) -> Array:
-    bends = np.array(MAP["river"]["x"])
-    return np.interp(-np.asarray(y), np.arange(len(bends)) - len(bends) // 2, bends)
 
 
 def water_at(y: Array) -> Array:
     """The height of the water: it comes down from the far cliffs, and leaves over the near one."""
-    far = 4.6 * smooth(FALL_FAR - 0.3, FALL_FAR + 0.5, y) + 5.2 * smooth(27.5, 28.4, y)
+    far = 4.6 * smooth(FALL_FAR - 0.3, FALL_FAR + 0.5, y) + 5.2 * smooth(
+        27.5 + WIDER, 28.4 + WIDER, y
+    )
     return WATER + far - 6.2 * smooth(FALL_NEAR + 0.2, FALL_NEAR - 0.5, y)
 
 
@@ -182,22 +200,29 @@ def field(xs: Array, ys: Array) -> tuple[Array, dict[str, Array]]:
         moss[where] = green[where]
 
     # The lane, laid across the way. Its rim has fallen apart, and grass has taken single stones.
-    gap, middle, luck, local = _seams(x, y, (0.72, 1.25), (0.85, 1.75), 21)
-    rim = (
-        LANE
-        + 0.55 * noise(middle[0] * 0.35, np.sign(middle[1]) * 3.0, seed=6)
-        + 0.5 * (luck[..., 7] - 0.5)
-    )
-    lane = (np.abs(middle[1]) < rim) & (luck[..., 5] < 0.975) & (away < 24.0) & (bank > 2.35)
-    lay(
-        lane,
-        gap,
-        luck,
-        local,
-        0.02
-        + 0.62 * smooth(LANE - 1.7, LANE + 0.3, np.abs(middle[1]))
-        + 0.30 * (luck[..., 2] < 0.2),
-    )
+    beside = [on_lane(x, y, lane) for lane in LANES]
+    nearest = np.argmin([np.abs(v) for _, v in beside], axis=0)
+    for i, (u, v) in enumerate(beside):
+        gap, middle, luck, local = _seams(
+            u, v, (0.72, 1.25), (0.85, 1.75), 21 + 40 * i, 30 + LONGER
+        )
+        rim = (
+            LANE
+            + 0.55 * noise(middle[0] * 0.35, np.sign(middle[1]) * 3.0, seed=6)
+            + 0.5 * (luck[..., 7] - 0.5)
+        )
+        lane = (np.abs(middle[1]) < rim) & (luck[..., 5] < 0.975) & (away < 24.0 + LONGER)
+        lay(
+            lane
+            & (nearest == i)
+            & (np.abs(x - river_x(BRIDGES[i])) > 2.97 if LARGE else bank > 2.35),
+            gap,
+            luck,
+            local,
+            0.02
+            + 0.62 * smooth(LANE - 1.7, LANE + 0.3, np.abs(middle[1]))
+            + 0.30 * (luck[..., 2] < 0.2),
+        )
     # The squares: large slabs, a kerb, and rings around spring, nexus and tower.
     px = x - team * SQUARE[0]
     r = np.hypot(px, y)
@@ -223,18 +248,22 @@ def field(xs: Array, ys: Array) -> tuple[Array, dict[str, Array]]:
         0.05,
     )
     z[(r >= SQUARE[1] - 0.55) & (r < SQUARE[1])] += 0.05
-    for at, rims, counts, seed in (
-        (SPRING, [0.55, 1.35, 2.35, 2.98, 3.5], [1, 9, 15, 1, 26], 24),
-        (NEXUS, [1.75, 2.45, 3.0], [8, 1, 22], 25),
-        (TOWER, [1.3, 1.95, 2.55], [7, 1, 18], 26),
+    around = [1.3, 1.95, 2.55], [7, 1, 18]
+    if LARGE:  # a side lane bends right behind its tower, so its square is wide enough for that
+        around = [1.3, 1.95, 2.55, 3.55, 4.55, 5.1], [7, 1, 18, 22, 27, 40]
+    for at, aside, rims, counts, seed in (
+        (SPRING, 0, [0.55, 1.35, 2.35, 2.98, 3.5], [1, 9, 15, 1, 26], 24),
+        (NEXUS, 0, [1.75, 2.45, 3.0], [8, 1, 22], 25),
+        *((*tower, *around, 26) for tower in TOWERS),
+        *((CASTLE[0], v, [0.9, 1.5, 2.6, 3.7, 4.2], [6, 1, 14, 20, 30], 28) for v in COURTS),
     ):
-        qx = x - team * at
-        r = np.hypot(qx, y)
-        gap, _, luck, local = _rings(qx, y, rims, counts, seed)
+        qx, qy = x - team * at, y - aside
+        r = np.hypot(qx, qy)
+        gap, _, luck, local = _rings(qx, qy, rims, counts, seed)
         lay(r < rims[-1], gap, luck, local, 0.02 + 0.4 * (luck[..., 2] < 0.18), 0.10, 0.02)
         k = counts.index(1, 1)
         signs = _runes(
-            qx, y, rims[k - 1] + 0.07, rims[k] - 0.07, round(5.2 * (rims[k] + rims[k - 1])), seed
+            qx, qy, rims[k - 1] + 0.07, rims[k] - 0.07, round(5.2 * (rims[k] + rims[k - 1])), seed
         ) * (r < rims[k])
         signs *= r > rims[k - 1]
         z -= 0.045 * signs
@@ -242,27 +271,52 @@ def field(xs: Array, ys: Array) -> tuple[Array, dict[str, Array]]:
     # A vein of light in the stone runs from the spring through the nexus to the tower.
     vein = (
         smooth(0.055, 0.03, np.abs(y + 0.10 * noise(x * 0.8, x * 0 + 2.0, seed=8)))
-        * (away > TOWER + 2.0)
+        * (away > TOWERS[0][0] + around[0][-1] - 0.55)
         * (away < NEXUS - 2.5)
     )
     z -= 0.05 * vein * (stone > 0)
     rune[:] = np.maximum(rune, vein * stone)
     # A way leads from each square to the gate of its castle.
-    gap, middle, luck, local = _seams(y + 40, x - team * 26.5, (0.7, 1.1), (0.8, 1.3), 27, 60.0)
+    gap, middle, luck, local = _seams(
+        y + 40 - WIDER, x - team * CASTLE[0], (0.7, 1.1), (0.8, 1.3), 27, 60.0
+    )
     lay(
         (np.abs(middle[1]) < 1.55 + 0.4 * (luck[..., 7] - 0.5))
         & (np.hypot(px, y) > SQUARE[1])
-        & (y > 0),
+        & (y > 0)
+        & (from_spots(away, y, [(CASTLE[0], v) for v in COURTS]) > 4.2),
         gap,
         luck,
         (local[0], local[1]),
         0.1 + 0.4 * (np.abs(middle[1]) > 0.8),
     )
+    # Single slabs lead to the camps, and what is left of a ring of stone lies around each.
+    if LARGE:
+        gap, middle, luck, local = _seams(x, y, (0.7, 1.1), (0.7, 1.2), 29, 50.0)
+        slab = (from_paths(*middle) < 0.95) & (luck[..., 5] < 0.42) & (bank > 2.6)
+        lay(slab & (stone == 0), gap, luck, local, 0.25 + 0.5 * luck[..., 2], 0.09, 0.12)
+        for i, (cx, cy) in enumerate(CAMPS):
+            rims, counts = [0.75, 1.5, 2.3, 2.9], [5, 8, 13, 17]
+            gap, ring, luck, local = _rings(x - cx, y - cy, rims, counts, 30 + i)
+            here = np.hypot(x - cx, y - cy) < 2.9
+            z[here], stone[here] = -0.05 + 0.04 * rough[here], 0
+            kept = here & (luck[..., 5] < np.array([1.0, 0.45, 0.75, 0.5])[ring])
+            lay(kept, gap, luck, local, 0.3 + 0.5 * luck[..., 2], 0.09, 0.10)
     # Earth is trodden flat beside the lane. The river has cut its bed.
     z[stone == 0] -= 0.02
     shore = bank - 0.55 * fbm(x * 0.55, y * 0.55, octaves=4, seed=9)
     cut = smooth(2.45, 0.7, shore)
     z = z - 1.25 * cut + 0.16 * cut * fbm(x * 1.6, y * 1.6, octaves=5, seed=10)
+    # A slab in the river is home to each Warden.
+    for i, (cx, cy) in enumerate(WARDENS):
+        rims = [0.62, 1.02, 1.34]
+        gap, _, luck, local = _rings(x - cx, y - cy, rims, [6, 1, 11], 35 + i)
+        r = np.hypot(x - cx, y - cy)
+        lay(r < rims[-1], gap, luck, local, 0.1 + 0.4 * luck[..., 2], 0.10, 0.03)
+        signs = _runes(x - cx, y - cy, rims[0] + 0.05, rims[1] - 0.05, 9, 35 + i)
+        signs *= (r > rims[0]) & (r < rims[1])
+        z -= 0.045 * signs
+        rune[:] = np.maximum(rune, signs)
     wet = smooth(WATER + 0.22, WATER + 0.05, z) * (bank < 4)
     return z, {
         "stone": stone,
@@ -276,20 +330,21 @@ def field(xs: Array, ys: Array) -> tuple[Array, dict[str, Array]]:
 
 def terrain(x: Array, y: Array) -> Array:
     """The country around the field: cliffs rise on the far side and drop on the near one."""
-    home = np.exp(-(((np.abs(x) - 27) / 9.5) ** 4))  # room for a castle behind each square
+    u, v = without(x, LONGER), without(y, WIDER)
+    home = np.exp(-(((np.abs(u) - 27) / 9.5) ** 4))  # room for a castle behind each square
     ledges = 1.5 * fbm(x * 0.42, y * 0.42, octaves=5, seed=30, ridged=True) - 0.7
-    a = ledges + y - 9.4 - 2.4 * fbm(x * 0.13, y * 0.05, octaves=4, seed=31) - 10.5 * home
+    a = ledges + v - 9.4 - 2.4 * fbm(x * 0.13, y * 0.05, octaves=4, seed=31) - 10.5 * home
     h = 0.35 * smooth(-0.5, 1.5, a) + (4.1 + 1.6 * noise(x * 0.08, y * 0.02, seed=32)) * smooth(
         1.4, 3.1, a
     )
-    b = ledges + y - 25 - 5 * fbm(x * 0.07, y * 0.04, octaves=3, seed=33) - 6 * home
+    b = ledges + v - 25 - 5 * fbm(x * 0.07, y * 0.04, octaves=3, seed=33) - 6 * home
     h = h + 5.5 * smooth(0, 2.2, b) + 0.10 * np.clip(b - 3, 0, 40)
-    right = 0.8 * ledges + x - 37.0 - 1.6 * fbm(x * 0.05, y * 0.13, octaves=4, seed=34)
+    right = 0.8 * ledges + u - 37.0 - 1.6 * fbm(x * 0.05, y * 0.13, octaves=4, seed=34)
     h = np.maximum(h, 4.6 * smooth(0.8, 2.6, right) + 0.12 * np.clip(right - 3, 0, 40))
-    near = -9.3 - y + 1.7 * fbm(x * 0.14, y * 0.05, octaves=4, seed=35)
+    near = -9.3 - v + 1.7 * fbm(x * 0.14, y * 0.05, octaves=4, seed=35)
     near = near - 1.5 * np.exp(-(((x - river_x(y)) / 4.5) ** 4))  # a lip for the river to fall from
-    left = -37.2 - x + 1.5 * fbm(x * 0.05, y * 0.14, octaves=4, seed=36)
-    drop = np.maximum(near, np.where(y < 14, left, -9.0))
+    left = -37.2 - u + 1.5 * fbm(x * 0.05, y * 0.14, octaves=4, seed=36)
+    drop = np.maximum(near, np.where(v < 14, left, -9.0))
     h = h - 6.6 * smooth(0.1, 1.5, drop) - 0.05 * np.clip(drop - 2, 0, 60)
     h = h + 0.45 * fbm(x * 0.25, y * 0.25, octaves=5, seed=37) * smooth(
         0, 2, np.maximum(np.maximum(a, drop), right)
@@ -303,31 +358,36 @@ def terrain(x: Array, y: Array) -> Array:
 def build(fine: float, crowd: float, ruined: bool = False) -> None:
     """`fine` is the size of the smallest relief, `crowd` the share of the small plants to grow."""
     soil = paint("field_ground", bump=0.035, glow=0.8)
-    xs, ys = np.arange(-38.2, 38.2, fine), np.arange(-10.2, 12.8, fine)
+    xs = np.arange(-38.2 - LONGER, 38.2 + LONGER, fine)
+    ys = np.arange(-10.2 - WIDER, 12.8 + WIDER, fine)
     z, notes = field(xs, ys)
     x, y = np.meshgrid(xs, ys)
     # At its rim the fine ground turns into the coarse country.
     inside = np.minimum(FIELD[1] + 1.3 - np.abs(y), FIELD[0] + 4.0 - np.abs(x))
-    inside = np.maximum(inside, np.where(y > 0, 2.6 - np.abs(np.abs(x) - 26.5), -1))
+    inside = np.maximum(inside, np.where(y > 0, 2.6 - np.abs(np.abs(x) - CASTLE[0]), -1))
     z = mix(terrain(x, y), z, smooth(0, 1.0, inside))
     ground("field", xs, ys, z, soil, **notes)
-    wide = np.arange(-63, 63, 0.16)
+    wide = np.arange(-63 - BEYOND, 63 + BEYOND, 0.16)
     x, y = np.meshgrid(wide, wide)
     h = terrain(x, y)
     slope = np.hypot(*np.gradient(h, 0.16))
-    seen = np.abs(x) + np.abs(y) < 78
-    hidden = (np.abs(x) < 37.6) & (y > -9.7) & (y < 12.3)
+    u, v = np.abs(without(x, LONGER)), without(y, WIDER)
+    seen = np.abs(x) + np.abs(y) < 78 + BEYOND
+    hidden = (u < 37.6) & (v > -9.7) & (v < 12.3)
     ground(
         "country",
         wide,
         wide,
-        h - 0.25 * (np.minimum(38.2 - np.abs(x), 11.5 - np.abs(y - 1.3)) > 0),
+        h - 0.25 * ((u < 38.2) & (v > -10.2) & (v < 12.8)),
         soil,
         keep=seen & ~hidden,
         wet=smooth(0.25, 0.02, h - water_at(y)) * (np.abs(x - river_x(y)) < 4),
     )
     _water()
-    _bridge()
+    for i, y0 in enumerate(BRIDGES):
+        _bridge(y0, 51 + i)
+    if LARGE:
+        _pillars()
     masonry.build(ruined)
     _rocks(x, y, h, slope, seen & ~hidden)
     _crystals(x, y, h)
@@ -335,7 +395,7 @@ def build(fine: float, crowd: float, ruined: bool = False) -> None:
 
 
 def _water() -> None:
-    along = np.concatenate([np.arange(-60, 60, 0.09)])
+    along = np.arange(-60 - BEYOND, 60 + BEYOND, 0.09)
     across = np.linspace(-3.6, 3.6, 73)
     v, u = np.meshgrid(along, across, indexing="ij")
     falling = np.maximum(
@@ -343,8 +403,8 @@ def _water() -> None:
     )
     u = u * (1 - 0.42 * falling)
     x, z = river_x(v) + u, water_at(v)
-    bed = np.where(np.abs(v) < 9.7, 0, terrain(x, v))
-    inside = np.abs(v) < 9.7
+    inside = np.abs(v) < 9.7 + WIDER
+    bed = np.where(inside, 0, terrain(x, v))
     bed[inside] = -1.25 * smooth(2.45, 0.7, np.abs(u))[inside]
     deep = np.clip(z - bed, 0, 1.2)
     steep = np.abs(np.gradient(z, 0.09, axis=0))
@@ -356,7 +416,8 @@ def _water() -> None:
     foam = np.clip(
         (0.42 + 1.1 * strands) * smooth(0.2, 1.4, steep)
         + 0.55 * smooth(0.30, 0.04, deep)
-        + 0.55 * near_fall,
+        + 0.55 * near_fall
+        + 0.6 * smooth(1.75, 1.3, from_spots(x, v, WARDENS) + 0.5 * strands),
         0,
         1.3,
     )
@@ -376,10 +437,10 @@ def _water() -> None:
     mesh("water", points, squares(*v.shape), surface, deep=deep.ravel(), foam=foam.ravel())
 
 
-def _bridge() -> None:
+def _bridge(y0: float, seed: int) -> None:
     """Old masonry: an arch over the river, paved like the lane, with low walls."""
     half = MAP["river"]["bridge"]
-    chance = np.random.default_rng(51)
+    chance = np.random.default_rng(seed)
     old = paint("hewn", bump=0.03, moss=0.32, foot=-1.2)
     middle, size = [], []
     xs = -3.0
@@ -394,8 +455,8 @@ def _bridge() -> None:
             y += wide
         xs += long
     stones(
-        "deck",
-        np.array(middle) + [river_x(0.0), 0, 0],
+        f"deck {y0}",
+        np.array(middle) + [river_x(y0), y0, 0],
         np.array(size),
         old,
         cut=0.035,
@@ -404,7 +465,7 @@ def _bridge() -> None:
     )
     for side in (-1, 1):
         middle, size, turn = [], [], []
-        x = river_x(side * half)
+        x = river_x(y0 + side * half)
         for i in range(13):  # the arch, seen from the side
             angle = math.pi * (i + 0.5) / 13
             middle.append(
@@ -419,14 +480,32 @@ def _bridge() -> None:
             size += [[0.30, 0.30, 0.48], [0.38, 0.38, 0.08]]
         turn = np.zeros(len(middle))
         stones(
-            f"parapet {side}",
-            np.array(middle),
+            f"parapet {side} {y0}",
+            np.array(middle) + [0, y0, 0],
             np.array(size),
             old,
             cut=0.045,
             seed=3 + side,
             turn=turn + chance.normal(0, 0.02, len(middle)),
         )
+
+
+def _pillars() -> None:
+    """Two old stones stand in the river at the home of each Warden."""
+    old = paint("hewn", bump=0.03, moss=0.30, foot=-0.6)
+    middle, size, turn = [], [], []
+    for _, y in WARDENS:
+        for side in (-1, 1):
+            v = y + side * 1.95
+            for z, half in (
+                (-0.35, (0.44, 0.40, 0.42)),
+                (0.60, (0.30, 0.27, 0.60)),
+                (1.30, (0.37, 0.33, 0.11)),
+            ):
+                middle.append([river_x(v), v, z])
+                size.append(half)
+                turn.append(0.3 * side)
+    stones("pillars", np.array(middle), np.array(size), old, cut=0.05, seed=9, turn=np.array(turn))
 
 
 def _rocks(x: Array, y: Array, h: Array, slope: Array, seen: Array) -> None:
@@ -453,31 +532,31 @@ def _rocks(x: Array, y: Array, h: Array, slope: Array, seen: Array) -> None:
     # Along the river, at the rim of the field, and strewn about.
     spots, sizes = [], []
     for side in (-1, 1):
-        for v in np.arange(-58, 58, 0.55):
-            if abs(v) < 5.0:
+        for v in np.arange(-58 - BEYOND, 58 + BEYOND, 0.55):
+            if min(abs(v - y0) for y0 in BRIDGES) < 5.0:
                 continue
             u = chance.uniform(1.75, 2.7)
             spots.append([river_x(v) + side * u, v, 0])
             sizes.append(chance.choice([0.18, 0.28, 0.42, 0.62], p=[0.35, 0.33, 0.22, 0.10]))
-    for _ in range(420):
+    for _ in range(int(420 * MORE)):
         spots.append(
             [
-                chance.uniform(-36, 36),
+                chance.uniform(-36 - LONGER, 36 + LONGER),
                 chance.choice([-1, 1]) * (FIELD[1] + abs(chance.normal(0.9, 0.7))),
                 0,
             ]
         )
         sizes.append(chance.choice([0.10, 0.18, 0.3, 0.5], p=[0.4, 0.3, 0.2, 0.1]))
-    for _ in range(260):
+    for _ in range(int(260 * MORE**2)):
         spots.append(
             [
-                chance.uniform(-34, 34),
+                chance.uniform(-34 - LONGER, 34 + LONGER),
                 chance.choice([-1, 1]) * chance.uniform(LANE + 0.5, FIELD[1]),
                 0,
             ]
         )
         sizes.append(chance.uniform(0.04, 0.12))
-    for v in (FALL_FAR + 0.3, FALL_NEAR + 0.1, 28.0):
+    for v in (FALL_FAR + 0.3, FALL_NEAR + 0.1, 28.0 + WIDER):
         for side in (-1, 1):
             for _ in range(5):
                 spots.append(
@@ -486,8 +565,9 @@ def _rocks(x: Array, y: Array, h: Array, slope: Array, seen: Array) -> None:
                 sizes.append(chance.uniform(0.6, 1.25))
     spots, sizes = np.array(spots), np.array(sizes)
     far = np.hypot(np.abs(spots[:, 0]) - SQUARE[0], spots[:, 1]) > SQUARE[1] + 0.3
+    far &= (from_lanes(*spots[:, :2].T) > LANE + 0.4) | (sizes > 0.12)
     spots, sizes = spots[far], sizes[far]
-    inside = (np.abs(spots[:, 1]) < 9) & (np.abs(spots[:, 0]) < 36)
+    inside = (np.abs(spots[:, 1]) < 9 + WIDER) & (np.abs(spots[:, 0]) < 36 + LONGER)
     bank = np.abs(spots[:, 0] - river_x(spots[:, 1]))
     spots[:, 2] = (
         np.where(inside, -1.2 * smooth(2.45, 0.7, bank), terrain(spots[:, 0], spots[:, 1]))
@@ -520,14 +600,14 @@ def _crystals(x: Array, y: Array, h: Array) -> None:
                 heap.add(points, squares(3, 6, ring=True), tone=chance.random())
             kinds.append(heap.done(f"crystals {side} {k}", glass, show=False, soft=False))
         spots = []
-        for _ in range(34):
-            u = side * chance.uniform(5, 36)
+        for _ in range(int(34 * MORE)):
+            u = side * chance.uniform(5, 36 + LONGER)
             far, near = chance.uniform(8.9, chance.choice([12.5, 20])), -chance.uniform(8.8, 10.2)
             v = far if chance.random() < 0.67 else near
-            spots.append([u, v])
+            spots.append([u, v + math.copysign(WIDER, v)])
         spots = np.array(spots)
-        spots = spots[np.abs(np.abs(spots[:, 0]) - 26.5) + 8 * (spots[:, 1] < 0) > 7.6]
-        foot = np.where(np.abs(spots[:, 1]) < 9.7, 0.0, _heights(spots, x, h))
+        spots = spots[np.abs(np.abs(spots[:, 0]) - CASTLE[0]) + 8 * (spots[:, 1] < 0) > 7.6]
+        foot = np.where(np.abs(spots[:, 1]) < 9.7 + WIDER, 0.0, _heights(spots, x, h))
         n = len(spots)
         turn, size = chance.uniform(0, 6.3, n), chance.uniform(0.6, 1.4, n)
         at = np.column_stack([spots, foot])
@@ -635,20 +715,21 @@ def _plants(
         for i in range(2)
     ]
     trees += [flora.dead(f"dead {i}", 130 + i, bark) for i in range(2)]
-    home = np.hypot(np.abs(x) - 26.5, y - 14.5) < 9.5
-    castle = (np.abs(np.abs(x) - 26.5) < 8.6) & (y > 11.6) & (y < 21) | (
-        np.abs(np.abs(x) - 26.5) < 2.0
-    ) & (y > 6) & (y < 14)
+    u, v = without(x, LONGER), without(y, WIDER)
+    home = np.hypot(np.abs(u) - 26.5, v - 14.5) < 9.5
+    castle = (np.abs(np.abs(u) - 26.5) < 8.6) & (v > 11.6) & (v < 21) | (
+        np.abs(np.abs(u) - 26.5) < 2.0
+    ) & (v > 6) & (v < 14)
     bank = np.abs(x - river_x(y))
-    high = (y > 11) | (x > 40)
-    low = (y < -12.2) | ((x < -40.5) & (y < 20))
+    high = (v > 11) | (u > 40)
+    low = (v < -12.2) | ((u < -40.5) & (v < 20))
     good = seen & (slope < 0.75) & (bank > 3.6) & (high | low) & ~home
-    good &= (fbm(x * 0.085, y * 0.085, octaves=3, seed=84) < 0.20) | (np.abs(y) > 32)
-    near_edge = (y > 9) & (y < 16.5) | (x > 37) & (x < 43)
+    good &= (fbm(x * 0.085, y * 0.085, octaves=3, seed=84) < 0.20) | (np.abs(v) > 32)
+    near_edge = (v > 9) & (v < 16.5) | (u > 37) & (u < 43)
     good &= ~near_edge | (chance.random(x.shape) < 0.0012)
-    spots = _spread(chance, x, y, good, 2.45, int(1500 * min(crowd * 2, 1)))
-    side = spots[:, 0] / 17 + chance.normal(0, 0.33, len(spots))
-    fir = chance.random(len(spots)) < 0.30 + 0.35 * (np.abs(spots[:, 1]) > 26)
+    spots = _spread(chance, x, y, good, 2.45, int(1500 * MORE * min(crowd * 2, 1)))
+    side = spots[:, 0] / (17 + LONGER / 2) + chance.normal(0, 0.33, len(spots))
+    fir = chance.random(len(spots)) < 0.30 + 0.35 * (np.abs(spots[:, 1]) > 26 + WIDER)
     kind = np.where(side < -0.35, 0, np.where(side < 0.40, 2, 4)) + chance.integers(
         2, size=len(spots)
     )
@@ -659,7 +740,7 @@ def _plants(
         kind,
     )
     kind = np.where(
-        (side < -0.25) & (np.abs(spots[:, 1]) < 24) & (chance.random(len(spots)) < 0.17),
+        (side < -0.25) & (np.abs(spots[:, 1]) < 24 + WIDER) & (chance.random(len(spots)) < 0.17),
         10 + chance.integers(2, size=len(spots)),
         kind,
     )
@@ -681,12 +762,12 @@ def _plants(
         seen
         & (slope < 1.2)
         & (bank > 2.9)
-        & ((np.abs(y) > 9.0) | (np.abs(x) > 37.5))
+        & ((np.abs(v) > 9.0) | (np.abs(u) > 37.5))
         & ~castle
         & (~home | (chance.random(x.shape) < 0.25))
     )
-    spots = _spread(chance, x, y, good, 0.62, int(9000 * crowd))
-    warm = spots[:, 0] / 17 + chance.normal(0, 0.4, len(spots)) > 0.45
+    spots = _spread(chance, x, y, good, 0.62, int(9000 * MORE * crowd))
+    warm = spots[:, 0] / (17 + LONGER / 2) + chance.normal(0, 0.4, len(spots)) > 0.45
     leafy = chance.random(len(spots)) < 0.45
     kind = np.where(
         leafy, np.where(warm, 4, 2 + (spots[:, 0] > -10)), (spots[:, 0] > -8).astype(int)
@@ -699,6 +780,7 @@ def _plants(
         chance.uniform(0, 6.3, len(at)),
         np.where(leafy, chance.uniform(0.7, 1.7, len(at)), chance.uniform(0.7, 1.3, len(at))),
         kind,
+        room=3.0,
     )
     # Grass: short in the field, higher outside.
     blades = [
@@ -732,19 +814,22 @@ def _plants(
     ]
     flowers = [flora.flower(f"flower {i}", 170 + i, blades[min(i, 1)], petals[i]) for i in range(3)]
     fx, fy = np.meshgrid(xs, ys)
-    free = (notes["stone"] < 0.3) & (z > WATER + 0.25) & (np.abs(fy) < 9.6)
+    free = (notes["stone"] < 0.3) & (z > WATER + 0.25) & (np.abs(fy) < 9.6 + WIDER)
     lush = (
         fbm(fx * 0.45, fy * 0.45, octaves=4, seed=82)
-        + 0.42 * smooth(LANE, LANE + 1.8, np.abs(fy))
+        + 0.42 * smooth(LANE, LANE + 1.8, from_lanes(fx, fy))
         - 0.10
-        - 0.25 * smooth(4, 26, fx)
+        - (0.10 if LARGE else 0.25) * smooth(4, 26 + LONGER, fx)
+        - 0.8 * smooth(1.5, 0.6, from_paths(fx, fy))
+        - 0.6 * smooth(3.6, 2.6, from_spots(fx, fy, CAMPS))
+        - 1.5 * smooth(2.0, 1.7, from_spots(fx, fy, WARDENS))
     )
     found = np.argwhere(free & (chance.random(free.shape) < np.clip(lush * 2.2, 0.02, 1)))
-    pick = found[chance.integers(len(found), size=int(60000 * crowd))]
+    pick = found[chance.integers(len(found), size=int(60000 * MORE**2 * crowd))]
     inner = np.stack([fx[*pick.T], fy[*pick.T], z[*pick.T] - 0.015], 1)
-    good = seen & (slope < 1.3) & (bank > 2.6) & ((np.abs(y) > 9.4) | (np.abs(x) > 37.4)) & ~castle
+    good = seen & (slope < 1.3) & (bank > 2.6) & ((np.abs(v) > 9.4) | (np.abs(u) > 37.4)) & ~castle
     found = np.argwhere(good)
-    pick = found[chance.integers(len(found), size=int(230000 * crowd))]
+    pick = found[chance.integers(len(found), size=int(230000 * MORE * crowd))]
     outer = np.stack([x[*pick.T], y[*pick.T], h[*pick.T] - 0.02], 1) + np.column_stack(
         [chance.uniform(-0.08, 0.08, (len(pick), 2)), np.zeros(len(pick))]
     )
@@ -752,10 +837,42 @@ def _plants(
     size = np.concatenate(
         [chance.uniform(0.45, 0.95, len(inner)), chance.uniform(0.8, 1.7, len(outer))]
     )
-    side = at[:, 0] / 16 + chance.normal(0, 0.35, len(at))
+    side = at[:, 0] / (16 + LONGER / 2) + chance.normal(0, 0.35, len(at))
     kind = np.where(side < -0.3, 0, np.where(side < 0.45, 2, 4)) + chance.integers(2, size=len(at))
     bloom = (fbm(at[:, 0] * 0.35, at[:, 1] * 0.35, octaves=3, seed=83) > 0.16) & (
         chance.random(len(at)) < 0.10
     )
     kind = np.where(bloom, 6 + np.where(side < -0.2, 0, np.where(side < 0.6, 1, 2)), kind)
-    scatter("grass", tufts + flowers, at, chance.uniform(0, 6.3, len(at)), size, kind)
+    scatter("grass", tufts + flowers, at, chance.uniform(0, 6.3, len(at)), size, kind, room=3.0)
+    if LARGE:
+        _jungle(chance, fx, fy, z, free & (lush > 0.05), greens)
+
+
+def _jungle(chance, x: Array, y: Array, z: Array, good: Array, greens: list) -> None:
+    """Between the lanes: ferns, and mushrooms that shine. All of it is lower than a knee."""
+    good = good & (from_lanes(x, y) > LANE + 0.9) & (np.abs(y) < FIELD[1])
+    pick = np.argwhere(good & (fbm(x * 0.3, y * 0.3, octaves=3, seed=85) > 0.02))
+    pick = pick[chance.integers(len(pick), size=1500)]
+    at = np.stack([x[*pick.T], y[*pick.T], z[*pick.T] - 0.02], 1)
+    ferns = [flora.fern(f"low fern {i}", 180 + i, greens[i]) for i in range(3)]
+    warm = at[:, 0] / 20 + chance.normal(0, 0.3, len(at))
+    kind = np.where(warm < -0.1, 0, np.where(warm < 0.5, 1, 2))
+    size = chance.uniform(0.38, 0.62, len(at))
+    scatter("ferns", ferns, at, chance.uniform(0, 6.3, len(at)), size, kind, room=3.0)
+    near = [good & (np.hypot(x - a, y - b) < 4.6) for a, b in CAMPS]
+    spots = []
+    for ring in [*near, good, good]:
+        pick = np.argwhere(ring)
+        for i, j in pick[chance.integers(len(pick), size=9)]:
+            for _ in range(chance.integers(3, 8)):
+                u, v = chance.normal(0, 0.24, 2)
+                spots.append([x[i, j] + u, y[i, j] + v, z[i, j] - 0.02])
+    at = np.array(spots)
+    lights = ((0.25, 0.95, 0.70), (0.95, 0.80, 0.25))
+    caps = [
+        flora.mushroom(f"mushroom {i}", 190 + i, paint("plain", glow=1.0, one=c, two=c, shine=0.5))
+        for i, c in enumerate(lights)
+    ]
+    size = chance.uniform(0.6, 1.5, len(at))
+    warm = (at[:, 0] > 0).astype(int)
+    scatter("mushrooms", caps, at, chance.uniform(0, 6.3, len(at)), size, warm, room=3.0)

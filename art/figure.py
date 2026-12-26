@@ -278,6 +278,14 @@ class Film:
         self.turns[-n:] = smooth_mix(self.turns[-n:], first[0], t)
         self.places[-n:] = smooth_mix(self.places[-n:], first[1], t)
 
+    def close(self, seconds: float = 0.3) -> None:
+        """A walk that ends a little off its beginning is led there. A closed one stays as it is."""
+        n = round(seconds * FPS)
+        t = np.linspace(0, 1, n + 1)[1:]
+        gap = self.turns[0] @ self.turns[-1].transpose(0, 2, 1)
+        self.turns[-n:] = smooth_mix(self.turns[-n:], gap @ self.turns[-n:], t)
+        self.places[-n:] += t[:, None, None] * (self.places[0] - self.places[-1])
+
     def stride(self) -> None:
         """Plays at the pace at which the feet carry a body one unit of the game per second."""
         speeds, times = [], np.linspace(0, self.times[-1], 97)  # as measured by the tests

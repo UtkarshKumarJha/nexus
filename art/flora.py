@@ -4,7 +4,7 @@ import math
 
 import bpy
 import numpy as np
-from forge import Array, Heap, mesh, noise, tube
+from forge import Array, Heap, mesh, noise, paint, squares, tube
 
 GOLDEN = math.pi * (3 - math.sqrt(5))
 
@@ -344,3 +344,28 @@ def flower(name: str, seed: int, leaf, petal, many: int = 7):
     bpy.ops.object.join()
     bpy.context.scene.collection.objects.unlink(one)
     return one
+
+
+def mushroom(name: str, seed: int, light):
+    """A stalk and a cap that shines."""
+    chance = np.random.default_rng(seed)
+    pale = paint("plain", one=(0.42, 0.38, 0.30), two=(0.30, 0.26, 0.20))
+    angle = np.arange(9) * 2 * math.pi / 9
+    ring = np.stack([np.cos(angle), np.sin(angle), np.zeros(9)], 1)
+    both = Heap()
+    for rows, mark in (
+        (((0.030, 0.0), (0.020, 0.10), (0.018, 0.17)), 0),
+        (((0.020, 0.150), (0.085, 0.150), (0.075, 0.185), (0.045, 0.215), (0.004, 0.225)), 1),
+    ):
+        points = np.concatenate([r * ring + [0.12 * z, 0, z] for r, z in rows])
+        both.add(
+            points + chance.normal(0, 0.002, points.shape),
+            squares(len(rows), 9, ring=True),
+            mark=float(mark),
+        )
+    made = both.done(name, light, show=False)
+    made.data.materials.append(pale)
+    low = made.data.attributes["mark"].data
+    for face in made.data.polygons:
+        face.material_index = int(low[face.vertices[0]].value < 0.5)
+    return made

@@ -15,8 +15,7 @@ varying flat vec3 sun; // where it is, for the eye, and as long as it is strong 
 
 void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
-	vec2 spot = vec2((at.x + at.z) * 0.70710678 + 42.0, 35.0 - (at.x - at.z) * 0.70710678 * sin(0.87)) / vec2(84.0, 64.0);
-	sun = (VIEW_MATRIX * vec4(normalize(to_sun), 0.0)).xyz * mix(0.25, 1.0, textureLod(notes, spot, 0.0).r);
+	sun = (VIEW_MATRIX * vec4(normalize(to_sun), 0.0)).xyz * mix(0.25, 1.0, textureLod(notes, on_picture(at), 0.0).r);
 	VERTEX = blown(VERTEX, COLOR.a, at.x, TIME);
 }
 

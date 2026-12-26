@@ -14,6 +14,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from bastion import bastion
 from body import NAMES, Body, Clip, Mover, posed, turned
+from creatures import mossback, warden
 from figure import Film, drop_hidden, export, one_mesh, pack, painted, sky
 from finish import save
 from forge import mesh, paint, studio
@@ -38,6 +39,15 @@ SHAPES = {
         MACRO + "caucasian-female-young": 1.0,
         MACRO + "universal-female-young-averagemuscle-averageweight": 1.0,
     },
+    "mossback": {
+        MACRO + "caucasian-male-young": 1.0,
+        MACRO + "universal-male-young-maxmuscle-averageweight": 0.4,
+        MACRO + "universal-male-young-maxmuscle-maxweight": 0.6,
+    },
+    "warden": {
+        MACRO + "caucasian-male-young": 1.0,
+        MACRO + "universal-male-young-maxmuscle-averageweight": 1.0,
+    },
     "guard": {
         MACRO + "caucasian-male-young": 1.0,
         MACRO + "universal-male-young-maxmuscle-averageweight": 1.0,
@@ -47,7 +57,10 @@ SHAPES = {
         MACRO + "universal-male-young-averagemuscle-averageweight": 1.0,
     },
 }
-WHO = {"kestrel": kestrel, "bastion": bastion, "willow": willow, "guard": guard, "acolyte": acolyte}
+WHO = {
+    "kestrel": kestrel, "bastion": bastion, "willow": willow, "guard": guard, "acolyte": acolyte,
+    "mossback": mossback, "warden": warden,
+}  # fmt: skip
 
 
 AIM = -0.283  # the source shoots this far to the left
@@ -93,6 +106,22 @@ CLIPS = {
         "attack": [("knife-throw", 0.34, 0.85, 0.45), ("knife-throw", 0.0, 0.34, 0.4)],
         "ability_1": [("spear-thrust", 0.54, 0.58, 0.15), ("spear-thrust", 0.58, 1.1, 0.5)],
         "ability_2": [("cheer-two-arms", 0.5, 1.2, 0.8)],
+    },
+    "mossback": {
+        "idle": [("idle-a", 0, None, None)],
+        "run": [("jog", 0, None, None)],
+        "cheer": [("victory", 0, None, None)],
+        "death": [("death-a", 0, None, None)],
+        "hit": [("hit-chest", 0, None, None)],
+        "attack": [("sword-attack", 0.46, 1.0, 0.45), ("sword-attack", 0.05, 0.46, 0.4)],
+    },
+    "warden": {
+        "idle": [("polearm-idle", 0, None, None)],
+        "run": [("walk", 0, None, None)],
+        "cheer": [("victory", 0, None, None)],
+        "death": [("death-c", 0, None, None)],
+        "hit": [("hit-head", 0, None, None)],
+        "attack": [("sword-regular-a", 0.24, 0.42, 0.4), ("sword-regular-a", 0.0, 0.24, 0.35)],
     },
     "guard": {
         "idle": [("idle-shield", 0, None, None)],
@@ -165,6 +194,7 @@ def make(who: str, source: Path, clips: Path, folder: Path, pixels: int, samples
     sky()
     save(folder / f"{who}.webp", painted(thing, pixels, samples), 92)
     films = {title: Film(mover, clips, scenes) for title, scenes in CLIPS[who].items()}
+    films["run"].close()
     films["run"].stride()
     films["cheer"].loop()
     films["hit"].added = True

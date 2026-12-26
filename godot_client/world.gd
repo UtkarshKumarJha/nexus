@@ -10,6 +10,7 @@ signal happened(event: Dictionary, source: Dictionary, target: Dictionary)
 const BEHIND := 1.7  ## how many snapshots the picture is behind the server,
 const SPARE := 0.045  ## and at least so many seconds: at high speed snapshots come more often than pictures
 const LOOKING := Vector3(1, 0, -1) / sqrt(2.0)  ## from the camera, along the ground
+const AT_REST := {"camp": Vector2(-1, 1), "warden": Vector2(-1, 1)}  ## creatures show their faces
 const PITCH := 0.87  ## how steeply it looks down
 const LENS := 30.0  ## degrees that a lens would need for the same picture: the camera has none, see D-023
 const FAR := 70.0  ## where the camera is, seen from what it looks at
@@ -36,7 +37,6 @@ var mine := -1  ## the hero this client plays, or -1
 var sun := DirectionalLight3D.new()
 var quality := Quality.new()
 var _arena: Node3D
-var _painted := false  ## the world is a picture, see backdrop.gd
 var _ruins := Node3D.new()
 var _reach: Node3D  ## how far the own hero can attack
 var _clock := 0.0  ## the time of the match in the picture: smooth, and a little behind the server
@@ -57,20 +57,17 @@ func _ready() -> void:
 	camera.near = 1.0
 	camera.far = 2.0 * FAR
 	camera.basis = FACING
-	quality.sun = _sun()
+	_shine()
 	var sky := _sky()
 	for child: Node in [camera, effects, fog, _ruins, sun, sky, quality]:
 		add_child(child)
 
 
-func _sun() -> DirectionalLight3D:
-	sun.rotation = Vector3(-0.95, -0.9, 0)
+## The sun only lights the units: the picture of the world and shadows have it in them already.
+func _shine() -> void:
+	sun.look_at_from_position(Backdrop.TO_SUN, Vector3.ZERO)
 	sun.light_color = Color("ffedcb")
 	sun.light_energy = 0.95
-	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.82
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	return sun
 
 
 func _sky() -> WorldEnvironment:
@@ -90,12 +87,8 @@ func start(welcome: Dictionary) -> void:
 		map = welcome.map
 		if _arena:
 			_arena.queue_free()
-		_painted = Backdrop.shows(map)
-		_arena = Backdrop.new() if _painted else load("res://arena.gd").new(map)  # with all its models
+		_arena = Backdrop.new(map)
 		add_child(_arena)
-		if _painted:
-			sun.look_at_from_position(Backdrop.TO_SUN, Vector3.ZERO)
-		quality.paint(_painted)
 		_distance = 0.0
 	_shown_at = 0.0
 	_clock = 0.0
@@ -112,8 +105,7 @@ func start(welcome: Dictionary) -> void:
 		ruin.queue_free()
 	effects.clear()
 	fog.start(map)
-	if _painted:
-		_arena.restore()
+	_arena.restore()
 
 
 ## Snapshots come 20 times a second, but never exactly on time. They wait here for their moment, or
@@ -188,8 +180,7 @@ func _react(event: Dictionary) -> void:
 				figures.erase(int(event.target))
 				if target.kind in ["tower", "base"]:
 					victim.reparent(_ruins)
-					if _painted:
-						_arena.ruin(target.kind == "base", int(target.team), 0.7 / maxf(speed, 1.0))
+					_arena.ruin(Vector2(target.x, target.y), 0.7 / maxf(speed, 1.0))
 				victim.fall(speed)
 	happened.emit(event, source, target)
 
@@ -279,12 +270,12 @@ func _show_figures(delta: float) -> void:
 	for unit: Dictionary in living():
 		var id := int(unit.id)
 		if not figures.has(id):
-			figures[id] = Figure.new(unit, _painted)
+			figures[id] = Figure.new(unit)
 			add_child(figures[id])
 		var step := Vector2.ZERO
 		if before.has(id):
 			step = Vector2(unit.x - before[id].x, unit.y - before[id].y)
-		var ahead: Vector2 = facing.get(id, Vector2.RIGHT if int(unit.team) == 0 else Vector2.LEFT)
+		var ahead: Vector2 = facing.get(id, AT_REST.get(unit.kind, Vector2.RIGHT if int(unit.team) == 0 else Vector2.LEFT))
 		var spot := _position_of(unit)
 		figures[id].seen = camera.is_position_in_frustum(Vector3(spot.x, 1.0, spot.y))
 		figures[id].cheers = int(unit.team) == _winner
@@ -347,14 +338,11 @@ func _move_camera(delta: float) -> void:
 	_distance = lerpf(_distance, distance, glide)
 	camera.size = 2.0 * slope * _distance
 	camera.position = _inside(_focus, picture.x / picture.y) + FACING.z * FAR
-	sun.directional_shadow_max_distance = FAR + _distance  # as sharp as the picture allows
 
 
-## The painted world has an edge. The camera stops before it.
+## The world has an edge. The camera stops before it.
 func _inside(focus: Vector3, shape: float) -> Vector3:
-	if not _painted:
-		return focus
-	var room := Backdrop.PICTURE
+	var room := Backdrop.room
 	camera.size = minf(camera.size, minf(room.size.y, room.size.x / shape))
 	var half := Vector2(camera.size * shape, camera.size) / 2.0
 	var at := Vector2(focus.dot(FACING.x), focus.dot(LOOKING) * sin(PITCH))

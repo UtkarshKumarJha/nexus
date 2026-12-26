@@ -135,6 +135,20 @@ def squares(rows: int, columns: int, ring: bool = False) -> Array:
     return np.stack([a, b, b + columns, a + columns], -1).reshape(-1, 4)
 
 
+VIEW: list[tuple[float, float, float, float]] = []  # what will be rendered. Empty: everything
+
+
+def near(spots: Array, room: float) -> Array:
+    """Which spots are in VIEW or not further than `room` from it. The rest need not be built."""
+    if not VIEW:
+        return np.ones(len(spots), dtype=bool)
+    side, up = spots @ SIDE, spots @ UP
+    return np.any(
+        [(abs(side - x) < w / 2 + room) & (abs(up - y) < h / 2 + room) for x, y, w, h in VIEW],
+        axis=0,
+    )
+
+
 def ground(
     name: str,
     xs: Array,
@@ -146,15 +160,19 @@ def ground(
 ):
     """A landscape: z[i, j] is the height at ys[i], xs[j]. `keep` tells which points are wanted."""
     x, y = np.meshgrid(xs, ys)
-    faces = squares(len(ys), len(xs))
+    points = np.stack([x, y, z], -1).reshape(-1, 3)
+    wanted = near(points, 9.0)
     if keep is not None:
-        faces = faces[keep.ravel()[faces].any(1)]
+        wanted &= keep.ravel()
+    faces = squares(len(ys), len(xs))
+    faces = faces[wanted[faces].any(1)]
+    used, faces = np.unique(faces, return_inverse=True)
     return mesh(
         name,
-        np.stack([x, y, z], -1).reshape(-1, 3),
-        faces,
+        points[used],
+        faces.reshape(-1, 4),
         paint,
-        **{k: v.ravel() for k, v in f.items()},
+        **{k: v.ravel()[used] for k, v in f.items()},
     )
 
 
@@ -345,9 +363,17 @@ class Heap:
 
 
 def scatter(
-    name: str, kinds: list[bpy.types.Object], spots: Array, turn: Array, size: Array, kind: Array
+    name: str,
+    kinds: list[bpy.types.Object],
+    spots: Array,
+    turn: Array,
+    size: Array,
+    kind: Array,
+    room: float = 14.0,
 ):
-    """Copies of `kinds` at `spots`. They cost next to no memory, so there can be a million."""
+    """Copies of `kinds` at `spots`: about a kilobyte each. `room` is how far they throw shadows."""
+    wanted = near(spots, room)
+    spots, turn, size, kind = (np.asarray(v)[wanted] for v in (spots, turn, size, kind))
     group = bpy.data.collections.new(name + " kinds")
     for i, thing in enumerate(kinds):
         thing.name = f"{name} {i:02d}"  # they are counted in the order of their names
@@ -467,6 +493,7 @@ def studio(threads: int, samples: int) -> None:
     scene.render.engine = "CYCLES"
     cycles = scene.cycles
     cycles.device, cycles.shading_system = "CPU", True
+    cycles.debug_use_compact_bvh = True  # half the memory
     cycles.samples, cycles.adaptive_threshold = samples, 0.02
     cycles.use_denoising, cycles.denoiser = True, "OPENIMAGEDENOISE"
     cycles.max_bounces, cycles.diffuse_bounces, cycles.glossy_bounces = 6, 3, 2

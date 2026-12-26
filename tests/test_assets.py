@@ -1,7 +1,6 @@
 """Every model has a known origin and fits the client. Needs no Godot and no original packs."""
 
 import json
-import runpy
 import struct
 import tomllib
 from fnmatch import fnmatch
@@ -10,12 +9,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from tests.models import REST, Film, Model
+
 ASSETS = Path(__file__).parent.parent / "godot_client" / "assets"
 WORKS = tomllib.loads((ASSETS / "registry.toml").read_text())["work"]
-ABOUT = ("README.md", "registry.toml", "licences/*", "*.py", "*.import")  # not assets themselves
+ABOUT = ("README.md", "registry.toml", "licences/*", "*.import")  # not assets themselves
 CHARACTERS = sorted((ASSETS / "characters").glob("*.glb"))
-PEOPLE = [path for path in CHARACTERS if path.with_suffix(".webp").exists()]  # from art/people.py
-PACKED = [path for path in CHARACTERS if path not in PEOPLE]  # from the packs, by characters.py
 # The skeleton that all characters share. Bones without weight may be missing.
 BONES = {"root", "hips", "spine", "chest", "neck", "head"} | {
     f"{bone}.{side}"
@@ -24,7 +23,6 @@ BONES = {"root", "hips", "spine", "chest", "neck", "head"} | {
 }
 MOST_TRIANGLES = 15_000
 HEROES = ("kestrel", "bastion", "willow")
-BUILD = runpy.run_path(str(ASSETS / "characters.py"))
 
 
 def files() -> list[str]:
@@ -75,22 +73,10 @@ def test_what_our_own_characters_are_built_on_is_free(source: dict[str, str]) ->
     assert (ASSETS / source["text"]).stat().st_size > 0
 
 
-@pytest.mark.parametrize("path", PACKED, ids=lambda path: path.stem)
-def test_characters_from_the_packs_have_shaded_folds(path: Path) -> None:
-    model = BUILD["Model"](path)
-    piece = model.json["meshes"][0]["primitives"][0]["attributes"]
-    points, notes = model.read(piece["POSITION"]), model.read(piece["COLOR_0"])
-    light = notes[:, 2]
-    assert light.min() < 0.4 < 0.9 < light.max(), "folds are dark and open places are not"
-    swings = notes[:, 3]
-    assert swings.max() == pytest.approx(1.0 if path.stem == "barbarian" else 0.0)
-    assert not swings[(points[:, 1] > 1.15) | (points[:, 2] > -0.22)].any(), "only a cape swings"
-
-
 @pytest.mark.parametrize("path", CHARACTERS, ids=lambda path: path.stem)
 def test_clips_keep_the_promises_that_the_client_relies_on(path: Path) -> None:
-    model = BUILD["Model"](path)
-    clips = {film["name"]: BUILD["Film"](model, film["name"]) for film in model.json["animations"]}
+    model = Model(path)
+    clips = {film["name"]: Film(model, film["name"]) for film in model.json["animations"]}
     attacks = {"attack"} | ({"ability_1", "ability_2"} if path.stem in HEROES else set())
     assert set(clips) == {"idle", "run", "cheer", "hit", "death"} | attacks
     # Feet do not slide: at the speed of 1 unit per second, they stay where they are.
@@ -105,7 +91,7 @@ def test_clips_keep_the_promises_that_the_client_relies_on(path: Path) -> None:
     else:
         assert clips["attack"].blow() <= 0.06, "the server tells of a blow when it has landed"
     for (node, path), (_, values) in clips["hit"].tracks.items():
-        rest = model.json["nodes"][node].get(path, BUILD["REST"][path])
+        rest = model.json["nodes"][node].get(path, REST[path])
         assert np.allclose(values[0], rest, atol=0.01), "a flinch is added to what the body does"
     for name in ("idle", "run", "cheer"):
         first, last = clips[name].path("hand.r", np.array([0.0, clips[name].length]))

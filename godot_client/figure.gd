@@ -2,9 +2,7 @@ class_name Figure
 extends Node3D
 ## One unit in the world: its model, what it is doing, and the marks on the ground around it.
 
-const SKIN := preload("res://shaders/figure.gdshader")
 const PERSON := preload("res://shaders/person.gdshader")
-const THINGS := preload("res://shaders/things.tres")
 const CONTOUR := preload("res://shaders/contour.gdshader")
 const SHADOW := preload("res://shaders/shadow.gdshader")
 const CRYSTAL := preload("res://shaders/crystal.gdshader")
@@ -14,8 +12,7 @@ const FLASH := 0.14
 const AIMS := 1.1  ## seconds that a character keeps aiming: a little longer than from shot to shot
 const BEHIND := 1.8  ## what is further around than this is aimed at while running backwards
 
-## What each unit looks like. `cloth` are the hues that take the team's colour. A cast in `whole`
-## moves the legs too, even on the run.
+## What each unit looks like. A cast in `whole` moves the legs too, even on the run.
 const LOOKS := {
 	"kestrel": {
 		"model": "res://assets/characters/kestrel.glb", "size": 1.2, "face": 2.16,
@@ -39,24 +36,14 @@ const LOOKS := {
 		"skin": "res://assets/characters/acolyte.webp", "muzzle": Vector3(0, 2.37, 1.84),  # the tip of the staff
 	},
 	"camp": {
-		"model": "res://assets/characters/barbarian.glb", "size": 1.3,
-		"cloth": Vector2(0.50, 0.62),
+		"model": "res://assets/characters/mossback.glb", "size": 1.2, "face": 2.16,
+		"skin": "res://assets/characters/mossback.webp",
 	},
 	"warden": {
-		"model": "res://assets/characters/skeleton_warrior.glb", "size": 2.1,
-		"cloth": Vector2(0.85, 0.98),
+		"model": "res://assets/characters/warden.glb", "size": 1.7, "face": 2.16,
+		"skin": "res://assets/characters/warden.webp",
 	},
 }
-const TOWERS := [
-	"res://assets/world/building_tower_A_blue.gltf",
-	"res://assets/world/building_tower_A_red.gltf",
-]
-const CASTLES := [
-	"res://assets/world/building_castle_blue.gltf",
-	"res://assets/world/building_castle_red.gltf",
-]
-const RUIN := "res://assets/world/building_destroyed.gltf"
-
 var height := 2.2  ## where the bar above it belongs
 var face := 1.8  ## how high its eyes are
 var muzzle := Vector3(0, 1.2, 0)  ## where its shots begin, before it turns
@@ -74,8 +61,7 @@ var _aiming := 0.0  ## seconds that it still aims there
 var _twist := 0.0  ## of its upper body against its legs
 var _wind := 0.0  ## that pulls at its cape
 var _hit := 0.0
-var _painted := false
-var _floats := 5.9  ## where the crystal of a building hangs
+var _floats := 5.0  ## where the crystal of a building hangs
 var _time := 0.0
 var _crystal: Node3D
 var _shield: Node3D
@@ -83,10 +69,8 @@ var _power: Node3D
 var _stars: Node3D
 
 
-## `painted`: the world is a picture, and buildings are in it.
-func _init(unit: Dictionary, painted := false) -> void:
+func _init(unit: Dictionary) -> void:
 	var team := int(unit.team)
-	_painted = painted
 	match unit.kind:
 		"tower": _build_tower(team, unit)
 		"base": _build_castle(team, unit)
@@ -96,7 +80,7 @@ func _init(unit: Dictionary, painted := false) -> void:
 	_calm_step = 0.0 if unit.kind == "hero" else 1.0 / 32.0
 	_wait = randf() * _calm_step  # not all in the same frame
 	if unit.kind == "hero":
-		add_child(_at(0.05, Shapes.ring(0.85, Color(Palette.TEAM[team], 0.9), 0.045, 0.2, 0.0, 0.0 if _painted else 0.5)))
+		add_child(_at(0.05, Shapes.ring(0.85, Color(Palette.TEAM[team], 0.9), 0.045, 0.2)))
 		_shield = _at(1.1, Shapes.bubble(1.45, Color(Palette.PALE[team], 0.9)))
 		_power = _at(0.06, Shapes.ring(1.3, Palette.GOLD, 0.12, 0.35, 8.0))
 		_stars = _circle_of_stars()
@@ -111,28 +95,21 @@ func _build_body(look: Dictionary, team: int) -> void:
 	_model.scale = Vector3.ONE * look.size
 	add_child(_model)
 	height = 2.55 * look.size
-	face = look.get("face", 1.79) * look.size
+	face = look.face * look.size
 	muzzle = look.get("muzzle", Vector3(0, 1.15, 0.7)) * look.size
 	var body: MeshInstance3D = _model.find_children("*", "MeshInstance3D")[0]
 	_skin = ShaderMaterial.new()
-	_skin.set_shader_parameter("team", Palette.TEAM[team].lerp(Palette.DEEP[team], 0.35 if look.has("skin") else 0.0))
-	if look.has("skin"):
-		_skin.shader = PERSON
-		_skin.set_shader_parameter("skin", Shapes.kept(look.skin))
-		_skin.set_shader_parameter("notes", Backdrop.notes)
-	else:
-		_skin.shader = SKIN
-		_skin.set_shader_parameter("skin", body.mesh.surface_get_material(0).albedo_texture)
-		_skin.set_shader_parameter("cloth", look.cloth)
+	_skin.shader = PERSON
+	_skin.set_shader_parameter("team", Palette.TEAM[team].lerp(Palette.DEEP[team], 0.35))
+	_skin.set_shader_parameter("skin", Shapes.kept(look.skin))
+	Backdrop.tell(_skin)
 	body.material_override = _skin
 	_passes = [_skin]
-	if look.has("skin"):
-		_add_pass(CONTOUR)
-	if _painted:  # its shadow is the same shape again, pressed flat onto the ground
-		var shadow := _add_pass(SHADOW)
-		shadow.set_shader_parameter("notes", Backdrop.notes)
-		shadow.set_shader_parameter("to_sun", Backdrop.TO_SUN)
-		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add_pass(CONTOUR)
+	var shadow := _add_pass(SHADOW)  # the same shape again, pressed flat onto the ground
+	Backdrop.tell(shadow)
+	shadow.set_shader_parameter("to_sun", Backdrop.TO_SUN)
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_motion = Motion.new(_model)
 	if look.size < 0.9:  # heroes and creatures have a ring of their own
 		add_child(_at(0.04, Shapes.ring(0.62, Color(Palette.TEAM[team], 0.6), 0.04, 0.2, 0.0, 0.5)))
@@ -146,7 +123,7 @@ func _add_pass(shader: Shader) -> ShaderMaterial:
 	return made
 
 
-## The client's part of a painted building: the crystal that hangs in it.
+## The client's part of a building: the crystal that hangs in it. The rest is in the picture.
 func _build_crystal(team: int, unit: Dictionary, size: float) -> void:
 	_crystal = Node3D.new()
 	_model = _crystal
@@ -167,49 +144,19 @@ func _build_crystal(team: int, unit: Dictionary, size: float) -> void:
 
 
 func _build_tower(team: int, unit: Dictionary) -> void:
-	if _painted:
-		_floats = 5.0
-		height = 7.4
-		muzzle = Vector3(0, 5.2, 0)
-		_build_crystal(team, unit, 0.95)
-		return
-	_model = Shapes.kept(TOWERS[team]).instantiate()
-	_model.scale = Vector3(2.5, 2.3, 2.5)
-	add_child(_model)
-	_paint(_model)
-	_crystal = _at(5.9, Shapes.light(Shapes.crystal(1.0), Palette.TEAM[team], 0.55))
-	add_child(_crystal)
-	height = 8.2
-	muzzle = Vector3(0, 6.0, 0)
-	add_child(_at(0.045, Shapes.ring(unit.reach + unit.radius, Color(Palette.TEAM[team], 0.5), 0.05, 0.0, 40.0)))
+	_floats = 5.0
+	height = 7.4
+	muzzle = Vector3(0, 5.2, 0)
+	_build_crystal(team, unit, 0.95)
 
 
 func _build_castle(team: int, unit: Dictionary) -> void:
-	if _painted:
-		_floats = 2.5
-		height = 5.6
-		muzzle = Vector3(0, 3.0, 0)
-		_build_crystal(team, unit, 1.35)
-		_shield = _at(1.6, Shapes.bubble(3.5, Color(Palette.TEAM[team], 0.45)))
-		add_child(_shield)
-		return
-	_model = Shapes.kept(CASTLES[team]).instantiate()
-	_model.scale = Vector3.ONE * 1.7
-	_model.rotation.y = PI / 2 if team == 0 else -PI / 2
-	add_child(_model)
-	_paint(_model)
-	height = 7.6
-	muzzle = Vector3(0, 4.0, 0)
-	_shield = _at(2.4, Shapes.bubble(4.2, Color(Palette.TEAM[team], 0.55)))
+	_floats = 2.5
+	height = 5.6
+	muzzle = Vector3(0, 3.0, 0)
+	_build_crystal(team, unit, 1.35)
+	_shield = _at(1.6, Shapes.bubble(3.5, Color(Palette.TEAM[team], 0.45)))
 	add_child(_shield)
-	add_child(_at(0.045, Shapes.ring(unit.reach + unit.radius, Color(Palette.TEAM[team], 0.5), 0.05, 0.0, 40.0)))
-
-
-## In the same light as the rest of the world.
-func _paint(building: Node3D) -> void:
-	for part: MeshInstance3D in building.find_children("*", "MeshInstance3D", true, false):
-		part.mesh = Shapes.coloured(part.mesh)
-		part.material_override = THINGS
 
 
 func _circle_of_stars() -> Node3D:
@@ -313,8 +260,8 @@ func fall(hurry: float) -> void:
 	for child in get_children():
 		if child != _model:
 			child.queue_free()
-	if _motion == null:
-		_collapse()
+	if _motion == null:  # the picture shows the ruin of a building
+		_model.queue_free()
 		return
 	_motion.die(clampf(1.3 * hurry, 1.3, 6.0))
 	_hit = 0.0  # nothing takes the shine away after this
@@ -323,19 +270,6 @@ func fall(hurry: float) -> void:
 	end.tween_interval(1.5 / maxf(hurry, 1.0))
 	end.tween_property(self, "position:y", -1.2, 0.8 / maxf(hurry, 1.0))
 	end.tween_callback(queue_free)
-
-
-## A building sinks, and leaves its ruin behind until the next match.
-func _collapse() -> void:
-	if _painted:  # the picture shows the ruin
-		_model.queue_free()
-		return
-	var ruin: Node3D = Shapes.kept(RUIN).instantiate()
-	ruin.scale = Vector3.ONE * 2.4
-	add_child(ruin)
-	var end := create_tween()
-	end.tween_property(_model, "position:y", -9.0, 1.1).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	end.tween_callback(_model.queue_free)
 
 
 func _act(title: String, at: Vector2) -> void:

@@ -2,7 +2,16 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** effects of the abilities, new pictures for the README, then the two creatures and the world of the 3v3 map.
+**Next:** the sharp painting of the 3v3 map, then effects of the abilities and new pictures for the README.
+
+## 0.10.4 - in progress: the large map
+
+**Map**
+- **The 3v3 map is painted now, like the 1v1:** three paved lanes, three bridges over the gorge, both castles, waterfalls, and round squares below the towers. Between the lanes grow ferns and glowing mushrooms. This is still a rough painting, so it is blurry from near. The sharp one is being painted.
+
+**Characters**
+- **Mossback** lives in the camps: a heavy creature of bark and moss with the skull of a stag, antlers, glowing mushrooms on its back, and a club that is a rock held by roots.
+- **The Warden** stands in the river: a giant of broken standing stones with a beard of water weeds, glowing runes, and a sword of stone.
 
 ## 0.10.3 - 26 December 2026: a castle and a tree
 

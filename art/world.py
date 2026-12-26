@@ -1,6 +1,6 @@
-"""Paints the world of the 1v1 map.
+"""Paints the world of a map.
 
-blender -b --python world.py -- OUT.exr [--at X Y WIDE HIGH] [--fine N] [--samples N]
+blender -b --python world.py -- OUT.exr [--map threes] [--at X Y WIDE HIGH] [--fine N] [--samples N]
 
 OUT.exr holds light and positions of a piece of the picture. compose.py makes the finished files.
 """
@@ -15,8 +15,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 import bpy
 import forge
 import numpy as np
+import place
 
-PICTURE = 0.0, 3.0, 84.0, 64.0  # its middle and size, in the plane that the camera looks at
+PICTURE = place.PICTURE  # its middle and size, in the plane that the camera looks at
 SUN = np.array([-0.62, -0.50, 0.86])  # where the sun stands
 
 
@@ -48,35 +49,45 @@ def light(strength: float = 4.6) -> None:
 def pieces_of(ruined: bool) -> list[tuple[float, float, float, float]]:
     """The whole picture, or what changes in it when a building falls."""
     if ruined:
-        rise = math.sin(forge.PITCH) / math.sqrt(2)
-        return [
-            (x / math.sqrt(2) + 0.2, x * rise + 1.5, wide, high)
-            for x, wide, high in ((-15, 6.6, 8.4), (15, 6.6, 8.4), (-25, 9.2, 9.8), (25, 9.2, 9.8))
-        ]
+        return place.ruins()
     x, y, wide, high = PICTURE
+    columns, rows = place.TILES
     return [
         (
-            x + ((i + 0.5) / 6 - 0.5) * wide,
-            y + ((j + 0.5) / 4 - 0.5) * high,
-            wide / 6 + 1,
-            high / 4 + 1,
+            x + ((i + 0.5) / columns - 0.5) * wide,
+            y + ((j + 0.5) / rows - 0.5) * high,
+            wide / columns + 1,
+            high / rows + 1,
         )
-        for j in range(4)
-        for i in range(6)
+        for j in range(rows)
+        for i in range(columns)
     ]
 
 
 def tiles(order: argparse.Namespace) -> None:
     """Pieces that overlap by one unit. What is there already is not rendered again."""
     order.out.mkdir(parents=True, exist_ok=True)
-    for i, (x, y, wide, high) in enumerate(pieces_of(order.ruined)):
+    pieces = pieces_of(order.ruined)
+    for i in part_of(order):
+        x, y, wide, high = pieces[i]
         out = order.out / f"{'ruin' if order.ruined else 'piece'}_{i:02d}.exr"
         if not out.exists():
             forge.shoot(out.with_suffix(".part.exr"), (x, y), (wide, high), order.fine)
             out.with_suffix(".part.exr").rename(out)
             print("piece", i, flush=True)
-    if not order.ruined:
+    if not order.ruined and not order.part:
         sunlight(order.out / "sun.exr")
+
+
+def part_of(order: argparse.Namespace) -> list[int]:
+    """The pieces that this run renders. Neighbours come together, so that it builds only a part."""
+    many = len(pieces_of(order.ruined))
+    if not order.part:
+        return list(range(many))
+    columns = place.TILES[0]
+    by_block = (lambda i: i) if order.ruined else lambda i: (i // columns // 3, i % columns // 2, i)
+    which, parts = order.part
+    return sorted(range(many), key=by_block)[which * many // parts : (which + 1) * many // parts]
 
 
 def sunlight(out: Path) -> None:
@@ -92,7 +103,7 @@ def sunlight(out: Path) -> None:
     white.use_nodes = True
     white.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (1, 1, 1, 1)
     white.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0
-    x, y = 41.0, 12.0
+    x, y = place.FIELD + [8.0, 4.0]
     points = np.array([[-x, -y, 0.12], [x, -y, 0.12], [x, y, 0.12], [-x, y, 0.12]])
     forge.mesh("sheet", points, np.array([[0, 1, 2, 3]]), white, soft=False)
     forge.shoot(out, PICTURE[:2], PICTURE[2:], 10)
@@ -101,11 +112,14 @@ def sunlight(out: Path) -> None:
 def main() -> None:
     read = argparse.ArgumentParser()
     read.add_argument("out", type=Path)
+    read.add_argument("--map", choices=("duel", "threes"), help="see place.py, which reads it")
     read.add_argument("--at", type=float, nargs=4, action="append", help="a piece of the picture")
     read.add_argument("--fine", type=float, default=12)
     read.add_argument(
         "--tiles", action="store_true", help="the whole picture in pieces, into the folder OUT"
     )
+    read.add_argument("--part", type=int, nargs=2, help="K N: only part K of N, with less memory")
+    read.add_argument("--sun", action="store_true", help="only the sunlight on the ground")
     read.add_argument("--ruined", action="store_true", help="after towers and nexus have fallen")
     read.add_argument("--samples", type=int, default=24)
     read.add_argument("--threads", type=int, default=12)
@@ -114,11 +128,15 @@ def main() -> None:
     order = read.parse_args(sys.argv[sys.argv.index("--") + 1 :])
     start = time.time()
     forge.studio(order.threads, order.samples)
+    if order.tiles and order.part:
+        forge.VIEW += [pieces_of(order.ruined)[i] for i in part_of(order)]
     import land
 
     land.build(order.relief, order.crowd, order.ruined)
     light()
     print(f"built in {time.time() - start:.0f} s")
+    if order.sun:
+        return sunlight(order.out / "sun.exr")
     if order.tiles:
         return tiles(order)
     pieces = order.at or [(*PICTURE,)]

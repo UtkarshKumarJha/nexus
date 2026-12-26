@@ -5,6 +5,22 @@ import math
 import bpy
 import numpy as np
 from forge import Array, Heap, fbm, mesh, paint, spun, squares, stones, tube
+from place import CASTLE, FIRES, LARGE, LONGER, NEXUS, SPRING, TOWERS, WIDER
+
+MORE_COLUMNS = (  # x, y, height, broken: along the longer edges of the larger map
+    (-26.2, 9.2, 3.1, False),
+    (-23.4, 9.0, 2.6, True),
+    (-19.8, 9.3, 1.2, True),
+    (18.4, 9.2, 3.1, False),
+    (21.4, 9.1, 3.1, False),
+    (24.6, 9.3, 1.9, True),
+    (-31.0, -9.1, 1.0, True),
+    (-25.5, -9.0, 1.4, True),
+    (-19.0, -9.2, 0.7, True),
+    (20.0, -9.1, 1.2, True),
+    (27.5, -9.0, 0.8, True),
+    (33.0, -9.2, 1.3, True),
+)
 
 
 class Style:
@@ -466,16 +482,16 @@ def rubble(
     )
 
 
-def spire(x: float, style: Style, ruined: bool = False) -> None:
+def spire(x: float, y: float, style: Style, ruined: bool = False) -> None:
     """A tower of the lane: talons of metal hold the crystal that the client draws at height 5.1."""
-    at = np.array([x, 0.0, 0.05])
-    chance = np.random.default_rng(int(abs(x)) + ruined)
+    at = np.array([x, y, 0.05])
+    chance = np.random.default_rng(int(abs(x) + abs(y)) + ruined)
     cut = (
         (
             lambda p: (
                 p[:, 2]
                 < 1.35
-                + 0.9 * np.sin(np.arctan2(p[:, 1], p[:, 0] - x) * 1.0 + 0.7)
+                + 0.9 * np.sin(np.arctan2(p[:, 1] - y, p[:, 0] - x) * 1.0 + 0.7)
                 + chance.normal(0, 0.18, len(p))
             )
         )
@@ -483,7 +499,7 @@ def spire(x: float, style: Style, ruined: bool = False) -> None:
         else None
     )
     drum(
-        f"{x} foot",
+        f"{x} {y} foot",
         at,
         [(1.42, 0.0), (1.38, 0.34)],
         style,
@@ -494,7 +510,7 @@ def spire(x: float, style: Style, ruined: bool = False) -> None:
         stone=style.trim,
     )
     drum(
-        f"{x} foot2",
+        f"{x} {y} foot2",
         at,
         [(1.20, 0.34), (1.14, 0.62)],
         style,
@@ -504,7 +520,7 @@ def spire(x: float, style: Style, ruined: bool = False) -> None:
         seed=2,
     )
     drum(
-        f"{x} shaft",
+        f"{x} {y} shaft",
         at,
         [(0.96, 0.62), (0.74, 2.2), (0.64, 3.5)],
         style,
@@ -517,7 +533,7 @@ def spire(x: float, style: Style, ruined: bool = False) -> None:
     )
     if not ruined:
         drum(
-            f"{x} collar",
+            f"{x} {y} collar",
             at,
             [(0.80, 3.5), (0.96, 3.85)],
             style,
@@ -529,19 +545,19 @@ def spire(x: float, style: Style, ruined: bool = False) -> None:
         )
         for z, r in ((1.55, 0.86), (3.30, 0.69)):
             spun(
-                f"{x} band",
+                f"{x} {y} band",
                 [(r, z - 0.10), (r + 0.05, z - 0.09), (r + 0.05, z + 0.09), (r, z + 0.10)],
                 style.metal,
                 48,
             ).location = at
             spun(
-                f"{x} light",
+                f"{x} {y} light",
                 [(r + 0.045, z - 0.025), (r + 0.062, z), (r + 0.045, z + 0.025)],
                 style.glow,
                 48,
             ).location = at
         spun(
-            f"{x} cup",
+            f"{x} {y} cup",
             [(0.05, 3.80), (0.62, 3.84), (0.66, 3.95), (0.40, 4.02), (0.22, 4.12), (0.0, 4.14)],
             style.metal,
             40,
@@ -563,7 +579,7 @@ def spire(x: float, style: Style, ruined: bool = False) -> None:
             )
         ]
         blade(
-            f"{x} talon {i}",
+            f"{x} {y} talon {i}",
             path,
             [0.24, 0.26, 0.20, 0.20, 0.22, 0.15, 0.02],
             [0.15, 0.13, 0.10, 0.10, 0.10, 0.07, 0.01],
@@ -573,7 +589,7 @@ def spire(x: float, style: Style, ruined: bool = False) -> None:
             holds=(0.5, 0.22, 0.36, 0.28)[i] if ruined else None,
         )
     if ruined:
-        rubble(f"{x} rubble", at, style, 230, 2.0, 5)
+        rubble(f"{x} {y} rubble", at, style, 230, 2.0, 5)
 
 
 def heart(x: float, style: Style, ruined: bool = False) -> None:
@@ -895,8 +911,8 @@ def crates(at: Array, style: Style, seed: int = 0) -> None:
 
 def castle(side: int, style: Style) -> None:
     """The seat of a people, on the far side of its square."""
-    x = side * 26.5
-    y, s = 13.4, style
+    x = side * CASTLE[0]
+    y, s = CASTLE[1], style
     high = 3.6 if side < 0 else 3.9
     tip = 3.4 if side < 0 else 4.6
     front = [
@@ -969,7 +985,6 @@ def castle(side: int, style: Style) -> None:
     )
     for u in (-1.75, 1.75):
         banner([x + u, y - 1.18, high + 0.9], [1, 0, 0], 0.85, 2.5, s, seed=int(u + 3))
-        brazier([x + u * 1.15, y - 2.2, 0.05], s)
     for u in (-4.7, 4.7):
         banner([x + u, y - 0.02, high - 0.2], [1, 0.0, 0], 0.95, 2.3, s, seed=int(u + 7))
     bars = Heap()  # the portcullis
@@ -994,13 +1009,14 @@ def castle(side: int, style: Style) -> None:
 def build(ruined: bool = False) -> None:
     """Both bases, and what older people left beside the lane."""
     for side, style in ((-1, tide()), (1, ember())):
-        spire(side * 15.0, style, ruined)
-        heart(side * 25.0, style, ruined)
+        for u, v in TOWERS:
+            spire(side * u, v, style, ruined)
+        heart(side * NEXUS, style, ruined)
         castle(side, style)
         # Four stones watch over the spring.
         for i in range(4):
             angle = math.pi / 4 + i * math.pi / 2
-            at = np.array([side * 29.5 + 4.1 * math.cos(angle), 4.1 * math.sin(angle), 0.04])
+            at = np.array([side * SPRING + 4.1 * math.cos(angle), 4.1 * math.sin(angle), 0.04])
             drum(
                 f"{side} watch {i}",
                 at,
@@ -1031,9 +1047,9 @@ def build(ruined: bool = False) -> None:
         for i, (u, v) in enumerate(
             ((20.6, 9.3), (32.6, 9.6), (22.3, -9.2), (31.0, -9.0), (12.2, 9.3))
         ):
-            crates([side * u, v, 0.02], style, seed=40 + i)
-        for u, v in ((19.6, 4.6), (19.6, -4.6)):
-            brazier([side * u, v, 0.03], style, 45)
+            crates([side * (u + LONGER), v + math.copysign(WIDER, v), 0.02], style, seed=40 + i)
+        for i, (u, v) in enumerate(FIRES):
+            brazier([side * u, v, 0.05 if i < 2 else 0.03], style, 60 if i < 2 else 45)
     old = Style(
         "old",
         ((0.085, 0.082, 0.074), (0.220, 0.210, 0.188)),
@@ -1055,8 +1071,9 @@ def build(ruined: bool = False) -> None:
             (-7.4, -9.1, 1.3, True),
             (8.4, -9.0, 0.8, True),
             (13.0, -9.1, 1.1, True),
+            *(MORE_COLUMNS if LARGE else ()),
         )
     ):
-        column([x, y, 0.0], high, old, broken=broken, seed=60 + i)
-    beam = np.array([[-10.0 + u, 9.1, 3.78 + 0.0 * u] for u in (-2.2, -0.75)])
+        column([x, y + math.copysign(WIDER, y), 0.0], high, old, broken=broken, seed=60 + i)
+    beam = np.array([[-10.0 + u, 9.1 + WIDER, 3.78 + 0.0 * u] for u in (-2.2, -0.75)])
     stones("lintel", beam, np.array([[0.70, 0.45, 0.22]]), old.stone, seed=70, cut=0.05)

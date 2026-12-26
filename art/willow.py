@@ -8,7 +8,17 @@ from tailor import UP, Outfit, folds, smooth, thinned, unit
 from wardrobe import ARMS, PAINTS, ROUND, around, bare, boots, jewel, mantle, pipe, tab
 
 
-def frond(o: Outfit, line, out, wide: float, bone, swing=(0.0, 0.0), leaves: int = 5, **fields):
+def frond(
+    o: Outfit,
+    line,
+    out,
+    wide: float,
+    bone,
+    swing=(0.0, 0.0),
+    leaves: int = 5,
+    coat: str = "willow",
+    **fields,
+):
     """A twig with leaves on both sides that hangs along a line. `out` is where it looks to."""
     line = o.bend(line, 2 * leaves + 1)
     way = unit(np.gradient(line, axis=0))
@@ -25,7 +35,7 @@ def frond(o: Outfit, line, out, wide: float, bone, swing=(0.0, 0.0), leaves: int
         1,
     )
     free = swing[0] + (swing[1] - swing[0]) * t[:, None] * np.ones(3)
-    o.sheet("willow", net, bone, free, back=0.002, **fields)
+    o.sheet(coat, net, bone, free, back=0.002, **fields)
 
 
 def willow(o: Outfit, _hands: dict) -> None:

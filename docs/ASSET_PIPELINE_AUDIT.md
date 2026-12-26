@@ -1,6 +1,6 @@
 # Asset pipeline audit
 
-26 December 2026, client 0.8.8 (`91483b7`), Godot 4.7.2. Direction set by the owner: **polished cartoon fantasy, fully 3D**, one coherent game and not a collection of downloads. Nothing in the client was changed for this audit: sections 1 to 3 describe 0.8.8, section 4 is the target. **What of it is built stands in section 5.**
+26 December 2026, client 0.8.8 (`91483b7`), Godot 4.7.2. Direction set by the owner: **polished cartoon fantasy, fully 3D**, one coherent game and not a collection of downloads. **This is history since 0.10.4:** no model of these packs is left in the game, see D-023 and D-024. Nothing in the client was changed for this audit: sections 1 to 3 describe 0.8.8, section 4 is the target. **What of it is built stands in section 5.**
 
 ## In short
 

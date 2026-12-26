@@ -215,20 +215,6 @@ func _slash(from: Figure, at: Vector3, color: Color) -> void:
 	arc.rotate_object_local(Vector3.FORWARD, randf_range(-0.7, 0.7))
 
 
-## From a chimney, for as long as the world stands.
-static func smoke() -> CPUParticles3D:
-	var cloud := _cloud(PUFF, Color("b9bcc4"), 8, 4.0, 1.5)
-	cloud.one_shot = false
-	cloud.explosiveness = 0.0
-	cloud.preprocess = 4.0
-	cloud.spread = 8.0
-	cloud.initial_velocity_min = 0.7
-	cloud.initial_velocity_max = 1.0
-	cloud.gravity = Vector3(0.12, 0.05, 0.2)
-	cloud.scale_amount_curve = GROWING
-	return cloud
-
-
 func _burst(at: Vector3, color: Color, size: float) -> void:
 	_let_go(_cloud(BURST, color, 1, 0.3, size), at)
 

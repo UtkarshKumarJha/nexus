@@ -95,7 +95,7 @@ func _draw() -> void:
 		_team(1, size - Vector2(WIDTH, _height(1)) - Vector2(MARGIN, MARGIN))
 	_feed.draw(self, Vector2(size.x - MARGIN - 10, MARGIN + 16), time, speed)
 	if not world.whole and world.map:
-		var map := Vector2(Minimap.WIDTH, Minimap.height(world.map))
+		var map := Vector2(Minimap.WIDTH, Minimap.height())
 		Minimap.draw(self, world, Vector2(MARGIN, MARGIN if duel else size.y - MARGIN - map.y))
 	if outcome != "ongoing":
 		_result()

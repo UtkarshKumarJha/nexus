@@ -1,12 +1,11 @@
 """Joins the pieces of world.py --tiles into the files that the client shows.
 
-blender -b --python finish.py -- PIECES CLIENT_FOLDER
+blender -b --python finish.py -- PIECES CLIENT_FOLDER [--map threes]
 
 world.webp       the picture
-height.png       how far above the ground a pixel is, up to 12 units: who walks behind it is hidden
 height.png       how high a pixel is above the ground, up to 12 units: it hides who walks behind
 ruins.webp       what changes when a building has fallen, with soft edges: towers, then nexuses
-tall.json        which fields of the picture have something that hides units
+place.json       what the picture shows, which fields of it hide units, where fires and ruins are
 """
 
 import json
@@ -19,13 +18,18 @@ import OpenImageIO as oiio
 sys.path.insert(0, str(Path(__file__).parent))
 from compose import blur, develop, read, write
 from forge import UP, smooth
+from place import FALL_FAR, FALL_NEAR, FIELD, FIRES, PICTURE, WIDER, buildings
+from place import ruins as ruined
 
-PICTURE = 0.0, 3.0, 84.0, 64.0
 HIGHEST = 12.0
 CELL = 2.0  # size of a field of the picture
 SLOT = 9.2, 9.8  # room for one building in ruins.webp
 LEAF, WATER, CLOTH = 1, 2, 3
-FALLS = (-11.9, -10.5), (15.1, 16.2), (27.4, 28.6)
+FALLS = [
+    (FALL_NEAR - 1.1, FALL_NEAR + 0.3),
+    (FALL_FAR - 0.4, FALL_FAR + 0.7),
+    (27.4 + WIDER, 28.6 + WIDER),
+]
 
 
 def soft(shape: tuple[int, int], rim: int) -> np.ndarray:
@@ -84,7 +88,7 @@ def join(source: Path, target: Path) -> None:
     picture = light / weight[..., None]
     save(target / "world.webp", picture, 93)
     write(target / "height.png", smaller(height / weight, 2) / HIGHEST)
-    (target / "tall.json").write_text(json.dumps(tall(height / weight)))
+    describe(target, tall(height / weight))
     sun = read(source / "sun.exr")["Combined"][..., 0]
     sun = np.clip(blur(sun, 2) / np.percentile(sun, 97), 0, 1)
     size = (high // 4, wide // 4)
@@ -102,10 +106,23 @@ def join(source: Path, target: Path) -> None:
     write(target / "notes.png", np.stack(notes, -1))
 
 
+def describe(target: Path, cells: list[list[int]]) -> None:
+    """All that the client has to know, with y as in the simulation: towards the camera."""
+    x, y, wide, high = PICTURE
+    known = {
+        "picture": [x - wide / 2, y - high / 2, wide, high],
+        "tall": cells,
+        "ruins": [
+            [a, 0.0 - b, *(round(n, 3) for n in piece)]
+            for (a, b), piece in zip(buildings(), ruined(), strict=True)
+        ],
+        "fires": [[side * a, -b] for side in (-1, 1) for a, b in FIRES],
+    }
+    (target / "place.json").write_text(json.dumps(known) + "\n")
+
+
 def tall(height: np.ndarray) -> list[list[int]]:
     """Fields where something rises that a unit can walk behind, and those of towers and nexuses."""
-    from world import pieces_of
-
     cells = []
     fine = height.shape[1] / PICTURE[2]
     size = round(CELL * fine)
@@ -116,10 +133,10 @@ def tall(height: np.ndarray) -> list[list[int]]:
             side, up = np.meshgrid(side, up)
             ahead = up / (UP[:2] @ [1, 1] / np.sqrt(2))
             x, y = (ahead + side) / np.sqrt(2), (ahead - side) / np.sqrt(2)
-            walked = (np.abs(x) < 36) & (y > -10) & (y < 12)
+            walked = (np.abs(x) < FIELD[0] + 3) & (y > -FIELD[1] - 2) & (y < FIELD[1] + 4)
             changes = any(
                 (np.abs(side - a) < w / 2).any() and (np.abs(up - b) < h / 2).any()
-                for a, b, w, h in pieces_of(True)
+                for a, b, w, h in ruined()
             )
             high = height[j * size : (j + 1) * size, i * size : (i + 1) * size].max() > 0.4
             if changes or (high and walked.any()):
@@ -129,14 +146,17 @@ def tall(height: np.ndarray) -> list[list[int]]:
 
 def ruins(source: Path, target: Path) -> None:
     sheet = None
-    for i in range(4):
+    pieces = ruined()
+    for i, piece in enumerate(pieces):
         found = read(source / f"ruin_{i:02d}.exr")
         shape = found["Combined"].shape
-        fine = shape[1] / (6.6 if i < 2 else 9.2)
+        fine = shape[1] / piece[2]
         picture = develop(found["Combined"][..., :3], found["Position"], fine)
         rim = soft(shape[:2], round(0.9 * fine))
         if sheet is None:
-            sheet = np.zeros((round(2 * SLOT[1] * fine), round(2 * SLOT[0] * fine), 4), np.float32)
+            rows = (len(pieces) + 1) // 2
+            size = round(rows * SLOT[1] * fine), round(2 * SLOT[0] * fine), 4
+            sheet = np.zeros(size, np.float32)
         top, left = round((i // 2) * SLOT[1] * fine), round((i % 2) * SLOT[0] * fine)
         with_rim = np.concatenate([picture, rim[..., None]], -1)
         room = sheet[top : top + shape[0], left : left + shape[1]]
@@ -161,5 +181,5 @@ if __name__ == "__main__":
     pieces_, client = (Path(a) for a in sys.argv[sys.argv.index("--") + 1 :][:2])
     client.mkdir(parents=True, exist_ok=True)
     join(pieces_, client)
-    if (pieces_ / "ruin_03.exr").exists():
+    if (pieces_ / f"ruin_{len(ruined()) - 1:02d}.exr").exists():
         ruins(pieces_, client)

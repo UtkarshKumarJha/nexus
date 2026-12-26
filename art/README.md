@@ -1,6 +1,6 @@
 # Sources of the art
 
-Scripts that build NEXUS in [Blender](https://www.blender.org) 5.1 without a window. Nothing here is needed to play or to build the game: the client only loads the finished files. **State: the world of the 1v1 map and Kestrel are in the game. The other characters follow.**
+Scripts that build NEXUS in [Blender](https://www.blender.org) 5.1 without a window. Nothing here is needed to play or to build the game: the client only loads the finished files. **State: the worlds of both maps and all characters in the game come from here.**
 
 | File | What it makes |
 |---|---|
@@ -8,15 +8,16 @@ Scripts that build NEXUS in [Blender](https://www.blender.org) 5.1 without a win
 | `paint.osl` | The materials as shader code: ground, rock, hewn stone, bark, leaves, slate, water |
 | `flora.py` | Trees, firs, bushes, ferns, grass, flowers |
 | `masonry.py` | Towers, nexus, castles, walls, columns, stone by stone |
-| `land.py` | The land of the 1v1 map, and what stands where |
+| `place.py` | Which map is painted, and where its lanes, buildings and camps are |
+| `land.py` | The land of a map, and what stands where |
 | `world.py` | Sun, sky, and the render of any piece of the map |
 | `compose.py` | Mist, exposure and colour of the finished picture |
 | `finish.py` | Joins the rendered pieces into the files that the client loads |
-| `duel.json` | The map as the simulation describes it |
+| `duel.json`, `threes.json` | The maps as the simulation describes them |
 | `body.py` | The free body of MakeHuman, our skeleton, and movements carried over to it |
 | `tailor.py` | Clothes and armour on a body: shells, cuffs, sheets, feathers |
 | `wardrobe.py` | What characters have in common: materials, boots, hoods, skirts, feathers |
-| `kestrel.py`, `bastion.py`, `willow.py`, `minions.py` | What each one wears and carries |
+| `kestrel.py`, `bastion.py`, `willow.py`, `minions.py`, `creatures.py` | What each one wears and carries |
 | `people.py` | Who there is, how they are built, and which movements they have |
 | `figure.py` | Bakes a character's light and colours, and writes its model |
 
@@ -27,12 +28,21 @@ blender -b --factory-startup --python art/world.py -- /tmp/view.exr --fine 14 --
 blender -b --factory-startup --python art/compose.py -- /tmp/view.exr /tmp/view.png
 ```
 
-The finished map is rendered in 24 pieces, then once more around the fallen buildings, and joined. That takes some hours on a laptop and goes on where it stopped:
+`--map threes` anywhere in the command makes it the 3v3 map instead of the duel.
+
+The finished map is rendered in pieces, 24 for the duel and 48 for the 3v3 map, then once more around the fallen buildings, and joined. That takes some hours on a laptop and goes on where it stopped:
 
 ```bash
 blender -b --factory-startup --python art/world.py -- PIECES --tiles --fine 60 --samples 20 --relief 0.035
 blender -b --factory-startup --python art/world.py -- PIECES --tiles --ruined --fine 60 --samples 20 --relief 0.035
 blender -b --factory-startup --python art/finish.py -- PIECES godot_client/assets/world/duel
+```
+
+The 3v3 map does not fit into the memory of a laptop with 16 GB. `--part 0 8` to `--part 7 8` build and render an eighth of it each, with a third of the memory. `--sun` then renders the sunlight on the ground, which otherwise comes at the end:
+
+```bash
+blender -b --factory-startup --python art/world.py -- PIECES --map threes --tiles --part 0 8 --fine 50 --samples 20 --relief 0.05
+blender -b --factory-startup --python art/world.py -- PIECES --map threes --sun --crowd 0.01 --relief 0.12
 ```
 
 A character takes half a minute. `BODY` is an unpacked copy of [MPFB 2.0.18](https://extensions.blender.org/add-ons/mpfb/) and `CLIPS` the animations of [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app). [registry.toml](../godot_client/assets/registry.toml) has their exact versions:

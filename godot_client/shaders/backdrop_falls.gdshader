@@ -11,7 +11,7 @@ void fragment() {
 	float high = texture(height, UV).r * HIGHEST;
 #ifdef FALLS
 	vec2 inside = (UV - ruin_at.xy) / ruin_at.zw;
-	vec2 spot = (slot + inside * ruin_at.zw * SIZE / vec2(9.2, 9.8)) * 0.5;
+	vec2 spot = (slot + inside * ruin_at.zw * size / vec2(9.2, 9.8)) / sheet;
 	vec2 right = dFdx(spot), down = dFdy(spot); // inside the condition they are wrong at its edge
 	if (fallen > 0.0 && inside == clamp(inside, 0.0, 1.0)) {
 		vec4 rubble = textureGrad(ruins, spot, right, down);

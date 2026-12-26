@@ -1,5 +1,5 @@
 extends SceneTree
-## The automatic quality takes polish away only when that helps, and gives it back.
+## The automatic quality draws fewer pixels only when that helps, and gives them back.
 
 
 func _initialize() -> void:
@@ -8,7 +8,6 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var quality := Quality.new()
-	quality.sun = DirectionalLight3D.new()
 	root.add_child(quality)
 	quality.set_process(false)
 	# [share of the frames that arrive, milliseconds of drawing, the level after that]
@@ -26,6 +25,5 @@ func _run() -> void:
 		if absf(root.scaling_3d_scale - wide[1]) > 0.01:
 			printerr("%s is drawn at %.2f of its size" % [wide[0], root.scaling_3d_scale])
 			return quit(1)
-	quality.sun.free()
 	print("quality works")
 	quit()
