@@ -2,7 +2,7 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the camp creature and the warden, the last two bodies that are not our own.
+**Next:** hits with more weight, so that you see what a blow does to the one it strikes.
 
 ## 0.11.2 - 26 December 2026: close to the fight
 
