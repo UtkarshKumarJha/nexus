@@ -88,7 +88,7 @@ The best agent so far was trained with these, without the bold lines. Fixed pric
 | **All own hp in damage absorbed by a Bulwark** | 4 | yes |
 | Lance that hits a hero within 1.5 s after a Slipstep | 0.5 | no |
 
-**Bold** lines are new in 0.11.1 and have not been trained with yet. How each could be cheated, and why it should not pay:
+**Bold** lines are new in 0.11.1. The first agent trained with them [heals when it is hurt](experiments/2026-12-26-whole-hero.md). How each could be cheated, and why it should not pay:
 
 - **Casting for the sake of it** earns nothing: only effects count. That is also why Lancefall has no line of its own. Its damage is paid like any damage, up to 2.7 points for a hero who stays in it.
 - **Getting hurt in order to heal** costs more than healing brings: 5 points for a hero's full hp in damage, at most 4.5 for healing it. Damage by minions costs nothing, which leaves a gap, but Renew and Wellspring wait 30 and 45 seconds.

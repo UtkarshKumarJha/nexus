@@ -3,6 +3,7 @@ extends Node3D
 ## Short-lived pictures of what the server says has just happened.
 
 const MOST := 70  ## at high speed, more would only be noise
+const HEAVY := 0.12  ## of all health: about every tenth blow in a match
 const SPARK := preload("res://shaders/spark.gdshader")
 const TRAIL := preload("res://shaders/trail.gdshader")
 const BEAM := preload("res://shaders/beam.gdshader")
@@ -67,6 +68,9 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				_glints(chest, Color("ffc070"), 4, 3.5)
 				if from:
 					_slash(from, chest, Palette.TEAM[int(source.team)])
+			if event.amount > HEAVY * target.max_hp and target.kind not in ["tower", "base"]:
+				_dust(_spot(target, 0.3), 5, 1.1, 2.0)
+				_glints(chest, Color("fff0d0"), 7, 5.5)
 			if target.kind != "minion":
 				var mine: bool = int(event.source) >= 0
 				var beside := Vector3(randf_range(-0.7, 0.7), 0, 0)  # so that numbers do not cover each other

@@ -23,7 +23,7 @@ func _init(units: Array, sizes: Dictionary) -> void:
 	var figures := {}
 	for i in cast.size():
 		cast[i] = cast[i].duplicate()
-		cast[i].merge({"id": i, "x": 0.5 * i, "y": 0.0}, true)
+		cast[i].merge({"id": i, "x": 0.5 * i, "y": 0.0, "max_hp": 1.0}, true)  # so every blow is a heavy one
 		figures[i] = Figure.new(cast[i])
 		figures[i].position.x = 0.5 * i
 		for part: Node3D in figures[i].get_children():

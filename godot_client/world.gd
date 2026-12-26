@@ -185,7 +185,10 @@ func _react(event: Dictionary) -> void:
 			if actor and not target.is_empty() and (doing == null or doing.action == "attack"):
 				actor.attack(Vector2(target.x - source.x, target.y - source.y))
 			if victim:
-				victim.hit()
+				var along := Vector2.ZERO
+				if not source.is_empty() and not target.is_empty():
+					along = Vector2(target.x - source.x, target.y - source.y).normalized()
+				victim.hit(along, clampf(event.amount / target.max_hp, 0.0, 1.0) if target else 0.0)
 		"cast":
 			if actor:
 				actor.cast(int(event.amount) - 1, _aim_of(int(event.source)))  # 1 is an attack

@@ -16,6 +16,8 @@ const HEARTS := [  ## what the pool of a base is made of
 const HALO := preload("res://shaders/halo.gdshader")
 const TURN := 14.0  ## how fast a figure turns
 const FLASH := 0.14
+const SHOVE := 1.0  ## world units that a blow which takes all health pushes a body back
+const SPRING := 10.0  ## it is furthest after 1 / SPRING seconds: when the shot arrives
 const AIMS := 1.1  ## seconds that a character keeps aiming: a little longer than from shot to shot
 const CASTS := {1: "ability_1", 2: "ability_2", 3: "ultimate", 4: "heal", 5: "heal"}  ## and the clip of each
 const HOVERS := 0.55  ## how high a hero has risen when it leaves for home
@@ -72,6 +74,9 @@ var _aiming := 0.0  ## seconds that it still aims there
 var _twist := 0.0  ## of its upper body against its legs
 var _wind := 0.0  ## that pulls at its cape
 var _hit := 0.0
+var _blow := Vector2.ZERO  ## the way of the last one
+var _shove := Vector2.ZERO  ## how far blows have pushed the body, which swings back
+var _pace := Vector2.ZERO  ## of that, in each second
 var _floats := 5.0  ## where the crystal of a building hangs
 var _time := 0.0
 var _crystal: Node3D
@@ -235,6 +240,16 @@ func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, speed: float, g
 		return
 	if _motion == null:
 		return
+	if _pace != Vector2.ZERO:  # a spring that does not swing past the middle
+		var pull := (_pace + SPRING * _shove) * delta
+		var left := exp(-SPRING * delta)
+		_shove = (_shove + pull) * left
+		_pace = (_pace - SPRING * pull) * left
+		if _shove.length() < 0.004 and _pace.length() < 0.04:
+			_shove = Vector2.ZERO
+			_pace = Vector2.ZERO
+		_model.position.x = _shove.x
+		_model.position.z = _shove.y
 	if unit.kind == "hero":
 		_leave(unit.recall, delta)
 		_shield.position.y = 1.1 + lift
@@ -290,10 +305,13 @@ func _move(delta: float) -> void:
 		_wait = 0.0
 
 
-func hit() -> void:
+## `along` is the way of the blow in world units, `share` the part of all its health that it took.
+func hit(along := Vector2.ZERO, share := 0.0) -> void:
 	_hit = FLASH
 	_tint()
 	if _motion:
+		_blow = along
+		_pace = (_pace + along * SHOVE * sqrt(share) * SPRING * exp(1.0)).limit_length(SHOVE * SPRING * exp(1.0))
 		_motion.flinch()
 
 
@@ -323,6 +341,9 @@ func fall(hurry: float) -> void:
 	_motion.die(clampf(1.3 * hurry, 1.3, 6.0))
 	_hit = 0.0  # nothing takes the shine away after this
 	_tint()
+	var thrown: Vector2 = _blow * 0.8 / _look.size  # the heavier, the less
+	var there := Vector3(thrown.x, _model.position.y, thrown.y)
+	create_tween().tween_property(_model, "position", there, 0.35 / maxf(hurry, 1.0)).set_ease(Tween.EASE_OUT)
 	var end := create_tween()
 	end.tween_interval(1.5 / maxf(hurry, 1.0))
 	end.tween_property(self, "position:y", -1.2, 0.8 / maxf(hurry, 1.0))

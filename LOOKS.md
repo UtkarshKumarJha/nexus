@@ -2,7 +2,16 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** hits with more weight, so that you see what a blow does to the one it strikes.
+**Next:** the same weight for minions in large fights, where many bars and bodies still cover each other.
+
+## 0.11.3 - 27 December 2026: blows you can feel
+
+**Characters**
+- **A blow pushes a body back,** the harder the further, and it swings back into its stand. A shot pushes at the moment it arrives.
+- **The last blow throws a body back** as it falls. Heavy ones like Bastion fly less far.
+
+**Effects**
+- **Heavy blows,** more than an eighth of all health, kick up dust and throw sparks.
 
 ## 0.11.2 - 26 December 2026: close to the fight
 

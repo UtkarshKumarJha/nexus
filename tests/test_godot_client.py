@@ -96,6 +96,11 @@ def test_each_building_breaks_down_alone() -> None:
 
 
 @needs_godot
+def test_a_blow_pushes_a_body_and_the_last_one_throws_it() -> None:
+    assert "blows work" in run_godot("-s", "res://tests/blow.gd")
+
+
+@needs_godot
 def test_the_camera_goes_to_the_largest_fight() -> None:
     assert "director works" in run_godot("-s", "res://tests/director.gd")
 

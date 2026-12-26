@@ -21,6 +21,11 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.3 - 2026-12-27: a first agent for the whole hero
+
+- **The first agents trained with ultimates, heals and recall.** After 14 minutes on one core, one wins 100 of 100 matches against the pusher and 72 of 100 against the hunter. It heals and goes home when it is hurt, long after its lessons ended. It hardly ever destroys a base. One seed only. [The experiment](docs/experiments/2026-12-26-whole-hero.md)
+- **Blows push bodies back,** the last one throws them, and heavy ones kick up dust.
+
 ### 0.11.2 - 2026-12-26: close to the fight
 
 - **In team matches the camera chooses a scene:** the largest fight or an ultimate, for at least four seconds. Showing all heroes at once made them tiny. A duel still shows both.

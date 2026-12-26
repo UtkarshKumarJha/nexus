@@ -42,10 +42,11 @@ The same agent at four ages, against the same bot, at the same moment of the mat
 | Hunter, a bot that chases heroes, **never met in training** | 200 of 200 won | 200 | 200 |
 | Random moves | 200 of 200 won | 200 | 200 |
 
-What they are still bad at:
+**Since then the game has grown,** and these three cannot play it any more: heroes have ultimates, heals and a way home now. The first agent for the new rules had a quarter of an hour of training on one processor core. It wins 100 of 100 matches against the pusher and 72 against the hunter, and it heals and goes home when it is hurt. [All numbers](docs/experiments/2026-12-26-whole-hero.md)
 
-- **Going home to heal.** With little hp left, they mostly fight on and die. [What was tried](docs/experiments/2026-12-25-rewards.md)
-- **The river.** It is new, and these three were trained before it existed.
+What agents are still bad at:
+
+- **Finishing.** They win on time. Hardly any match ends with a destroyed base.
 - **Growing beyond themselves.** Self-play narrowly missed its goal: of three agents, one was only even with an earlier version of itself. [All numbers](docs/experiments/2026-12-25-self-play-with-levels.md), also those of the failed attempts.
 
 ## The game
