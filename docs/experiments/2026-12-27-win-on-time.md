@@ -17,3 +17,17 @@ uv run python -m training.run b1-half101 --seed 101 --start a1-plain101 --oppone
 The hunter stays out of the decision, because it is the bot no agent trains with. Its results are reported.
 
 **Result:** not run yet.
+
+## Second round: nothing for a win on time
+
+**Question.** If half pay helps, does no pay help more? With `--on-time 0`, a match that ends on time is worth as much as a draw. The points for minions, damage, kills and towers stay. The danger: whoever is behind loses nothing by waiting for the end.
+
+**Runs.** `b2-none101`, `b2-none102` and `b2-none103`, like the runs above but with `--on-time 0`.
+
+**Rule, written before the first of these runs,** when seeds 101 and 102 of half pay were known and 103 was not. No pay replaces half pay if, averaged over the three seeds:
+
+1. The share won by destroying the base, measured as above, is at least 10 points higher than with half pay.
+2. It wins at most 5 points less against the pusher.
+3. In 200 matches against the half-pay agent of the same seed it scores at least 45%, a draw counting half.
+
+**Result:** not run yet.
