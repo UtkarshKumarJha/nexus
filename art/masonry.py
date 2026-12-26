@@ -47,9 +47,9 @@ class Style:
             grain=9.0,
         )
         self.timber = paint("timber", bump=0.02)
-        self.glow = paint("plain", glow=1.0, one=light, two=light, shine=9.0)
+        self.glow = paint("plain", glow=1.0, one=light, two=light, shine=3.2)
         self.lamp = paint(
-            "plain", glow=1.0, one=(1.0, 0.52, 0.16), two=(1.0, 0.62, 0.24), shine=7.0
+            "plain", glow=1.0, one=(1.0, 0.40, 0.09), two=(1.0, 0.50, 0.15), shine=3.0
         )
         self.cloth = paint("banner", bump=0.004, through=0.18, field_=cloth[0], sign=cloth[1])
 
@@ -72,7 +72,7 @@ def ember() -> Style:
         ((0.050, 0.043, 0.041), (0.150, 0.126, 0.114)),
         ((0.070, 0.014, 0.010), (0.175, 0.038, 0.022)),
         ((0.62, 0.36, 0.13), (0.38, 0.20, 0.08)),
-        (1.0, 0.24, 0.04),
+        (1.0, 0.17, 0.025),
         ((0.30, 0.016, 0.010), (0.66, 0.44, 0.12)),
         0.02,
     )
@@ -598,7 +598,7 @@ def heart(x: float, style: Style, ruined: bool = False) -> None:
         64,
     ).location = at
     if not ruined:
-        spun(f"{x} pool", [(0.0, 0.66), (0.86, 0.67)], style.glow, 48).location = at
+        spun(f"{x} pool", [(0.0, 0.78), (1.13, 0.78)], style.glow, 48).location = at
         lamp(at + [0, 0, 2.6], style, 700, 0.8)
     for i in range(6):
         angle = i * math.pi / 3 + math.pi / 6

@@ -13,6 +13,7 @@ import masonry
 import numpy as np
 from forge import (
     Array,
+    Heap,
     fbm,
     ground,
     mesh,
@@ -276,15 +277,17 @@ def field(xs: Array, ys: Array) -> tuple[Array, dict[str, Array]]:
 def terrain(x: Array, y: Array) -> Array:
     """The country around the field: cliffs rise on the far side and drop on the near one."""
     home = np.exp(-(((np.abs(x) - 27) / 9.5) ** 4))  # room for a castle behind each square
-    a = y - 9.4 - 2.4 * fbm(x * 0.13, y * 0.05, octaves=4, seed=31) - 10.5 * home
+    ledges = 1.5 * fbm(x * 0.42, y * 0.42, octaves=5, seed=30, ridged=True) - 0.7
+    a = ledges + y - 9.4 - 2.4 * fbm(x * 0.13, y * 0.05, octaves=4, seed=31) - 10.5 * home
     h = 0.35 * smooth(-0.5, 1.5, a) + (4.1 + 1.6 * noise(x * 0.08, y * 0.02, seed=32)) * smooth(
         1.4, 3.1, a
     )
-    b = y - 25 - 5 * fbm(x * 0.07, y * 0.04, octaves=3, seed=33) - 6 * home
+    b = ledges + y - 25 - 5 * fbm(x * 0.07, y * 0.04, octaves=3, seed=33) - 6 * home
     h = h + 5.5 * smooth(0, 2.2, b) + 0.10 * np.clip(b - 3, 0, 40)
-    right = x - 37.0 - 1.6 * fbm(x * 0.05, y * 0.13, octaves=4, seed=34)
+    right = 0.8 * ledges + x - 37.0 - 1.6 * fbm(x * 0.05, y * 0.13, octaves=4, seed=34)
     h = np.maximum(h, 4.6 * smooth(0.8, 2.6, right) + 0.12 * np.clip(right - 3, 0, 40))
     near = -9.3 - y + 1.7 * fbm(x * 0.14, y * 0.05, octaves=4, seed=35)
+    near = near - 1.5 * np.exp(-(((x - river_x(y)) / 4.5) ** 4))  # a lip for the river to fall from
     left = -37.2 - x + 1.5 * fbm(x * 0.05, y * 0.14, octaves=4, seed=36)
     drop = np.maximum(near, np.where(y < 14, left, -9.0))
     h = h - 6.6 * smooth(0.1, 1.5, drop) - 0.05 * np.clip(drop - 2, 0, 60)
@@ -297,9 +300,9 @@ def terrain(x: Array, y: Array) -> Array:
     return np.where(bank < 5.0, mix(np.minimum(h, bed), h, smooth(1.5, 3.4, bank)), h)
 
 
-def build(fine: float, crowd: float) -> None:
+def build(fine: float, crowd: float, ruined: bool = False) -> None:
     """`fine` is the size of the smallest relief, `crowd` the share of the small plants to grow."""
-    soil = paint("field_ground", bump=0.035, glow=1.6)
+    soil = paint("field_ground", bump=0.035, glow=0.8)
     xs, ys = np.arange(-38.2, 38.2, fine), np.arange(-10.2, 12.8, fine)
     z, notes = field(xs, ys)
     x, y = np.meshgrid(xs, ys)
@@ -325,8 +328,9 @@ def build(fine: float, crowd: float) -> None:
     )
     _water()
     _bridge()
-    masonry.build()
-    _rocks(x, y, h, slope, seen)
+    masonry.build(ruined)
+    _rocks(x, y, h, slope, seen & ~hidden)
+    _crystals(x, y, h)
     _plants(x, y, h, slope, seen, xs, ys, z, notes, crowd)
 
 
@@ -434,9 +438,9 @@ def _rocks(x: Array, y: Array, h: Array, slope: Array, seen: Array) -> None:
     ]
     tall = [rock(f"crag {i}", 90 + i, stone, detail=6, cuts=24, flat=1.35) for i in range(4)]
     steep = np.argwhere(seen & (slope > 1.0))
-    pick = steep[chance.integers(len(steep), size=int(len(steep) * 0.0256 * 0.85))]
+    pick = steep[chance.integers(len(steep), size=int(len(steep) * 0.0256 * 1.9))]
     at = np.stack([x[*pick.T], y[*pick.T], h[*pick.T]], 1) + chance.normal(0, 0.15, (len(pick), 3))
-    size = chance.uniform(0.7, 1.9, len(pick))[:, None] * np.array([1.0, 0.8, 1.0])
+    size = chance.uniform(0.6, 2.1, len(pick))[:, None] * np.array([1.0, 0.8, 1.0])
     turn = np.stack(
         [
             chance.normal(0, 0.16, len(pick)),
@@ -494,6 +498,40 @@ def _rocks(x: Array, y: Array, h: Array, slope: Array, seen: Array) -> None:
         [chance.normal(0, 0.2, n), chance.normal(0, 0.2, n), chance.uniform(0, 6.3, n)], 1
     )
     scatter("boulders", kinds, spots, turn, sizes, chance.integers(6, size=n))
+
+
+def _crystals(x: Array, y: Array, h: Array) -> None:
+    """Light that has grown out of the rock, in the colour of the people who live there."""
+    chance = np.random.default_rng(95)
+    for side, colour in ((-1, (0.10, 0.62, 1.0)), (1, (1.0, 0.17, 0.025))):
+        glass = paint("plain", glow=1.0, one=colour, two=tuple(0.35 * v for v in colour), shine=0.5)
+        kinds = []
+        for k in range(3):
+            heap = Heap()
+            for i in range(7):
+                r = chance.uniform(0.05, 0.11)
+                tall = chance.uniform(0.35, 0.95) * (1.0 if i else 1.4)
+                lean = chance.normal(0, 0.28, 2) if i else np.zeros(2)
+                angle = np.arange(6) * math.pi / 3
+                rows = [(r * 0.8, -0.1), (r, 0.7 * tall), (0.004, tall)]
+                ring = np.stack([np.cos(angle), np.sin(angle), np.zeros(6)], 1)
+                points = np.concatenate([a * ring + [0, 0, z] for a, z in rows])
+                points[:, :2] += points[:, 2:] * lean + chance.normal(0, 0.16, 2) * (i > 0)
+                heap.add(points, squares(3, 6, ring=True), tone=chance.random())
+            kinds.append(heap.done(f"crystals {side} {k}", glass, show=False, soft=False))
+        spots = []
+        for _ in range(34):
+            u = side * chance.uniform(5, 36)
+            far, near = chance.uniform(8.9, chance.choice([12.5, 20])), -chance.uniform(8.8, 10.2)
+            v = far if chance.random() < 0.67 else near
+            spots.append([u, v])
+        spots = np.array(spots)
+        spots = spots[np.abs(np.abs(spots[:, 0]) - 26.5) + 8 * (spots[:, 1] < 0) > 7.6]
+        foot = np.where(np.abs(spots[:, 1]) < 9.7, 0.0, _heights(spots, x, h))
+        n = len(spots)
+        turn, size = chance.uniform(0, 6.3, n), chance.uniform(0.6, 1.4, n)
+        at = np.column_stack([spots, foot])
+        scatter(f"crystal {side}", kinds, at, turn, size, chance.integers(3, size=n))
 
 
 def _spread(chance, x: Array, y: Array, good: Array, apart: float, many: int) -> Array:

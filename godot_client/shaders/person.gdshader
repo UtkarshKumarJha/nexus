@@ -1,0 +1,36 @@
+shader_type spatial;
+render_mode unshaded, shadows_disabled;
+// A character made by art/people.py. Its picture already holds the light of the open sky, so this adds
+// the sun, the shine of metal, the colour of the team, and what the game has to say.
+
+#include "res://shaders/person.gdshaderinc"
+
+uniform sampler2D skin : filter_linear_mipmap, repeat_enable; // alpha: share of the team's colour
+uniform sampler2D notes : filter_linear, repeat_disable, hint_default_white; // red: sun on the ground
+uniform vec3 to_sun = vec3(-0.62, 0.86, 0.5);
+uniform vec3 team : source_color = vec3(1.0);
+uniform float hit = 0.0; // 1 right after damage
+
+varying flat vec3 sun; // where it is, for the eye, and as long as it is strong here
+
+void vertex() {
+	vec3 at = MODEL_MATRIX[3].xyz;
+	vec2 spot = vec2((at.x + at.z) * 0.70710678 + 42.0, 35.0 - (at.x - at.z) * 0.70710678 * sin(0.87)) / vec2(84.0, 64.0);
+	sun = (VIEW_MATRIX * vec4(normalize(to_sun), 0.0)).xyz * mix(0.25, 1.0, textureLod(notes, spot, 0.0).r);
+	VERTEX = blown(VERTEX, COLOR.a, at.x, TIME);
+}
+
+void fragment() {
+	vec4 own = texture(skin, UV);
+	float grey = dot(own.rgb, vec3(0.3, 0.6, 0.1));
+	vec3 color = mix(own.rgb, team * grey * 1.7, own.a);
+	float strong = length(sun);
+	float facing = max(dot(NORMAL, sun), 0.0);
+	float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	color *= mix(vec3(0.92, 0.98, 1.12), vec3(1.75, 1.58, 1.34), facing);
+	float shine = pow(max(dot(reflect(-VIEW, NORMAL), sun / strong), 0.0), 14.0) * strong;
+	color += shine * (0.05 + 0.75 * COLOR.r * own.rgb);
+	color += edge * edge * vec3(0.20, 0.24, 0.30) * (0.4 + 0.6 * strong);
+	color += COLOR.g * color * (1.1 + 0.3 * sin(TIME * 2.6));
+	ALBEDO = mix(color, vec3(1.0, 0.95, 0.9), hit * (0.18 + 0.6 * edge));
+}

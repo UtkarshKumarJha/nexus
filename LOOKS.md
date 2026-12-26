@@ -2,11 +2,29 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**In work, 0.10.0:** a new world, realistic instead of cartoon, and far cheaper to show. Blender follows the light once, through every leaf and between single stones, and the game only shows the finished picture. Everything in it is made from numbers by the scripts in [`art/`](art/README.md): no downloaded models, no photographs. This is a first rough view, not in the game yet:
+**Next:** the sword and mage minions with real proportions, then Bastion and Willow, effects of the abilities, and new pictures for the README.
 
-![The new world in a first rough view: two castles, a paved causeway, a gorge with waterfalls](docs/images/looks/0.10-first.webp)
+## 0.10.0 - 26 December 2026: a painted world, and the first hero with real proportions
 
-Then: heroes and minions with real proportions, and new pictures for the README.
+Top left the game before, top right the same moment now, below it the bridge from near:
+
+![The same moment before and after, and the bridge from near](docs/images/looks/0.10.0.webp)
+
+**Map**
+- **A completely new world,** realistic instead of cartoon: a paved causeway over a gorge, two castles, waterfalls, cliffs, mist between the trees. Blue lives in green summer, red in burning autumn.
+- **Real light.** Blender followed the sun through every leaf and between single stones for some hours. The game shows the finished picture, so it costs next to nothing.
+- **It is alive:** the river flows and falls, treetops sway in gusts, fires burn, shadows of clouds drift over the land.
+- **Towers and nexus** are carved stone with floating crystals. They break down into ruins of their own.
+- Everything is made from numbers by our own scripts. No bought or downloaded models, no photographs.
+
+**Characters**
+- **Kestrel is new from head to foot:** a grown archer with real proportions, a falcon's beak of brass on the hood, a mantle of barred feathers, a cape like folded wings, leather armour, a quiver and a winged bow.
+- He draws the string, the arrow lies on it, and it is gone when the shot flies. He rolls when he sidesteps, runs with long steps, and falls when he dies.
+- His shadow has his exact shape.
+
+**Design**
+- The minimap shows the real world instead of coloured strips.
+- The faces on the hero cards are closer.
 
 ## 0.9.7 - 26 December 2026: wind
 

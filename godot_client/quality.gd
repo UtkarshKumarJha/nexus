@@ -15,6 +15,7 @@ const LEVELS := [
 
 var level := LEVELS.size() - 1
 var sun: DirectionalLight3D
+var painted := false  ## a painted world has shadows and smooth edges of its own
 var _passed := -SPAN  ## the first moments are for loading
 var _frames := 0
 var _drawing := 0.0  ## milliseconds of the graphics chip
@@ -51,8 +52,13 @@ func choose(smooth: float, drawing: float) -> void:
 		_apply(LEVELS[level])
 
 
+func paint(on: bool) -> void:
+	painted = on
+	_apply(LEVELS[level])
+
+
 func _apply(what: Dictionary) -> void:
 	var picture := get_viewport()
-	picture.msaa_3d = what.smooth
+	picture.msaa_3d = Viewport.MSAA_DISABLED if painted else what.smooth
 	picture.scaling_3d_scale = what.size
-	sun.shadow_enabled = what.shadows
+	sun.shadow_enabled = what.shadows and not painted

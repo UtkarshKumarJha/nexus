@@ -376,48 +376,10 @@ func _coloured(model: PackedScene, tone: int, simple := false) -> Array:
 		while above != example and above is Node3D:
 			place = above.transform * place
 			above = above.get_parent()
-		parts.append([coloured(part.mesh, simple, _tint.bind(model, tone), _loose.bind(model)), place, part.name])
+		parts.append([Shapes.coloured(part.mesh, simple, _tint.bind(model, tone), _loose.bind(model)), place, part.name])
 	example.free()
 	return parts
 
-
-static func coloured(mesh: Mesh, simple := false, tint := Callable(), loose := Callable()) -> ArrayMesh:
-	var picture: Image = mesh.surface_get_material(0).albedo_texture.get_image()
-	var size := Vector2(picture.get_size())
-	var shape := mesh.surface_get_arrays(0)
-	var top: float = mesh.get_aabb().end.y
-	var foot: float = mesh.get_aabb().position.y
-	var colors := PackedColorArray()
-	var wind := PackedVector2Array()
-	for i: int in shape[Mesh.ARRAY_TEX_UV].size():
-		var spot: Vector2 = shape[Mesh.ARRAY_TEX_UV][i]
-		var color := picture.get_pixelv(Vector2i(spot.posmod(1.0) * size))
-		if color.s > 0.3 and color.h > 0.025 and color.h < 0.115:  # wood: orange looks like red's colour
-			color = Color.from_hsv(0.092, 0.6 * color.s, 0.72 * color.v)
-		if tint.is_valid():
-			color = tint.call(color)
-		var corner: Vector3 = shape[Mesh.ARRAY_VERTEX][i]
-		var height := clampf(corner.y / top, 0.0, 1.0) if foot > -0.5 * top else 1.0  # a wheel has no foot
-		color *= 0.8 + 0.3 * height
-		color.a = 0.55 + 0.45 * smoothstep(0.0, 0.5, height)
-		colors.append(color)
-		wind.append(loose.call(corner, height) if loose.is_valid() else Vector2.ZERO)
-	var kept := []
-	kept.resize(Mesh.ARRAY_MAX)
-	for part: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
-		kept[part] = shape[part]
-	kept[Mesh.ARRAY_COLOR] = colors
-	kept[Mesh.ARRAY_TEX_UV] = wind
-	var simpler: Array = RenderingServer.mesh_get_surface(mesh.get_rid(), 0).get("lods", [])
-	if simple and simpler:
-		var packed: PackedByteArray = simpler[0].index_data
-		var corners := PackedInt32Array()
-		for i in packed.size() / 2:  # two bytes each: no model has more than 65535 corners
-			corners.append(packed.decode_u16(2 * i))
-		kept[Mesh.ARRAY_INDEX] = corners
-	var made := ArrayMesh.new()
-	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, kept)
-	return made
 
 
 ## What the wind does with a corner of a model, see things.gdshader.

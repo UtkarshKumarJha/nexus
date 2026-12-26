@@ -2,6 +2,9 @@
 // Inputs called stone, tone, edge, moss_at, wet, rune, shade, deep, foam, cell and span are filled with what each
 // point of the shape knows about itself. Every shader gives a colour, how rough it is, its relief (Height) and what shines by itself (Glow).
 
+// Like smoothstep, which must not be used here: it knows no ramps that go down.
+float ramp(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+
 float fbm(point p, int n) {
 	float sum = 0, strength = 0.5; point q = p;
 	for (int i = 0; i < n; i++) { sum += strength * noise("perlin", q); q = q * 2.03 + 11.7; strength *= 0.5; }
@@ -29,14 +32,14 @@ float chance() { float x = 0; getattribute("object:random", x); return x; }
 
 // How much moss, snow or dust lies on a surface that looks up.
 float lies(normal n, point p, float amount) {
-	return smoothstep(0.45, 0.75, n[2] - 0.75 + amount + 0.45 * fbm(p * 1.3, 4));
+	return ramp(0.45, 0.75, n[2] - 0.75 + amount + 0.45 * fbm(p * 1.3, 4));
 }
 
 color stone_color(color dark, color bright, float tone, point p) {
 	float cloud = fbm(p * 0.9, 4), grain = fbm(p * 9, 4);
 	color c = mix(dark, bright, clamp(tone * 0.7 + 0.15 + 0.7 * cloud, 0, 1));
 	c *= 1 + 0.55 * grain;
-	float rust = smoothstep(0.12, 0.4, fbm(p * 1.7 + 40, 4));
+	float rust = ramp(0.12, 0.4, fbm(p * 1.7 + 40, 4));
 	return mix(c, c * color(1.25, 0.98, 0.72), 0.55 * rust);
 }
 color moss_color(point p) {
@@ -48,24 +51,32 @@ shader field_ground(
 	float stone = 0, float tone = 0, float edge = 0, float moss_at = 0, float wet = 0, float rune = 0,
 	output color Col = 0, output float Rough = 0.9, output float Height = 0, output color Glow = 0
 ) {
-	float burnt = smoothstep(-6, 16, P[0] + 6 * fbm(P * 0.12, 3));
+	float burnt = ramp(-6, 16, P[0] + 6 * fbm(P * 0.12, 3));
 	float grain = fbm(P * 14, 4), cloud = fbm(P * 0.6, 4);
 	// earth: dark and damp, with small stones and dry litter
 	color earth = mix(color(0.035, 0.026, 0.016), color(0.115, 0.082, 0.050), clamp(0.5 + cloud + 0.6 * grain, 0, 1));
 	earth = mix(earth, earth * color(1.25, 0.92, 0.75), burnt);
 	float gap, who; cells(P * 7.0, gap, who);
-	float pebble = step(0.72, who) * smoothstep(0.08, 0.25, gap);
+	float pebble = step(0.72, who) * ramp(0.08, 0.25, gap);
 	earth = mix(earth, mix(color(0.055, 0.050, 0.044), color(0.135, 0.120, 0.100), who * 3.5 - 2.5), pebble * 0.8);
-	earth = mix(earth, moss_color(P), 0.6 * smoothstep(0.0, 0.35, fbm(P * 0.45 + 7, 4)) * (1 - burnt * 0.7));
+	earth = mix(earth, moss_color(P), 0.6 * ramp(0.0, 0.35, fbm(P * 0.45 + 7, 4)) * (1 - burnt * 0.7));
 	color slab = stone_color(mix(cool, warm, burnt) * 0.36, mix(cool, warm, burnt) * 1.05, tone, P);
-	slab *= mix(0.62, 1.12, smoothstep(0.0, 0.14, edge)); // dirt gathers at the seams
-	slab = mix(slab, slab * 1.35 + 0.02, smoothstep(0.03, 0.07, edge) * smoothstep(0.16, 0.08, edge) * 0.7); // worn rims
-	float green = smoothstep(0.30, 0.62, moss_at + 0.55 * fbm(P * 1.6, 5)) * (1 - 0.65 * burnt);
-	slab = mix(slab, moss_color(P), green * mix(0.95, 0.75, smoothstep(0.05, 0.2, edge)));
+	slab *= mix(0.62, 1.12, ramp(0.0, 0.14, edge)); // dirt gathers at the seams
+	slab = mix(slab, slab * 1.35 + 0.02, ramp(0.03, 0.07, edge) * ramp(0.16, 0.08, edge) * 0.7); // worn rims
+	float green = ramp(0.30, 0.62, moss_at + 0.55 * fbm(P * 1.6, 5)) * (1 - 0.65 * burnt);
+	slab = mix(slab, moss_color(P), green * mix(0.95, 0.75, ramp(0.05, 0.2, edge)));
 	Col = mix(earth, slab, stone);
 	Col = mix(Col, Col * color(0.40, 0.42, 0.45), wet);
 	Rough = mix(mix(0.95, 0.62 + 0.25 * grain, stone), 0.22, wet * 0.8);
-	Height = mix(0.6 * grain + 0.8 * pebble * smoothstep(0.05, 0.4, gap), 0.5 * fbm(P * 11, 5) + 0.3 * green * grain, stone);
+	Height = mix(0.6 * grain + 0.8 * pebble * ramp(0.05, 0.4, gap), 0.5 * fbm(P * 11, 5) + 0.3 * green * grain, stone);
+	// Where the land is steep, the rock below it shows.
+	float steep = ramp(0.86, 0.66, N[2] + 0.12 * fbm(P * 1.1, 4)) * (1 - stone);
+	if (steep > 0) {
+		float bed = fbm(point(P[0] * 0.3, P[1] * 0.3, P[2] * 2.4 + 0.8 * fbm(P * 0.5, 3)), 5);
+		color bare = mix(color(0.036, 0.036, 0.036), color(0.140, 0.134, 0.122), clamp(0.5 + 1.3 * bed, 0, 1)) * (1 + 0.5 * grain);
+		bare = mix(bare, bare * color(1.2, 0.86, 0.68), burnt * 0.8);
+		Col = mix(Col, bare, steep); Height = mix(Height, 2.2 * bed + 0.8 * fbm(P * 4, 5), steep);
+	}
 	color light = P[0] < 0 ? color(0.10, 0.62, 1.0) : color(1.0, 0.26, 0.05);
 	Glow = light * rune * (0.35 + 0.9 * noise("uperlin", P * 1.3));
 	Col = mix(Col, Col * 0.4, rune);
@@ -75,14 +86,14 @@ shader rock(
 	color dark = color(0.055, 0.053, 0.051), color bright = color(0.200, 0.190, 0.172), float moss = 0.35, float warm = 1,
 	output color Col = 0, output float Rough = 0.85, output float Height = 0, output color Glow = 0
 ) {
-	float burnt = warm * smoothstep(0, 18, P[0] + 6 * fbm(P * 0.12, 3));
+	float burnt = warm * ramp(0, 18, P[0] + 6 * fbm(P * 0.12, 3));
 	point q = P; q[2] = q[2] * 2.6 + 0.8 * fbm(P * 0.5, 3); // layers
 	float band = fbm(point(q[0] * 0.25, q[1] * 0.25, q[2]), 5);
-	float crack = smoothstep(0.10, 0.0, fabs(fbm(P * 1.4 + 3, 4))) * smoothstep(-0.1, 0.25, fbm(P * 0.7, 2));
+	float crack = ramp(0.10, 0.0, fabs(fbm(P * 1.4 + 3, 4))) * ramp(-0.1, 0.25, fbm(P * 0.7, 2));
 	Col = mix(dark, bright, clamp(0.45 + 0.9 * band + 0.35 * (chance() - 0.5), 0, 1)) * (1 + 0.5 * fbm(P * 8, 4));
 	Col = mix(Col, Col * color(1.15, 0.86, 0.70), 0.75 * burnt);
 	Col *= 1 - 0.55 * crack;
-	Col = mix(Col, color(0.30, 0.31, 0.24), 0.5 * smoothstep(0.22, 0.34, fbm(P * 3.3 + 21, 4))); // lichen
+	Col = mix(Col, color(0.30, 0.31, 0.24), 0.5 * ramp(0.22, 0.34, fbm(P * 3.3 + 21, 4))); // lichen
 	float green = lies(N, P, moss * (1 - 0.8 * burnt));
 	Col = mix(Col, moss_color(P), green);
 	Height = band * 0.6 + 0.7 * fbm(P * 3.5, 6) - 0.5 * crack + 0.35 * green * fbm(P * 16, 3);
@@ -98,13 +109,13 @@ shader hewn(
 	float edge = max(min(a, b), min(max(a, b), c)); // second smallest: the distance to an edge
 	edge += 0.022 * fbm(P * 7, 3);
 	Col = stone_color(dark, bright, tone, P);
-	Col = mix(Col, Col * 1.45 + 0.015, worn * smoothstep(0.055, 0.015, edge) * smoothstep(-0.25, 0.25, fbm(P * 3, 3)));
-	float streak = smoothstep(0.0, 0.5, fbm(point(P[0] * 3, P[1] * 3, P[2] * 0.35), 4));
+	Col = mix(Col, Col * 1.45 + 0.015, worn * ramp(0.055, 0.015, edge) * ramp(-0.25, 0.25, fbm(P * 3, 3)));
+	float streak = ramp(0.0, 0.5, fbm(point(P[0] * 3, P[1] * 3, P[2] * 0.35), 4));
 	Col *= 1 - 0.45 * streak * (1 - fabs(N[2]));
-	Col *= mix(0.55, 1, smoothstep(foot, foot + 1.2, P[2] + 0.4 * fbm(P * 1.5, 3))); // dirt at the foot
-	float green = lies(N, P, moss) + 0.7 * smoothstep(0.25, 0.5, fbm(P * 0.8 + 5, 4) + moss - 0.2) * smoothstep(foot + 2.2, foot, P[2]);
+	Col *= mix(0.55, 1, ramp(foot, foot + 1.2, P[2] + 0.4 * fbm(P * 1.5, 3))); // dirt at the foot
+	float green = lies(N, P, moss) + 0.7 * ramp(0.25, 0.5, fbm(P * 0.8 + 5, 4) + moss - 0.2) * ramp(foot + 2.2, foot, P[2]);
 	Col = mix(Col, moss_color(P), clamp(green, 0, 1));
-	Height = 0.8 * fbm(P * 6, 6) - 0.5 * smoothstep(0.05, 0.0, fabs(fbm(P * 1.8 + tone * 9, 3)));
+	Height = 0.8 * fbm(P * 6, 6) - 0.5 * ramp(0.05, 0.0, fabs(fbm(P * 1.8 + tone * 9, 3)));
 	Rough = 0.72 + 0.2 * fbm(P * 8, 3);
 }
 
@@ -114,7 +125,7 @@ shader bark(
 ) {
 	point q = transform("object", P); float rib = ridge(point(q[0] * 5, q[1] * 5, q[2] * 0.9 + 0.4 * fbm(q, 2)), 5);
 	Col = mix(dark, bright, clamp(0.35 + 0.9 * rib + 0.4 * fbm(q * 2, 3), 0, 1));
-	float green = smoothstep(0.35, 0.7, 0.35 * N[2] + moss + 0.6 * fbm(P * 1.2, 4)) * smoothstep(5, 0.5, q[2]);
+	float green = ramp(0.35, 0.7, 0.35 * N[2] + moss + 0.6 * fbm(P * 1.2, 4)) * ramp(5, 0.5, q[2]);
 	Col = mix(Col, moss_color(P), green * 0.85);
 	Height = rib;
 }
@@ -127,7 +138,7 @@ shader leaf(
 ) {
 	float who = chance();
 	Col = mix(deep, fresh, clamp(shade * (0.45 + 0.75 * tone) + 0.3 * (who - 0.5) + 0.5 * fbm(P * 0.35, 3), 0, 1));
-	Col = mix(Col, dry * (0.5 + tone), smoothstep(1 - drying - 0.06, 1 - drying + 0.06, tone + 0.25 * fbm(P * 0.8 + 9, 3)));
+	Col = mix(Col, dry * (0.5 + tone), ramp(1 - drying - 0.06, 1 - drying + 0.06, tone + 0.25 * fbm(P * 0.8 + 9, 3)));
 }
 
 shader plain(
@@ -146,7 +157,7 @@ shader slate(
 	output color Col = 0, output float Rough = 0.55, output float Height = 0, output color Glow = 0
 ) {
 	Col = mix(dark, bright, clamp(tone + 0.6 * fbm(P * 1.2, 3), 0, 1)) * (1 + 0.5 * fbm(P * 10, 4));
-	Col = mix(Col, color(0.22, 0.23, 0.18), 0.6 * smoothstep(0.2, 0.36, fbm(P * 2.6 + 4, 4)));
+	Col = mix(Col, color(0.22, 0.23, 0.18), 0.6 * ramp(0.2, 0.36, fbm(P * 2.6 + 4, 4)));
 	Col = mix(Col, moss_color(P), 0.9 * lies(N, P, moss));
 	Height = fbm(point(P[0] * 6, P[1] * 6, P[2] * 14), 4); Rough = 0.5 + 0.3 * fbm(P * 5, 3);
 }
@@ -160,7 +171,7 @@ shader timber(
 	point q = span[0] >= max(span[1], span[2]) ? point(cell[1], cell[2], cell[0]) : (span[1] >= span[2] ? point(cell[0], cell[2], cell[1]) : cell);
 	float grain = ridge(point(q[0] * 9 + tone * 50, q[1] * 9, q[2] * 0.7), 5);
 	Col = mix(dark, bright, clamp(0.3 * tone + 0.35 + 0.8 * grain, 0, 1));
-	Col = mix(Col, color(0.17, 0.165, 0.155), 0.35 * smoothstep(-0.1, 0.4, fbm(P * 1.1, 3))); // grey from the weather
+	Col = mix(Col, color(0.17, 0.165, 0.155), 0.35 * ramp(-0.1, 0.4, fbm(P * 1.1, 3))); // grey from the weather
 	Height = grain;
 }
 
@@ -169,11 +180,10 @@ shader water(
 	output color Col = 0, output float Rough = 0.06, output float Height = 0, output color Glow = 0, output float Clear = 0
 ) {
 	float ripple = fbm(point(P[0] * 2.4, P[1] * 1.1, 0), 5);
-	float white = smoothstep(0.42, 0.72, foam + 0.55 * fbm(point(P[0] * 3.5, P[1] * 2.2, 3), 5));
-	color body = mix(color(0.030, 0.165, 0.160), color(0.004, 0.040, 0.062), smoothstep(0.0, 1.0, deep));
-	white *= mix(0.55, 1, smoothstep(-0.35, 0.3, fbm(point(P[0] * 5, P[1] * 1.5, P[2] * 0.7), 4)));
+	float white = ramp(0.30, 0.95, foam + 0.75 * fbm(point(P[0] * 6.5, P[1] * 2.4, P[2] * 0.9), 6));
+	color body = mix(color(0.040, 0.150, 0.135), color(0.006, 0.050, 0.060), ramp(0.0, 1.0, deep));
 	Col = mix(body, color(0.50, 0.60, 0.64), white);
-	Clear = (1 - white) * exp(-2.6 * deep);
+	Clear = (1 - white) * exp(-1.7 * deep);
 	Rough = mix(0.05, 0.6, white);
 	Height = ripple + 0.6 * white;
 }
@@ -191,4 +201,113 @@ shader banner(
 	float weave = noise("perlin", point(cell[0] * 90, b * 200, 0));
 	Col = mix(field_, sign, clamp(rim + wing + drop, 0, 1)) * (1 + 0.25 * weave) * (0.8 + 0.5 * noise("uperlin", P * 1.5));
 	Height = weave; Rough = 0.85;
+}
+
+// ---------------------------------------------------------------------------------- what people wear
+// A person is about 1.8 high here. `edge` is how far a point is from the border of its piece, `cell`
+// runs along it and across. Dye says how much of the colour comes from the team: such parts are grey here.
+
+shader hide(
+	color dark = color(0.045, 0.028, 0.018), color bright = color(0.17, 0.105, 0.062), float seam = 1,
+	float edge = 1, float tone = 0.5,
+	output color Col = 0, output float Rough = 0.6, output float Height = 0, output color Glow = 0, output float Dye = 0
+) {
+	float gap, who; cells(P * 95, gap, who);
+	float cloud = fbm(P * 9 + tone * 7, 5);
+	Col = mix(dark, bright, clamp(0.40 + 1.1 * cloud + 0.25 * (tone - 0.5), 0, 1)) * mix(0.72, 1.0, ramp(0.0, 0.25, gap));
+	float worn = ramp(0.016, 0.002, edge + 0.006 * fbm(P * 40, 3)) + 0.5 * ramp(0.16, 0.34, fbm(P * 26 + 5, 4));
+	Col = mix(Col, bright * 1.7 + 0.01, clamp(worn, 0, 1) * 0.65);
+	float line = seam * ramp(0.0022, 0.0010, fabs(edge - 0.014)) * step(0.0, sin(900 * (P[0] + P[1] + P[2])));
+	Col = mix(Col, color(0.42, 0.34, 0.22), line);
+	Col *= 1 - 0.55 * seam * ramp(0.004, 0.0015, fabs(edge - 0.019));
+	Height = 0.3 * gap + cloud + 2 * line; Rough = 0.62 - 0.2 * worn + 0.2 * cloud;
+}
+
+shader steel(
+	color tint = color(0.52, 0.54, 0.57), color dirt = color(0.05, 0.045, 0.04), float worked = 0, float ruin = 0.5,
+	float edge = 1, float tone = 0.5, vector cell = 0,
+	output color Col = 0, output float Rough = 0.35, output float Height = 0, output color Glow = 0, output float Dye = 0
+) {
+	float cloud = fbm(P * 14 + tone * 9, 5), scratch = ridge(point(P[0] * 60, P[1] * 9, P[2] * 60), 3);
+	Col = tint * (0.80 + 0.5 * cloud + 0.25 * (tone - 0.5));
+	Col = mix(Col, dirt, ruin * ramp(0.02, 0.40, fbm(P * 7 + 31, 5)) * 0.85);
+	Col = mix(Col, tint * 1.5, 0.8 * ramp(0.012, 0.002, edge + 0.004 * cloud));
+	Col *= 1 - 0.65 * ramp(0.005, 0.002, fabs(edge - 0.018));
+	float knot = worked * ramp(0.08, 0.02, fabs(sin(70 * P[1] + 3 * sin(55 * P[0])) * sin(62 * P[2] - 2 * sin(50 * P[1]))));
+	Col = mix(Col, dirt, 0.75 * knot);
+	Col = mix(Col, tint * 1.35, 0.4 * ramp(0.62, 0.72, scratch));
+	Height = cloud - 1.5 * knot; Rough = 0.32 + 0.35 * cloud + 0.3 * knot;
+}
+
+shader weave(
+	color thread = color(0.42, 0.42, 0.42), color second = color(0.60, 0.46, 0.20), float dye = 1, float band = 0,
+	float edge = 1, float tone = 0.5,
+	output color Col = 0, output float Rough = 0.9, output float Height = 0, output color Glow = 0, output float Dye = 0
+) {
+	float net = 0.5 + 0.25 * sin(1500 * P[0] + 300 * P[1]) + 0.25 * sin(1500 * P[2] - 1300 * P[1]);
+	float cloud = fbm(P * 6 + tone * 5, 5), dust = ramp(0.45, 0.0, P[2]) * (0.5 + fbm(P * 11, 4));
+	Col = thread * (0.80 + 0.75 * cloud + 0.18 * net + 0.2 * (tone - 0.5));
+	Dye = dye;
+	float strip = band * step(0.010, edge) * step(edge, 0.034);
+	float knot = strip * step(0.0, sin(230 * (P[0] + 0.7 * P[2])) * sin(200 * P[1]) + 0.35);
+	Col = mix(Col, second, knot); Dye *= 1 - knot;
+	Col = mix(Col, color(0.12, 0.095, 0.065), 0.5 * clamp(dust, 0, 1)); Dye *= 1 - 0.4 * clamp(dust, 0, 1);
+	Col *= 1 - 0.4 * ramp(0.005, 0.001, edge);
+	Height = net + 3 * cloud + knot; Rough = 0.9;
+}
+
+// `cell`: from the root to the tip, and across. A kestrel is red-brown with dark bars.
+shader plume(
+	color vane = color(0.33, 0.165, 0.075), color bar = color(0.040, 0.028, 0.022), color rim = color(0.62, 0.52, 0.38),
+	float bars = 6, float tip = 0.72, float dyed = 1,
+	vector cell = 0, float tone = 0.5,
+	output color Col = 0, output float Rough = 0.7, output float Height = 0, output color Glow = 0, output float Dye = 0
+) {
+	float t = cell[0], a = fabs(cell[1]);
+	float barb = sin(260 * (t + 0.10 * a) + 9 * noise("perlin", point(t * 22, cell[1] * 3, tone * 40)));
+	Col = vane * (0.75 + 0.5 * tone + 0.16 * barb);
+	float dark = ramp(-0.1, 0.35, sin(6.2832 * (bars * t + 0.35 * a + 0.2 * tone)) + 0.5 * fbm(point(t * 14, a * 6, tone * 30), 3)) * ramp(0.10, 0.25, t);
+	Col = mix(Col, bar, 0.85 * dark);
+	Col = mix(Col, rim, 0.75 * ramp(0.70, 0.95, a + 0.12 * barb));
+	Dye = dyed * ramp(tip - 0.05, tip + 0.05, t + 0.05 * barb - 0.10 * a);
+	Col = mix(Col, color(0.46) * (0.8 + 0.16 * barb + 0.3 * tone), Dye);
+	Col = mix(Col, color(0.62, 0.55, 0.44), 0.8 * ramp(0.10, 0.04, a) * (1 - t));
+	Height = barb + 6 * ramp(0.12, 0.0, a); Rough = 0.65;
+}
+
+shader flesh(
+	color pale = color(0.52, 0.30, 0.205), color flush = color(0.46, 0.17, 0.12), point eye = point(0.033, -0.10, 1.68), float beard = 0.5,
+	output color Col = 0, output float Rough = 0.5, output float Height = 0, output color Glow = 0, output float Dye = 0
+) {
+	point p = point(fabs(P[0]), P[1], P[2]);
+	Col = pale * (0.92 + 0.5 * fbm(P * 30, 4));
+	Col = mix(Col, flush, 0.35 * ramp(0.045, 0.0, distance(p, eye + vector(0.012, 0.0, -0.045))));
+	Col *= mix(0.45, 1, ramp(0.008, 0.026, distance(point(p[0], 0, p[2]), point(eye[0], 0, eye[2]))));
+	float brow = ramp(0.0062, 0.0030, fabs(p[2] - eye[2] - 0.021 - 0.10 * (p[0] - eye[0]) + 3.5 * (p[0] - eye[0]) * (p[0] - eye[0]))) * ramp(0.030, 0.022, fabs(p[0] - eye[0]));
+	Col = mix(Col, color(0.045, 0.030, 0.022), 0.9 * brow);
+	Col = mix(Col, color(0.16, 0.11, 0.085), beard * ramp(-0.045, -0.075, P[2] - eye[2]) * (0.7 + fbm(P * 200, 2)));
+	Height = fbm(P * 60, 4); Rough = 0.48;
+}
+
+shader eyes(
+	color iris = color(0.35, 0.22, 0.05), point eye = point(0.033, -0.10, 1.68),
+	output color Col = 0, output float Rough = 0.1, output float Height = 0, output color Glow = 0, output float Dye = 0
+) {
+	float r = distance(point(fabs(P[0]), 0, P[2]), point(eye[0], 0, eye[2]));
+	Col = mix(color(0.55, 0.52, 0.49), iris, ramp(0.0068, 0.0060, r)) * (1 - 0.97 * ramp(0.0030, 0.0024, r));
+}
+
+shader gem(
+	color stone = color(0.75, 0.75, 0.75), float shine = 1, float dye = 1, float tone = 0.5,
+	output color Col = 0, output float Rough = 0.15, output float Height = 0, output color Glow = 0, output float Dye = 0
+) {
+	Col = stone * (0.75 + 0.9 * fbm(P * 40, 3) + 0.3 * tone); Dye = dye; Glow = Col * shine;
+}
+
+shader shaft(
+	color dark = color(0.050, 0.030, 0.018), color bright = color(0.23, 0.135, 0.070), vector cell = 0, float tone = 0.5,
+	output color Col = 0, output float Rough = 0.45, output float Height = 0, output color Glow = 0, output float Dye = 0
+) {
+	float grain = ridge(point(cell[0] * 14 + tone * 30, P[0] * 90, P[1] * 90 + P[2] * 20), 4);
+	Col = mix(dark, bright, clamp(0.35 + 0.8 * grain + 0.3 * (tone - 0.5), 0, 1)); Height = grain; Rough = 0.42 + 0.2 * grain;
 }

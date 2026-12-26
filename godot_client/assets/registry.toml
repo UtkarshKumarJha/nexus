@@ -7,7 +7,7 @@
 
 [[work]]
 title = "KayKit Adventurers 1.0"
-files = ["characters/barbarian*", "characters/knight*", "characters/mage*", "characters/ranger*"]
+files = ["characters/barbarian*", "characters/knight*", "characters/mage*"]
 author = "Kay Lousberg, www.kaylousberg.com"
 source = "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0"
 version = "672074b73ba2"
@@ -40,7 +40,38 @@ title = "Parts of the characters"
 files = ["parts.npz"]
 author = "NEXUS"
 licence = "own"
-changed = "Modelled by parts.py in Blender 5.1.2: Kestrel's beak, crest and feathers, Bastion's battlements and towers, Willow's leaves and flowers, crystals and helmets of minions"
+changed = "Modelled by parts.py in Blender 5.1.2: Bastion's battlements and towers, Willow's leaves and flowers, crystals and helmets of minions"
+
+[[work]]
+title = "The world of the 1v1 map"
+files = ["world/duel/*"]
+author = "NEXUS"
+licence = "own"
+changed = "Made from numbers by art/world.py and painted by Blender 5.1.2: no model, picture or texture of anybody else is in it"
+
+[[work]]
+title = "Characters with real proportions"
+files = ["characters/kestrel.*"]
+author = "NEXUS"
+licence = "own"
+changed = "Clothes, armour, weapons and colours are made from numbers by art/people.py in Blender 5.1.2, on a body and with movements from the two sources below"
+
+# What our own characters are built on. Nothing of it is in this folder as it came.
+[[source]]
+title = "MakeHuman base mesh, its weights and shape targets, from MPFB 2.0.18"
+author = "Data Collection AB, Joel Palmius, Jonas Hauquier"
+source = "https://extensions.blender.org/add-ons/mpfb/"
+version = "sha256 c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad"
+licence = "CC0-1.0"
+text = "licences/makehuman.txt"
+
+[[source]]
+title = "Mesh2Motion, human animations"
+author = "Mesh2Motion and contributors"
+source = "https://github.com/Mesh2Motion/mesh2motion-app"
+version = "342da14956893dab0d2a4687588c2ce09f423e01"
+licence = "CC0-1.0"
+text = "licences/mesh2motion.txt"
 
 [[work]]
 title = "Ground pattern"

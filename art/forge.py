@@ -30,6 +30,7 @@ FIELDS = {
     "cell",
     "span",
 }
+MOVES = {"leaf": 1, "water": 2, "banner": 3}  # what the client lets the wind and the river move
 PAINT = (Path(__file__).parent / "paint.osl").read_text()
 
 Array = np.ndarray
@@ -413,6 +414,7 @@ def paint(
     `glow` how bright its glowing parts are. Everything else is handed to the shader.
     """
     made = bpy.data.materials.new(name)
+    made.pass_index = MOVES.get(name, 0)
     made.use_nodes = True
     nodes, links = made.node_tree.nodes, made.node_tree.links
     body = nodes["Principled BSDF"]
@@ -432,9 +434,8 @@ def paint(
             read.outputs["Vector" if field in ("cell", "span") else "Fac"], code.inputs[field]
         )
     for key, value in numbers.items():
-        code.inputs[key].default_value = (
-            (*value, 1.0) if isinstance(value, tuple) and len(value) == 3 else value
-        )
+        slot = code.inputs[key]
+        slot.default_value = (*value, 1.0) if slot.type == "RGBA" else value
     links.new(code.outputs["Col"], body.inputs["Base Color"])
     links.new(code.outputs["Rough"], body.inputs["Roughness"])
     body.inputs["Metallic"].default_value = metal
@@ -476,6 +477,7 @@ def studio(threads: int, samples: int) -> None:
     scene.render.use_persistent_data = True
     scene.view_settings.view_transform = "Raw"
     scene.view_layers[0].use_pass_position = True
+    scene.view_layers[0].use_pass_material_index = True
     scene.render.image_settings.media_type = "MULTI_LAYER_IMAGE"
     scene.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"
     scene.render.image_settings.color_depth = "16"

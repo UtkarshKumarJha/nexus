@@ -19,8 +19,8 @@ func _init(unit: Dictionary) -> void:
 	add_child(sun)
 	var camera := Camera3D.new()
 	camera.fov = 22.0
-	var face := Vector3(0, 0.70 * figure.height, 0)
-	camera.look_at_from_position(face + Vector3(1.5, 0.35, 4.2), face)
+	var face := Vector3(0, figure.face, 0)
+	camera.look_at_from_position(face + Vector3(1.3, 0.55, 3.0), face)
 	add_child(camera)
 
 

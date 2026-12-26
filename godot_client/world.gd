@@ -1,3 +1,4 @@
+class_name World
 extends Node3D
 ## Shows the match between the two newest snapshots, so it looks smooth at every speed.
 ##
@@ -8,7 +9,11 @@ signal happened(event: Dictionary, source: Dictionary, target: Dictionary)
 
 const LOOKING := Vector3(1, 0, -1) / sqrt(2.0)  ## from the camera, along the ground
 const PITCH := 0.87  ## how steeply it looks down
-const LENS := 30.0  ## degrees from the top of the picture to the bottom
+const LENS := 30.0  ## degrees that a lens would need for the same picture: the camera has none, see D-023
+const FAR := 70.0  ## where the camera is, seen from what it looks at
+const FACING := Basis(
+	Vector3(0.70710678, 0, 0.70710678), Vector3(0.5406, 0.64483, -0.5406), Vector3(-0.45597, 0.76433, 0.45597)
+)  ## of the camera: to the right, up, and back towards it
 const CLOSE_UP := 26.0  ## distance from a hero that it follows
 const NEAREST := 36.0  ## and from the action
 const JUMP := 60.0  ## units per second: whoever moved faster did not walk
@@ -28,7 +33,8 @@ var whole := false  ## show the whole map
 var mine := -1  ## the hero this client plays, or -1
 var sun := DirectionalLight3D.new()
 var quality := Quality.new()
-var _arena: Arena
+var _arena: Node3D
+var _painted := false  ## the world is a picture, see backdrop.gd
 var _ruins := Node3D.new()
 var _reach: Node3D  ## how far the own hero can attack
 var _age := 0.0  ## seconds of the match since the newest snapshot
@@ -42,8 +48,10 @@ var _pointer := Vector2.ZERO  ## the mouse, in window coordinates
 
 
 func _ready() -> void:
-	camera.fov = LENS
-	camera.far = 400.0
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.near = 1.0
+	camera.far = 2.0 * FAR
+	camera.basis = FACING
 	quality.sun = _sun()
 	var sky := _sky()
 	for child: Node in [camera, effects, fog, _ruins, sun, sky, quality]:
@@ -77,8 +85,12 @@ func start(welcome: Dictionary) -> void:
 		map = welcome.map
 		if _arena:
 			_arena.queue_free()
-		_arena = Arena.new(map)
+		_painted = Backdrop.shows(map)
+		_arena = Backdrop.new() if _painted else load("res://arena.gd").new(map)  # with all its models
 		add_child(_arena)
+		if _painted:
+			sun.look_at_from_position(Backdrop.TO_SUN, Vector3.ZERO)
+		quality.paint(_painted)
 		_distance = 0.0
 	_shown_at = 0.0
 	_gap = welcome.tick_seconds
@@ -93,6 +105,8 @@ func start(welcome: Dictionary) -> void:
 		ruin.queue_free()
 	effects.clear()
 	fog.start(map)
+	if _painted:
+		_arena.restore()
 
 
 func show_snapshot(snapshot: Dictionary) -> void:
@@ -140,6 +154,8 @@ func _react(event: Dictionary) -> void:
 				figures.erase(int(event.target))
 				if target.kind in ["tower", "base"]:
 					victim.reparent(_ruins)
+					if _painted:
+						_arena.ruin(target.kind == "base", int(target.team), 0.7 / maxf(speed, 1.0))
 				victim.fall(speed)
 	happened.emit(event, source, target)
 
@@ -229,7 +245,7 @@ func _show_figures(delta: float) -> void:
 	for unit: Dictionary in living():
 		var id := int(unit.id)
 		if not figures.has(id):
-			figures[id] = Figure.new(unit)
+			figures[id] = Figure.new(unit, _painted)
 			add_child(figures[id])
 		var step := Vector2.ZERO
 		if before.has(id):
@@ -287,8 +303,7 @@ func _move_camera(delta: float) -> void:
 	var middle := (low + high) / 2.0
 	var need := (high - low) / 2.0 + Vector2.ONE * room
 	var slope := tan(deg_to_rad(LENS) / 2.0)
-	# The sides must fit in the middle of the picture, and the near edge at its bottom.
-	var distance := maxf(need.x * picture.y / picture.x / slope, need.y * (sin(PITCH) / slope + cos(PITCH)))
+	var distance := maxf(need.x * picture.y / picture.x, need.y * sin(PITCH)) / slope
 	distance = maxf(distance, nearest) * _zoom
 	var focus := side * middle.x + LOOKING * middle.y
 	var glide := 1.0 - exp(-(5.0 if follow >= 0 else 2.2) * delta)
@@ -296,9 +311,21 @@ func _move_camera(delta: float) -> void:
 		glide = 1.0
 	_focus = _focus.lerp(focus, glide)
 	_distance = lerpf(_distance, distance, glide)
-	camera.position = _focus + (Vector3.UP * sin(PITCH) - LOOKING * cos(PITCH)) * _distance
-	camera.look_at(_focus)
-	sun.directional_shadow_max_distance = 1.5 * _distance  # as sharp as the picture allows
+	camera.size = 2.0 * slope * _distance
+	camera.position = _inside(_focus, picture.x / picture.y) + FACING.z * FAR
+	sun.directional_shadow_max_distance = FAR + _distance  # as sharp as the picture allows
+
+
+## The painted world has an edge. The camera stops before it.
+func _inside(focus: Vector3, shape: float) -> Vector3:
+	if not _painted:
+		return focus
+	var room := Backdrop.PICTURE
+	camera.size = minf(camera.size, minf(room.size.y, room.size.x / shape))
+	var half := Vector2(camera.size * shape, camera.size) / 2.0
+	var at := Vector2(focus.dot(FACING.x), focus.dot(LOOKING) * sin(PITCH))
+	at = at.clamp(room.position + half, room.end - half)
+	return FACING.x * at.x + LOOKING * at.y / sin(PITCH)
 
 
 func _position_of(unit: Dictionary) -> Vector2:

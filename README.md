@@ -74,7 +74,7 @@ What they are still bad at:
 
 Destroy the tower to open the enemy base, then destroy the base. Both shoot further than you do, so let your minions go first. If time runs out, the healthier buildings win. [All rules and numbers](docs/GAME_DESIGN.md)
 
-The rules, the code, the shaders and the map are original. The characters and buildings are free models by [Kay Lousberg](https://www.kaylousberg.com), who gave them to the public domain ([details](godot_client/assets/README.md)).
+The rules, the code, the shaders, the painted world and Kestrel are original ([how they are made](art/README.md)). The other characters and the 3v3 map use free models by [Kay Lousberg](https://www.kaylousberg.com), who gave them to the public domain ([details](godot_client/assets/README.md)).
 
 <details>
 <summary><b>The larger map: three lanes, up to five against five</b></summary>
@@ -257,4 +257,4 @@ uv run python -m benchmarks.simulation     # speed of the game, about 15 s
 
 ## Credits
 
-The characters, buildings, trees and rocks are based on free models by **Kay Lousberg** ([kaylousberg.com](https://www.kaylousberg.com), CC0). The typeface is **Lilita One** by Juan Montoreano (OFL 1.1). The [registry](godot_client/assets/registry.toml) lists every file with its origin and licence.
+Most characters, and the buildings, trees and rocks of the 3v3 map, are based on free models by **Kay Lousberg** ([kaylousberg.com](https://www.kaylousberg.com), CC0). Kestrel stands on the body of **MakeHuman** and moves with clips of **Mesh2Motion** (both CC0). The typeface is **Lilita One** by Juan Montoreano (OFL 1.1). The [registry](godot_client/assets/registry.toml) lists every file with its origin and licence.

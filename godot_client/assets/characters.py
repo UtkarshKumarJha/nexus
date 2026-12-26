@@ -34,19 +34,6 @@ LONGEST = 0.75  # seconds that an attack may take
 # target: pack, model, names of the parts to keep, weapons from other files, dye, clips. A clip with
 # a number is played so many times faster, and starts just before its blow.
 CHARACTERS = {
-    "ranger": (
-        HEROES,
-        "Rogue_Hooded",
-        ("Rogue_", "2H_Crossbow"),
-        {},
-        {},
-        HERO
-        | {
-            "attack": ("2H_Ranged_Shoot", 1.5),
-            "ability_1": ("2H_Ranged_Shoot", 1.0),
-            "ability_2": "Dodge_Forward",
-        },
-    ),
     "knight": (
         HEROES,
         "Knight",

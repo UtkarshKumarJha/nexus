@@ -1,6 +1,6 @@
 # Sources of the art
 
-Scripts that build NEXUS in [Blender](https://www.blender.org) 5.1 without a window. Nothing here is needed to play or to build the game, and nothing here is loaded by it. **State: the world of the 1v1 map can be rendered; the client does not show it yet.**
+Scripts that build NEXUS in [Blender](https://www.blender.org) 5.1 without a window. Nothing here is needed to play or to build the game: the client only loads the finished files. **State: the world of the 1v1 map and Kestrel are in the game. The other characters follow.**
 
 | File | What it makes |
 |---|---|
@@ -11,11 +11,30 @@ Scripts that build NEXUS in [Blender](https://www.blender.org) 5.1 without a win
 | `land.py` | The land of the 1v1 map, and what stands where |
 | `world.py` | Sun, sky, and the render of any piece of the map |
 | `compose.py` | Mist, exposure and colour of the finished picture |
+| `finish.py` | Joins the rendered pieces into the files that the client loads |
 | `duel.json` | The map as the simulation describes it |
+| `body.py` | The free body of MakeHuman, our skeleton, and movements carried over to it |
+| `tailor.py` | Clothes and armour on a body: shells, cuffs, sheets, feathers |
+| `people.py` | The characters: what each one wears, and which movements it has |
+| `figure.py` | Bakes a character's light and colours, and writes its model |
 
 A rough view of the whole map takes about a minute on a laptop:
 
 ```bash
 blender -b --factory-startup --python art/world.py -- /tmp/view.exr --fine 14 --samples 8 --crowd 0.4 --relief 0.09
 blender -b --factory-startup --python art/compose.py -- /tmp/view.exr /tmp/view.png
+```
+
+The finished map is rendered in 24 pieces, then once more around the fallen buildings, and joined. That takes some hours on a laptop and goes on where it stopped:
+
+```bash
+blender -b --factory-startup --python art/world.py -- PIECES --tiles --fine 60 --samples 20 --relief 0.035
+blender -b --factory-startup --python art/world.py -- PIECES --tiles --ruined --fine 60 --samples 20 --relief 0.035
+blender -b --factory-startup --python art/finish.py -- PIECES godot_client/assets/world/duel
+```
+
+A character takes half a minute. `BODY` is an unpacked copy of [MPFB 2.0.18](https://extensions.blender.org/add-ons/mpfb/) and `CLIPS` the animations of [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app). [registry.toml](../godot_client/assets/registry.toml) has their exact versions:
+
+```bash
+blender -b --factory-startup --python art/people.py -- BODY CLIPS make godot_client/assets/characters kestrel 1024 64
 ```

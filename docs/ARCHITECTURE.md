@@ -181,12 +181,13 @@ People may give a new order every tick, agents only every fourth. An agent plays
 |---|---|
 | `connection.gd` | WebSocket, version check, reconnecting |
 | `world.gd` | Units between two snapshots, camera, light, mouse to world |
-| `arena.gd` | Ground, lanes, stream, forest and homes, built from the map in `welcome` |
+| `backdrop.gd` | The painted world of the 1v1 map: one picture that hides units, flows, sways and falls to ruins |
+| `arena.gd` | Scenery of the 3v3 map: ground, lanes, stream, forest and homes, built from the map in `welcome` |
 | `figure.gd` | One unit: its model, animations, and team colours |
 | `quality.gd` | Makes the picture simpler while there are too few frames |
 | `effects.gd`, `bars.gd`, `tag.gd` | Shots, sparks and rings in the world. Health and numbers, drawn flat over it |
 | `shapes.gd`, `shaders/` | Rings, crystals and shields that the others share, and how surfaces look |
-| `assets/` | Models by others, in the public domain. Its README lists them |
+| `assets/` | Pictures and models, our own from `art/` and free ones by others. Its README lists them |
 | `hud.gd`, `minimap.gd`, `feed.gd`, `scoreboard.gd` | Clock, health, abilities, seats, result, and an overview of team matches |
 | `fog.gd` | Darkens what the own team does not see |
 | `orders.gd` | Mouse and keys to orders |

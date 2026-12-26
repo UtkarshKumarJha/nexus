@@ -1,0 +1,13 @@
+From data/3dobjs/base.obj in MPFB 2.0.18:
+
+This asset was explicitly released as CC0 in september 2020.
+
+The copyright holders at the point of the release to CC0 were:
+
+Copyright (C) 2020 Data Collection AB, https://www.datacollection.se
+Copyright (C) 2020 Joel Palmius
+Copyright (C) 2020 Jonas Hauquier
+
+The weights (data/rigs/standard/weights.game_engine.json) say "license": "CC0". The code of MPFB is
+under the GPL. None of it is used here: art/body.py reads the data files by itself.
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/

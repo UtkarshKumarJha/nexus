@@ -5,7 +5,8 @@ The project is built in lines, one per milestone, and each line finishes before 
 | Line | About | State |
 |---|---|---|
 | 1.0.0 | The finished game: 5v5, playable by people and AI | Planned |
-| [0.9.x](#09x-looks) | Looks: motion, characters and the map of the duel, as polished as a finished game | **In progress** |
+| [0.10.x](#010x-a-world-of-our-own) | A world and characters of our own, realistic, and cheaper to draw | **In progress** |
+| [0.9.x](#09x-looks) | Looks: motion, characters and the map of the duel, as polished as a finished game | Finished, `0.9.7` |
 | [0.7.x](#07x-full-moba) | Full MOBA: teams, three lanes, jungle, more heroes, fog of war | **In progress** |
 | [0.6.x](#06x-playing-it-yourself) | Playing it yourself: human controls, spectator, replays | Finished, `0.6.2` |
 | [0.5.x](#05x-seeing-it) | Seeing it: the Godot client | Finished, `0.5.1` |
@@ -14,6 +15,27 @@ The project is built in lines, one per milestone, and each line finishes before 
 | [0.2.x](#02x-environment) | Environment: what agents see, do and are rewarded for | Finished, `0.2.4` |
 | [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | Finished, `0.1.7` |
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
+
+## 0.10.x: a world of our own
+
+How it is made: [art](art/README.md). Why: [D-023 and D-024](docs/DECISIONS.md).
+
+### 0.10.0 - 2026-12-26: a painted world, and Kestrel
+
+- **The 1v1 map is a painted picture** with height, sun, wind and water, made by `art/` in Blender from nothing but numbers. The camera has no perspective any more, so the map does not shift when it moves.
+- **Kestrel is modelled anew** on a free body, with bow, quiver, feathers and new movements.
+- **Models are loaded when they first appear.** Before, a duel loaded the scenery of the 3v3 map and all characters too.
+- **Cost,** 0.9.7 and 0.10.0 in turn in the same frozen fight, Intel UHD, 1920 x 1200:
+
+  | | 0.9.7 | 0.10.0 |
+  |---|---|---|
+  | Graphics chip for a picture | 7.0 to 8.7 ms | 4.2 ms |
+  | Processor for a picture | 2.2 to 2.4 ms | 2.2 to 2.4 ms |
+  | Drawings, triangles | 77, 221,000 | 45, 95,000 |
+  | Building the map | 332 to 345 ms | 19 to 21 ms |
+  | Video memory | 116 to 120 MB | 91 MB |
+  | Memory of the program | 305 MB | 312 MB, of which an empty Godot window is 232 |
+  | A picture without any graphics chip, 1280 x 720 | 98 to 105 ms | 24 to 28 ms |
 
 ## 0.9.x: looks
 

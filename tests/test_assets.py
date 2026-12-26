@@ -14,14 +14,16 @@ ASSETS = Path(__file__).parent.parent / "godot_client" / "assets"
 WORKS = tomllib.loads((ASSETS / "registry.toml").read_text())["work"]
 ABOUT = ("README.md", "registry.toml", "licences/*", "*.py", "*.import")  # not assets themselves
 CHARACTERS = sorted((ASSETS / "characters").glob("*.glb"))
+PEOPLE = [path for path in CHARACTERS if path.with_suffix(".webp").exists()]  # from art/people.py
+PACKED = [path for path in CHARACTERS if path not in PEOPLE]  # from the packs, by characters.py
 # The skeleton that all characters share. Bones without weight may be missing.
-BONES = {"root", "hips", "spine", "chest", "head"} | {
+BONES = {"root", "hips", "spine", "chest", "neck", "head"} | {
     f"{bone}.{side}"
     for side in "lr"
-    for bone in "upperarm lowerarm wrist hand handslot upperleg lowerleg foot toes".split()
+    for bone in "shoulder upperarm lowerarm wrist hand handslot upperleg lowerleg foot toes".split()
 }
-MOST_TRIANGLES = 10_000
-HEROES = ("ranger", "knight", "mage")
+MOST_TRIANGLES = 15_000
+HEROES = ("kestrel", "knight", "mage")
 BUILD = runpy.run_path(str(ASSETS / "characters.py"))
 
 
@@ -66,7 +68,14 @@ def test_characters_share_one_skeleton_and_are_drawn_in_one_go(path: Path) -> No
     assert 2.0 < place["max"][1] < 3.0, "all have about the same height; the client sets the size"
 
 
-@pytest.mark.parametrize("path", CHARACTERS, ids=lambda path: path.stem)
+@pytest.mark.parametrize("source", tomllib.loads((ASSETS / "registry.toml").read_text())["source"])
+def test_what_our_own_characters_are_built_on_is_free(source: dict[str, str]) -> None:
+    assert source["licence"] == "CC0-1.0"
+    assert source["author"] and source["version"] and source["source"].startswith("https://")
+    assert (ASSETS / source["text"]).stat().st_size > 0
+
+
+@pytest.mark.parametrize("path", PACKED, ids=lambda path: path.stem)
 def test_characters_wear_what_was_modelled_for_them_and_have_shaded_folds(path: Path) -> None:
     model = BUILD["Model"](path)
     piece = model.json["meshes"][0]["primitives"][0]["attributes"]
@@ -92,7 +101,15 @@ def test_clips_keep_the_promises_that_the_client_relies_on(path: Path) -> None:
     assert set(clips) == {"idle", "run", "cheer", "hit", "death"} | attacks
     # Feet do not slide: at the speed of 1 unit per second, they stay where they are.
     assert clips["run"].stride() == pytest.approx(1.0, rel=0.1)
-    assert clips["attack"].blow() <= 0.06, "the server tells of a blow when it has landed"
+    if path.stem == "kestrel":  # the arrow is on the string at first, and gone when the blow lands
+        node = next(i for i, n in enumerate(model.json["nodes"]) if n["name"] == "handslot.r")
+        size = clips["attack"].at((node, "scale"), np.array([0.0, 0.03, 0.1]))[:, 0]
+        assert size[0] == size[1] == 1.0 and size[2] < 0.01
+    else:
+        assert clips["attack"].blow() <= 0.06, "the server tells of a blow when it has landed"
+    for (node, path), (_, values) in clips["hit"].tracks.items():
+        rest = model.json["nodes"][node].get(path, BUILD["REST"][path])
+        assert np.allclose(values[0], rest, atol=0.01), "a flinch is added to what the body does"
     for name in ("idle", "run", "cheer"):
         first, last = clips[name].path("hand.r", np.array([0.0, clips[name].length]))
         assert np.allclose(first, last, atol=0.02), f"{name} jumps when it repeats"
