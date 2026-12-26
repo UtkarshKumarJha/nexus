@@ -19,6 +19,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 The plan and what it is based on: [asset pipeline audit](docs/ASSET_PIPELINE_AUDIT.md).
 
+### 0.9.3 - 2026-12-26: shots you can read
+
+- **New effects for everything that happens:** arrows with trails, a shining Lance, a stripe and dust for Slipstep, burning tower shots, bursts, sparks and dust, stones from a falling tower, pillars of light. They used to be plain balls.
+- Three small shaders draw all of them (`spark`, `trail`, `beam`), without textures. Materials are made once and used again. The processor needs no more for a picture than before (2.8 ms, one run each).
+- A dying hero no longer stays pale, and nobody stands inside the walls of the bridge.
+
 ### 0.9.2 - 2026-12-26: a map with two sides
 
 - **The map of the duel is designed now.** Blue's land is cool and red's is in autumn. Each home is a small fort with a camp around it, a bridge of planks crosses the stream, and a mill and a ruin mark the middle.

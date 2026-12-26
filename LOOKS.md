@@ -2,7 +2,26 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** effects of shots and abilities, the display with the health of both heroes, then the shapes of the heroes themselves.
+**Next:** the display with the health of both heroes, then the shapes of the heroes themselves.
+
+## 0.9.3 - 26 December 2026: shots you can read
+
+![Two Lances and a falling tower, before and after](docs/images/looks/0.9.3.webp)
+
+**Design**
+- Heroes shoot real arrows with feathers in their colour and a thin trail.
+- Lance is a long shining spear with a wide trail and sparks.
+- Slipstep leaves a stripe and dust where the hero was.
+- Towers shoot a burning ball in the colour of their team. It bursts where it hits.
+- Blows, deaths and healing have small bursts, puffs of dust and rising sparks. Everything used to be plain white balls.
+- A falling tower throws stones, dust and a ring over the ground.
+- A new level and a return to life show a pillar of light.
+
+**Characters**
+- A hero that dies keeps its colours. It used to stay pale until it was gone.
+
+**Map**
+- The walls of the bridge end where the bank begins, so nobody stands inside them. The tops of the fort's walls are stone and no longer white.
 
 ## 0.9.2 - 26 December 2026: a map with two sides
 

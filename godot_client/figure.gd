@@ -243,6 +243,8 @@ func fall(hurry: float) -> void:
 		_collapse()
 		return
 	_motion.die(clampf(1.3 * hurry, 1.3, 6.0))
+	_hit = 0.0  # nothing takes the shine away after this
+	_tint()
 	var end := create_tween()
 	end.tween_interval(1.5 / maxf(hurry, 1.0))
 	end.tween_property(self, "position:y", -1.2, 0.8 / maxf(hurry, 1.0))

@@ -267,8 +267,8 @@ func _crossings() -> void:
 		for i: float in [-1.0, 1.0]:
 			var middle := _on_lane(Vector2(0, lane[lane.size() / 2][1]))
 			var edge: float = middle.y + i * (_map.river.bridge + 0.25)
-			for j: float in [-1.0, 0.0, 1.0]:
-				_fence(Vector2(_river_x(middle.y) + j * 2.1, edge), 1.9)
+			for j: float in [-1.0, 1.0]:
+				_fence(Vector2(_river_x(middle.y) + j * 1.05, edge), 1.9)
 	var bank := -_half.y - 4.0
 	_stand(MILL, Vector2(_river_x(bank) + 3.5, bank), PI / 2, 4.4)
 	_stand(RUIN, Vector2(8.5, _half.y + 3.4), 0.7, 3.6)
@@ -408,7 +408,9 @@ func _tint(color: Color, model: PackedScene, tone: int) -> Color:
 	if model in ROCKS or model in HILLS or model == STONE:
 		return color * Color(0.74, 0.72, 0.72)
 	if model == FENCE:
-		return color * Color(0.86, 0.84, 0.82)
+		return color * Color(0.84, 0.82, 0.81)
+	if model in [WALL, GATE]:
+		return color * Color(0.68, 0.67, 0.67)
 	return color
 
 

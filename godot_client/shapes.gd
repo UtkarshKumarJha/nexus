@@ -47,26 +47,19 @@ static func glow(color: Color, strength := 2.0) -> StandardMaterial3D:
 	return material
 
 
-## A soft shine around something that glows. It always faces the camera.
-static func halo(size: float, color: Color) -> MeshInstance3D:
-	var fade := Gradient.new()
-	fade.set_color(0, Color.WHITE)
-	fade.set_color(1, Color.BLACK)
-	var picture := GradientTexture2D.new()
-	picture.gradient = fade
-	picture.fill = GradientTexture2D.FILL_RADIAL
-	picture.fill_from = Vector2(0.5, 0.5)
-	picture.fill_to = Vector2(1.0, 0.5)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_texture = picture
-	material.albedo_color = color
-	var plane := QuadMesh.new()
-	plane.size = Vector2.ONE * size
-	return thing(plane, material)
+static var _painted := {}  ## effects come by the hundred, and most look like one before
+
+
+## The material of short-lived things. Each combination is made once.
+static func paint(shader: Shader, values: Dictionary) -> ShaderMaterial:
+	var key := [shader, values]
+	if not _painted.has(key):
+		var material := ShaderMaterial.new()
+		material.shader = shader
+		for value: String in values:
+			material.set_shader_parameter(value, values[value])
+		_painted[key] = material
+	return _painted[key]
 
 
 static func thing(mesh: Mesh, material: Material) -> MeshInstance3D:
@@ -96,5 +89,27 @@ static func crystal(size: float) -> ArrayMesh:
 		var b := Vector3(cos((i + 1) * TAU / 6) * 0.5, 0.15, sin((i + 1) * TAU / 6) * 0.5) * size
 		for corner: Vector3 in [a, b, Vector3(0, 1.5, 0) * size, b, a, Vector3(0, -1.0, 0) * size]:
 			made.add_vertex(corner)
+	made.generate_normals()
+	return made.commit()
+
+
+## An arrow that flies towards minus z. Its shaft has the colour of the corners.
+static func arrow(feathers: Color) -> ArrayMesh:
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	made.set_smooth_group(-1)
+	for turn in 2:
+		var aside := Vector3.RIGHT if turn == 0 else Vector3.UP
+		for part: Array in [  # half its width in front and behind, where it begins and ends
+			[0.0, 0.10, -0.62, -0.36, Color("e8edf2")], [0.022, 0.022, -0.36, 0.42, Color("6d5238")],
+			[0.02, 0.10, 0.20, 0.46, feathers],
+		]:
+			var corners := [
+				aside * part[0] + Vector3.BACK * part[2], aside * -part[0] + Vector3.BACK * part[2],
+				aside * part[1] + Vector3.BACK * part[3], aside * -part[1] + Vector3.BACK * part[3],
+			]
+			made.set_color(part[4])
+			for i: int in [0, 1, 2, 1, 3, 2, 0, 2, 1, 1, 2, 3]:  # from both sides
+				made.add_vertex(corners[i])
 	made.generate_normals()
 	return made.commit()
