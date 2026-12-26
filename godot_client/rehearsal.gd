@@ -16,7 +16,7 @@ func _init(units: Array, sizes: Dictionary) -> void:
 	for unit: Dictionary in units:
 		if unit.kind in ["hero", "tower"]:
 			cast.append(unit)
-	for reach: float in [0.4, 4.0]:  # a minion of each kind
+	for reach: float in [0.4, 0.4, 0.4, 4.0]:  # a minion of each kind: numbers in a row, see Figure.FRONT
 		cast.append({"kind": "minion", "team": 0, "reach": reach, "radius": 0.4})
 	var effects := Effects.new()
 	effects.sizes = sizes

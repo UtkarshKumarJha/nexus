@@ -41,9 +41,17 @@ const LOOKS := {
 		"skin": "res://assets/characters/willow.webp", "whole": ["ability_1", "ability_2", "ultimate"],
 		"muzzle": Vector3(0, 2.2, 1.5),  # the light in her staff
 	},
-	"minion": {
+	"guard": {
 		"model": "res://assets/characters/guard.glb", "size": 0.76, "face": 2.16,
 		"skin": "res://assets/characters/guard.webp",
+	},
+	"veteran": {
+		"model": "res://assets/characters/veteran.glb", "size": 0.76, "face": 2.16,
+		"skin": "res://assets/characters/veteran.webp",
+	},
+	"bulwark": {
+		"model": "res://assets/characters/bulwark.glb", "size": 0.76, "face": 2.16,
+		"skin": "res://assets/characters/bulwark.webp",
 	},
 	"shooter": {
 		"model": "res://assets/characters/acolyte.glb", "size": 0.76, "face": 2.16,
@@ -58,6 +66,7 @@ const LOOKS := {
 		"skin": "res://assets/characters/warden.webp",
 	},
 }
+const FRONT := ["guard", "veteran", "bulwark"]  ## who fights in the front row of a wave
 static var recall_time := 3.0  ## as the server says
 var lift := 0.0  ## how high it is in the air, on a leap
 var height := 2.2  ## where the bar above it belongs
@@ -103,7 +112,7 @@ func _init(unit: Dictionary) -> void:
 		"tower": _build_tower(team, unit)
 		"base": _build_castle(team, unit)
 		"hero": _build_body(LOOKS[unit.hero], team)
-		"minion": _build_body(LOOKS["shooter" if unit.reach > 1.0 else "minion"], team)
+		"minion": _build_body(LOOKS["shooter" if unit.reach > 1.0 else FRONT[int(unit.id) % 3]], team)
 		_: _build_body(LOOKS[unit.kind], team)
 	_calm_step = 0.0 if unit.kind == "hero" else 1.0 / 32.0
 	_wait = randf() * _calm_step  # not all in the same frame

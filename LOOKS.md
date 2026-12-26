@@ -2,7 +2,15 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** a second and third kind of armour for the soldiers, which needs new models.
+**Next:** the creatures of the jungle, whose stones look rough from close up.
+
+## 0.11.13 - 27 December 2026: three kinds of soldier
+
+**Characters**
+- **The front row of a wave is three different men.** Besides the guard with plume and sword there is now a veteran with a wide iron hat, a mantle, a round shield and an axe, and a bulwark with a flat helmet, a crest from ear to ear, a broad shield and a mace.
+- **Repaired: dark holes in shoulders and capes.** They came with the lighter soldiers of 0.11.11 and could be seen when zoomed in.
+
+![Guard, veteran, bulwark and acolyte of both teams, from closer than the game allows](docs/images/looks/0.11.13.webp)
 
 ## 0.11.12 - 27 December 2026: an ending to remember
 

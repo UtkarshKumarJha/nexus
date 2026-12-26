@@ -21,6 +21,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.13 - 2026-12-27: three kinds of soldier
+
+- **Two new soldiers,** `veteran` and `bulwark`. Every wave has one of each kind in its front row. Only their looks differ, not what they can do.
+- **Repaired: soldiers had dark holes in shoulders and capes since 0.11.11.** Too many triangles had been taken out, and the inside of thin plates and cloth came through. Soldiers now lose a tenth of their triangles instead of 40%. The creatures are solid, had no such damage and stay as they are.
+- **That takes back half of what 0.11.11 saved:** a picture of a 3v3 fight takes the graphics chip 7.1 instead of 6.8 ms, one of a duel 4.7 instead of 4.6. The processor needs as much as before, the memory 1 to 3 MB more.
+- `art/slim.py` now has to be told how far a surface may move.
+
 ### 0.11.12 - 2026-12-27: an ending to remember
 
 - **The fall of the last nexus is shown before the result:** the camera goes there, it bursts, and three seconds later the result appears. The next match starts after 9 seconds instead of 6.
@@ -28,7 +35,7 @@ All mechanics come before the next training: agents that learn half the abilitie
 
 ### 0.11.11 - 2026-12-27: lighter soldiers
 
-- **Soldiers and creatures have 40 to 60% fewer triangles,** taken out where nobody sees them from the height of the camera. Side by side with the old ones, enlarged, no difference could be seen. Heroes keep everything.
+- **Soldiers and creatures have 40 to 60% fewer triangles,** taken out where nobody sees them from the height of the camera. Side by side with the old ones, enlarged, no difference could be seen (wrong for soldiers, see 0.11.13). Heroes keep everything.
 - **The graphics chip needs a tenth less in a 3v3 fight:** 6.7 instead of 7.4 ms for each picture, and 4.5 instead of 4.7 in a duel. The processor and the memory need as much as before.
 - New tool `art/slim.py`.
 

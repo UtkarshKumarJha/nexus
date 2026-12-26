@@ -19,7 +19,7 @@ from figure import Film, drop_hidden, export, one_mesh, pack, painted, sky
 from finish import save
 from forge import mesh, paint, studio
 from kestrel import kestrel
-from minions import acolyte, guard
+from minions import acolyte, bulwark, guard, veteran
 from tailor import UP, Outfit, unit
 from wardrobe import MACRO, PAINTS
 from willow import willow
@@ -57,9 +57,10 @@ SHAPES = {
         MACRO + "universal-male-young-averagemuscle-averageweight": 1.0,
     },
 }
+SHAPES["veteran"] = SHAPES["bulwark"] = SHAPES["guard"]
 WHO = {
     "kestrel": kestrel, "bastion": bastion, "willow": willow, "guard": guard, "acolyte": acolyte,
-    "mossback": mossback, "warden": warden,
+    "mossback": mossback, "warden": warden, "veteran": veteran, "bulwark": bulwark,
 }  # fmt: skip
 
 
@@ -153,6 +154,7 @@ CLIPS = {
         "attack": [("spear-throw", 0.66, 1.0, 0.33), ("spear-throw", 0.0, 0.66, 0.5)],
     },
 }
+CLIPS["veteran"] = CLIPS["bulwark"] = CLIPS["guard"]
 
 
 def dress(who: str, source: Path, clips: Path) -> tuple[Outfit, Mover]:

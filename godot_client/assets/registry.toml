@@ -23,7 +23,8 @@ changed = "Made from numbers by art/effects.py: light that falls through a cloud
 title = "Characters with real proportions"
 files = [
     "characters/kestrel.*", "characters/bastion.*", "characters/willow.*",
-    "characters/guard.*", "characters/acolyte.*", "characters/mossback.*", "characters/warden.*",
+    "characters/guard.*", "characters/veteran.*", "characters/bulwark.*",
+    "characters/acolyte.*", "characters/mossback.*", "characters/warden.*",
 ]
 author = "NEXUS"
 licence = "own"

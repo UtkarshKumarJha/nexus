@@ -1,6 +1,10 @@
 """Takes the triangles out of a finished body that nobody sees from the height of the camera.
 
-    uv run python art/slim.py GODOT BODY.glb ...
+    uv run python art/slim.py GODOT MOVES BODY.glb ...
+
+MOVES is how far the surface may move, as a share of the size of the body: 0.01 for creatures, which
+are solid, and 0.002 for soldiers. Their cloth and plates are thin, and with more than that the
+inside comes through.
 
 The last step for soldiers and creatures: there are many of them, and they are small. Heroes keep
 everything. Run it once on a body that people.py has just written, not again on its own result. It
@@ -21,7 +25,7 @@ KIND = {5121: np.uint8, 5123: np.uint16, 5126: np.float32}
 SHAPE = "POSITION", "NORMAL", "TEXCOORD_0"
 
 
-def slim(godot: str, path: Path) -> None:
+def slim(godot: str, moves: str, path: Path) -> None:
     raw = path.read_bytes()
     size = struct.unpack("<I", raw[12:16])[0]
     known, data = json.loads(raw[20 : 20 + size]), raw[28 + size :]
@@ -35,7 +39,7 @@ def slim(godot: str, path: Path) -> None:
     corners = part["attributes"]
     before = len(fields[corners["POSITION"]])
     used, triangles = np.unique(
-        fewer(godot, *(fields[corners[k]] for k in SHAPE), fields[part["indices"]]),
+        fewer(godot, moves, *(fields[corners[k]] for k in SHAPE), fields[part["indices"]]),
         return_inverse=True,
     )
     for field in corners.values():
@@ -59,7 +63,7 @@ def slim(godot: str, path: Path) -> None:
     print(f"{path.stem}: {before} -> {len(used)} corners, {len(triangles) // 3} triangles")
 
 
-def fewer(godot: str, *body: np.ndarray) -> np.ndarray:
+def fewer(godot: str, moves: str, *body: np.ndarray) -> np.ndarray:
     *shape, triangles = body
     with tempfile.TemporaryDirectory() as folder:
         given, taken = Path(folder) / "body", Path(folder) / "triangles"
@@ -67,12 +71,13 @@ def fewer(godot: str, *body: np.ndarray) -> np.ndarray:
         numbers.append(triangles.astype(np.uint32))
         given.write_bytes(b"".join(field.tobytes() for field in numbers))
         script = Path(__file__).with_suffix(".gd")
-        command = [godot, "--headless", "--path", folder, "-s", str(script), "--", given, taken]
+        command = [godot, "--headless", "--path", folder, "-s", str(script)]
+        command += ["--", given, taken, moves]
         (Path(folder) / "project.godot").touch()
         subprocess.run(command, check=True, timeout=60, stdout=subprocess.DEVNULL)
         return np.fromfile(taken, np.uint32)
 
 
 if __name__ == "__main__":
-    for name in sys.argv[2:]:
-        slim(sys.argv[1], Path(name))
+    for name in sys.argv[3:]:
+        slim(sys.argv[1], sys.argv[2], Path(name))

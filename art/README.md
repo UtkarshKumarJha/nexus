@@ -53,10 +53,10 @@ A character takes half a minute. `BODY` is an unpacked copy of [MPFB 2.0.18](htt
 blender -b --factory-startup --python art/people.py -- BODY CLIPS make godot_client/assets/characters kestrel 1024 64
 ```
 
-Minions (`guard`, `acolyte`) are small in the picture, so 512 is enough for them.
+Minions (`guard`, `veteran`, `bulwark`, `acolyte`) are small in the picture, so 512 is enough for them.
 
-Soldiers and creatures then lose a third or more of their triangles. Godot does the work, Blender is not needed. Run it once on a new model, never on its own result:
+Soldiers then lose a tenth of their triangles and creatures up to a half. Godot does the work, Blender is not needed. The number is how far the surface may move: 0.01 for creatures, but 0.002 for soldiers, or the inside of their thin cloth and plates comes through. Run it once on a new model, never on its own result:
 
 ```bash
-uv run python art/slim.py .godot-bin/godot godot_client/assets/characters/guard.glb
+uv run python art/slim.py .godot-bin/godot 0.002 godot_client/assets/characters/guard.glb
 ```
