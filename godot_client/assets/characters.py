@@ -13,7 +13,8 @@ hit                    only how the pose changes, to be added to whatever the ch
 
 The colour of each vertex is a note for figure.gdshader. Red: 1 minus the share of team colour that
 this part gets, whatever its own colour. Green: 0 for eyes that glow. Blue: how much daylight gets
-to this spot, which is less in folds and below a hood.
+to this spot, which is less in folds and below a hood. Alpha: how freely it swings: 1 at the hem of
+a cape, 0 where there is none.
 """
 
 import json
@@ -281,6 +282,14 @@ def daylight(points: np.ndarray, normals: np.ndarray, corners: np.ndarray) -> np
     return free
 
 
+def cape(points: np.ndarray, bones: np.ndarray) -> np.ndarray:
+    """How freely each point swings. What a hero has behind the back and below the shoulders is a
+    cape, and what hangs on it."""
+    behind = np.clip((-0.22 - points[:, 2]) / 0.15, 0, 1)
+    below = np.clip((1.15 - points[:, 1]) / 0.85, 0, 1)
+    return behind * below * np.isin(bones, ("chest", "spine", "hips"))
+
+
 def own_parts(who: str) -> list[tuple[str, np.ndarray, np.ndarray]]:
     """What parts.py modelled for this character: a bone, its corners, and its triangles."""
     with np.load(Path(__file__).parent / "parts.npz") as store:
@@ -323,7 +332,7 @@ def build(packs: Path, target: Path) -> str:
                 joint, weight = np.zeros((count, 4), int), np.zeros((count, 4))
                 joint[:, 0], weight[:, 0] = bone, 1.0
             shines = source is model and piece.get("material") in glow
-            note = np.tile([1 - share, 0.0 if shines else 1.0, 1.0, 1.0], (count, 1))
+            note = np.tile([1 - share, 0.0 if shines else 1.0, 1.0, 0.0], (count, 1))
             for key, values in zip(
                 parts, (place, normal, get["TEXCOORD_0"], joint, weight, note), strict=True
             ):
@@ -340,7 +349,7 @@ def build(packs: Path, target: Path) -> str:
             hand = joints.index(nodes[parent[i]]["name"]), matrix(node)
         add(model, node["mesh"], hand, dye.get(title, 0.0))
     for bone, rows, corners in own_parts(target.stem):
-        note = np.tile([1.0, 1.0, 1.0, 1.0], (len(rows), 1))
+        note = np.tile([1.0, 1.0, 1.0, 0.0], (len(rows), 1))
         note[:, 0] = rows[:, 8]
         joint, weight = np.zeros((len(rows), 4), int), np.zeros((len(rows), 4))
         joint[:, 0], weight[:, 0] = joints.index(bone), 1.0
@@ -360,6 +369,9 @@ def build(packs: Path, target: Path) -> str:
     whole = {key: np.concatenate(values) for key, values in parts.items()}
     corners = np.concatenate(faces)
     whole["note"][:, 2] = daylight(whole["position"], whole["normal"], corners.reshape(-1, 3))
+    if pack == HEROES:
+        hold = whole["joint"][np.arange(len(whole["joint"])), whole["weight"].argmax(1)]
+        whole["note"][:, 3] = cape(whole["position"], np.array(joints)[hold])
     # Many bones only helped the animators. Those that move nothing here would cost time in every
     # frame, so only bones with weight stay, and the ones they hang on. Hands stay for later items.
     bones = {skin["joints"][j] for j in np.unique(whole["joint"][whole["weight"] > 0])}

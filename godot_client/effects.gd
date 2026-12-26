@@ -6,6 +6,7 @@ const MOST := 70  ## at high speed, more would only be noise
 const SPARK := preload("res://shaders/spark.gdshader")
 const TRAIL := preload("res://shaders/trail.gdshader")
 const BEAM := preload("res://shaders/beam.gdshader")
+const SLASH := preload("res://shaders/slash.gdshader")
 const THINGS := preload("res://shaders/things.tres")
 const DUST := Color("a89a80")
 enum { GLINT, PUFF, BURST, ORB }  ## shapes of spark.gdshader
@@ -45,6 +46,8 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				_shot(from.hand(), chest, int(source.team), source.kind)
 			else:
 				_burst(chest, Color("ffd98a"), 0.75)
+				if from:
+					_slash(from, chest, Palette.TEAM[int(source.team)])
 			if target.kind != "minion":
 				var mine: bool = int(event.source) >= 0
 				var beside := Vector3(randf_range(-0.7, 0.7), 0, 0)  # so that numbers do not cover each other
@@ -198,6 +201,34 @@ func _collapse(building: Dictionary, team: int) -> void:
 	_let_go(stones, _spot(building, 2.0))
 
 
+func _slash(from: Figure, at: Vector3, color: Color) -> void:
+	var arc := _cloud(GLINT, color, 1, 0.24, 1.0)
+	var square := PlaneMesh.new()
+	square.size = Vector2.ONE * 1.5 * from.height
+	square.material = Shapes.paint(SLASH, {"color": color, "core": Color.WHITE})
+	arc.mesh = square
+	arc.angle_min = 0.0
+	arc.angle_max = 0.0
+	arc.scale_amount_curve = null
+	_let_go(arc, from.position + Vector3(0, 0.45 * from.height, 0))
+	arc.look_at(Vector3(at.x, arc.position.y, at.z))
+	arc.rotate_object_local(Vector3.FORWARD, randf_range(-0.7, 0.7))
+
+
+## From a chimney, for as long as the world stands.
+static func smoke() -> CPUParticles3D:
+	var cloud := _cloud(PUFF, Color("b9bcc4"), 8, 4.0, 1.5)
+	cloud.one_shot = false
+	cloud.explosiveness = 0.0
+	cloud.preprocess = 4.0
+	cloud.spread = 8.0
+	cloud.initial_velocity_min = 0.7
+	cloud.initial_velocity_max = 1.0
+	cloud.gravity = Vector3(0.12, 0.05, 0.2)
+	cloud.scale_amount_curve = GROWING
+	return cloud
+
+
 func _burst(at: Vector3, color: Color, size: float) -> void:
 	_let_go(_cloud(BURST, color, 1, 0.3, size), at)
 
@@ -231,7 +262,7 @@ func _rise(at: Vector3, color: Color, amount: int) -> void:
 
 
 ## Particles of one shape. `size` is that of the largest.
-func _cloud(shape: int, color: Color, amount: int, life: float, size: float) -> CPUParticles3D:
+static func _cloud(shape: int, color: Color, amount: int, life: float, size: float) -> CPUParticles3D:
 	var cloud := CPUParticles3D.new()
 	cloud.mesh = _quad(size)
 	cloud.mesh.material = _spark(shape, color)
@@ -260,12 +291,12 @@ func _let_go(cloud: CPUParticles3D, at: Vector3) -> void:
 	cloud.finished.connect(cloud.queue_free)
 
 
-func _spark(shape: int, color: Color) -> ShaderMaterial:
+static func _spark(shape: int, color: Color) -> ShaderMaterial:
 	var core := color.lerp(Color.WHITE, 0.3 if shape == PUFF else 0.8)
 	return Shapes.paint(SPARK, {"shape": shape, "color": color, "core": core})
 
 
-func _quad(size: float) -> QuadMesh:
+static func _quad(size: float) -> QuadMesh:
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * size
 	return quad

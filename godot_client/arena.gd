@@ -1,7 +1,7 @@
 class_name Arena
 extends Node3D
-## The place itself: ground, stream, lanes, homes, and the forest around them. Nothing here moves,
-## and nothing tall stands where units walk.
+## The place itself: ground, stream, lanes, homes, and the forest around them. Only the wind and the
+## stream move here, and nothing tall stands where units walk.
 
 const GROUND := preload("res://shaders/ground.gdshader")
 const GRASS := preload("res://shaders/grass.gdshader")
@@ -253,6 +253,11 @@ func _homes() -> void:
 			var beyond: float = thing[2]
 			var spot := Vector2(side * (_half.x - thing[1]), beyond + signf(beyond) * _half.y)
 			_stand(thing[0][team] if thing[0] is Array else thing[0], spot, -side * thing[3], thing[4])
+			if is_same(thing[0], SMITHS):
+				var smoke := Effects.smoke()
+				var chimney: Vector3 = Vector3(0.21, 1.0, -0.14).rotated(Vector3.UP, -side * thing[3]) * thing[4]
+				smoke.position = Vector3(spot.x, 0, spot.y) + chimney
+				add_child(smoke)
 		for i: float in [-1.0, 1.0]:
 			var flag := Transform3D(
 				Basis(Vector3.UP, PI / 2).scaled(Vector3.ONE * 9.0),
@@ -270,7 +275,7 @@ func _crossings() -> void:
 			for j: float in [-1.0, 1.0]:
 				_fence(Vector2(_river_x(middle.y) + j * 1.05, edge), 1.9)
 	var bank := -_half.y - 4.0
-	_stand(MILL, Vector2(_river_x(bank) + 3.5, bank), PI / 2, 4.4)
+	_stand(MILL, Vector2(_river_x(bank) + 2.0, bank), PI / 2, 4.4)
 	_stand(RUIN, Vector2(8.5, _half.y + 3.4), 0.7, 3.6)
 	_stand(STONE, Vector2(5.4, _half.y + 2.4), 0.4, 3.4)
 
@@ -327,6 +332,9 @@ func _plant() -> void:
 		for place: Transform3D in _plots[kind]:
 			var block := _block(place)
 			for part: Array in full if block[1] else simple:
+				if part[2].contains("wheel"):
+					_turn(part[0], place * part[1])
+					continue
 				blocks.get_or_add(block, []).append([part[0], place * part[1]])
 	for block: Array in blocks:
 		var tool := SurfaceTool.new()
@@ -338,6 +346,16 @@ func _plant() -> void:
 		if not block[1]:
 			made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(made)
+
+
+## The wheel of a mill, in the stream.
+func _turn(mesh: Mesh, place: Transform3D) -> void:
+	var axle := Node3D.new()
+	axle.transform = place
+	var wheel := Shapes.thing(mesh, THINGS)
+	axle.add_child(wheel)
+	add_child(axle)
+	wheel.create_tween().set_loops().tween_property(wheel, "rotation:z", TAU, 9.0).from(0.0)
 
 
 ## Blocks outside the picture cost nothing. Shadows are only worth their price near the lanes.
@@ -358,17 +376,19 @@ func _coloured(model: PackedScene, tone: int, simple := false) -> Array:
 		while above != example and above is Node3D:
 			place = above.transform * place
 			above = above.get_parent()
-		parts.append([coloured(part.mesh, simple, _tint.bind(model, tone)), place])
+		parts.append([coloured(part.mesh, simple, _tint.bind(model, tone), _loose.bind(model)), place, part.name])
 	example.free()
 	return parts
 
 
-static func coloured(mesh: Mesh, simple := false, tint := Callable()) -> ArrayMesh:
+static func coloured(mesh: Mesh, simple := false, tint := Callable(), loose := Callable()) -> ArrayMesh:
 	var picture: Image = mesh.surface_get_material(0).albedo_texture.get_image()
 	var size := Vector2(picture.get_size())
 	var shape := mesh.surface_get_arrays(0)
 	var top: float = mesh.get_aabb().end.y
+	var foot: float = mesh.get_aabb().position.y
 	var colors := PackedColorArray()
+	var wind := PackedVector2Array()
 	for i: int in shape[Mesh.ARRAY_TEX_UV].size():
 		var spot: Vector2 = shape[Mesh.ARRAY_TEX_UV][i]
 		var color := picture.get_pixelv(Vector2i(spot.posmod(1.0) * size))
@@ -376,15 +396,18 @@ static func coloured(mesh: Mesh, simple := false, tint := Callable()) -> ArrayMe
 			color = Color.from_hsv(0.092, 0.6 * color.s, 0.72 * color.v)
 		if tint.is_valid():
 			color = tint.call(color)
-		var height: float = clampf(shape[Mesh.ARRAY_VERTEX][i].y / top, 0.0, 1.0)
+		var corner: Vector3 = shape[Mesh.ARRAY_VERTEX][i]
+		var height := clampf(corner.y / top, 0.0, 1.0) if foot > -0.5 * top else 1.0  # a wheel has no foot
 		color *= 0.8 + 0.3 * height
 		color.a = 0.55 + 0.45 * smoothstep(0.0, 0.5, height)
 		colors.append(color)
+		wind.append(loose.call(corner, height) if loose.is_valid() else Vector2.ZERO)
 	var kept := []
 	kept.resize(Mesh.ARRAY_MAX)
 	for part: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
 		kept[part] = shape[part]
 	kept[Mesh.ARRAY_COLOR] = colors
+	kept[Mesh.ARRAY_TEX_UV] = wind
 	var simpler: Array = RenderingServer.mesh_get_surface(mesh.get_rid(), 0).get("lods", [])
 	if simple and simpler:
 		var packed: PackedByteArray = simpler[0].index_data
@@ -397,6 +420,13 @@ static func coloured(mesh: Mesh, simple := false, tint := Callable()) -> ArrayMe
 	return made
 
 
+## What the wind does with a corner of a model, see things.gdshader.
+func _loose(corner: Vector3, height: float, model: PackedScene) -> Vector2:
+	if model in FLAGS and corner.z < -0.015:
+		return Vector2(1.5 * -corner.z, 9.0 * -corner.z)
+	return Vector2(0.13 * height * height, 0.0) if model in TREES else Vector2.ZERO
+
+
 ## The models come from different sets. This brings their colours together.
 func _tint(color: Color, model: PackedScene, tone: int) -> Color:
 	var leaves: Color = LEAVES[tone / 3][tone % 3]
@@ -405,6 +435,8 @@ func _tint(color: Color, model: PackedScene, tone: int) -> Color:
 			return leaves * (0.5 + 0.7 * color.v)
 		if color.s > 0.1 and color.h > 0.1 and color.h < 0.25:  # yellow grass
 			return leaves.lerp(Color("5a7a3c"), 0.6) * (0.3 + 0.75 * color.v)
+	if (model == MILL or model in LILIES) and color.g > color.r * 1.15 and color.g > color.b:
+		return Color("5fa058") * (0.35 + 0.8 * color.v)
 	if model in ROCKS or model in HILLS or model == STONE:
 		return color * Color(0.74, 0.72, 0.72)
 	if model == FENCE:

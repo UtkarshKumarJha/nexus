@@ -2,7 +2,21 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** more life in the animations and on the map, and new pictures for the README.
+**Next:** the same picture for much less work of the computer, and new pictures for the README.
+
+## 0.9.7 - 26 December 2026: wind
+
+![Flags wave, the mill turns, the smithy smokes](docs/images/looks/0.9.7.webp)
+
+**Map**
+- Flags wave, and treetops sway as gusts go over the forest.
+- The mill stands in the stream now, and its wheel turns.
+- Smoke rises from the chimneys of both smithies.
+- The roof of the mill and the lilies lost their harsh green.
+
+**Characters**
+- The capes of Kestrel, Bastion and Willow hang loosely and fly behind them when they run.
+- Every blow of a blade leaves an arc in the colour of its team.
 
 ## 0.9.6 - 26 December 2026: characters of our own
 

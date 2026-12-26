@@ -64,6 +64,7 @@ var _calm_step := 0.0  ## seconds between two steps of its animation
 var _aim := 0.0  ## the direction of its last attack
 var _aiming := 0.0  ## seconds that it still aims there
 var _twist := 0.0  ## of its upper body against its legs
+var _wind := 0.0  ## that pulls at its cape
 var _hit := 0.0
 var _time := 0.0
 var _crystal: Node3D
@@ -200,6 +201,10 @@ func _stand_or_run(way: float, pace: float, delta: float) -> void:
 		_motion.be("run", pace)
 	_model.rotation.y = lerp_angle(_model.rotation.y, way, 1.0 - exp(-TURN * delta))
 	_twist = lerpf(_twist, twist, 1.0 - exp(-TURN * delta))
+	var wind := move_toward(_wind, clampf(pace / 4.0, 0.0, 1.0), 3.0 * delta)
+	if wind != _wind:
+		_wind = wind
+		_skin.set_shader_parameter("wind", wind)
 
 
 ## Moving the bones of a crowd is much of the work for a picture. Heroes do it in every frame, all

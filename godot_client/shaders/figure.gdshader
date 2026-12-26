@@ -9,6 +9,7 @@ uniform sampler2D skin : source_color, filter_linear_mipmap;
 uniform vec3 team : source_color = vec3(1.0);
 uniform vec2 cloth = vec2(0.4, 0.53); // the hues of the cloth in the original picture
 uniform float hit = 0.0; // 1 right after damage
+uniform float wind = 0.0; // how hard the air pulls at a cape: 1 at a full run
 
 vec3 hsv(vec3 c) {
 	vec4 p = mix(vec4(c.bg, -1.0, 2.0 / 3.0), vec4(c.gb, 0.0, -1.0 / 3.0), step(c.b, c.g));
@@ -19,7 +20,13 @@ vec3 hsv(vec3 c) {
 
 varying float height;
 
-void vertex() { height = VERTEX.y; }
+void vertex() {
+	height = VERTEX.y;
+	float calm = 0.035 * sin(TIME * 2.1 + VERTEX.x * 3.0 + MODEL_MATRIX[3].x);
+	float flutter = 0.075 * sin(TIME * 13.0 + VERTEX.y * 7.0 + VERTEX.x * 2.5);
+	VERTEX.z -= COLOR.a * (0.04 + calm + wind * (0.42 + flutter));
+	VERTEX.y += COLOR.a * wind * 0.14;
+}
 
 void fragment() {
 	vec3 own = texture(skin, UV).rgb;

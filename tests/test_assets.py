@@ -78,6 +78,10 @@ def test_characters_wear_what_was_modelled_for_them_and_have_shaded_folds(path: 
         assert {tuple(point) for point in rows[:, :3].round(3).tolist()} <= known
     light = notes[:, 2]
     assert light.min() < 0.4 < 0.9 < light.max(), "folds are dark and open places are not"
+    swings = notes[:, 3]
+    caped = path.stem in (*HEROES, "barbarian")
+    assert swings.max() == pytest.approx(1.0 if caped else 0.0)
+    assert not swings[(points[:, 1] > 1.15) | (points[:, 2] > -0.22)].any(), "only a cape swings"
 
 
 @pytest.mark.parametrize("path", CHARACTERS, ids=lambda path: path.stem)

@@ -19,6 +19,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 The plan and what it is based on: [asset pipeline audit](docs/ASSET_PIPELINE_AUDIT.md).
 
+### 0.9.7 - 2026-12-26: wind
+
+- **The map moves.** Flags wave, treetops sway, the wheel of the mill turns, now in the stream, and the smithies smoke.
+- **Capes fly** behind a hero that runs and hang loosely behind one that stands. `characters.py` notes for each corner how freely it swings, and the graphics chip does the rest.
+- **Blades leave an arc** in the colour of their team.
+- **Cost,** 0.9.6 and 0.9.7 in turn in the same match: 2.59 ms of the processor for a picture both times (two runs each). The graphics chip took 5.7 to 8.2 ms before and 6.8 to 9.5 ms now (three runs each, with another window open), too uneven to tell a difference.
+
 ### 0.9.6 - 2026-12-26: characters of our own
 
 - **Every hero has a shape of its own.** Kestrel is a falcon, with beak, eyes, crest, a cape of feathers and a quiver. Bastion is a walking castle, with battlements, a plume and a golden tower on cape and shield. Willow is a willow tree, with leaves hanging from her hat, a wreath with flowers and a cape of leaves.
