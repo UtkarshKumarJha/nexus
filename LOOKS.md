@@ -2,7 +2,18 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** heroes that stand out more clearly from the ground, seen from far away.
+**Next:** the camp creature and the warden, the last two bodies that are not our own.
+
+## 0.11.2 - 26 December 2026: close to the fight
+
+![A fight in the 3v3, as the camera shows it now](docs/images/close-fight.webp)
+
+**Design**
+- **The camera goes to the action in team matches.** It used to show all heroes at once, so everybody was tiny. Now it picks the largest fight or an ultimate, stays for at least four seconds, and moves on. The small map still shows everyone. Keys `1` to `9` follow one hero, `0` shows the whole map, `Esc` gives the camera back.
+- **Health bars float above the heads** instead of over the faces.
+
+**Characters**
+- **Team cloth is dyed deep blue and red** with darker folds, instead of one bright colour. Heroes look less like toys and stand out more from the ground.
 
 ## 0.11.0 - 26 December 2026: ultimates, heals and the way home
 

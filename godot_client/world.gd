@@ -2,7 +2,8 @@ class_name World
 extends Node3D
 ## Shows the match between the two newest snapshots, so it looks smooth at every speed.
 ##
-## The camera keeps the living heroes in the picture. Keys: 1 to 9 follow a hero, 0 shows the whole
+## The camera keeps both heroes of a duel in the picture. In a team match it goes to the most exciting
+## scene and stays there for a while. Keys: 1 to 9 follow a hero, 0 shows the whole
 ## map, Escape returns to the action. The mouse wheel goes closer or further away.
 
 signal happened(event: Dictionary, source: Dictionary, target: Dictionary)
@@ -20,6 +21,8 @@ const FACING := Basis(
 const CLOSE_UP := 26.0  ## distance from a hero that it follows
 const NEAREST := 36.0  ## and from the action
 const LEAP := 3.4  ## the highest point of an Avalanche
+const SCENE := 9.0  ## heroes this close to each other are in the same scene
+const STAYS := 4.0  ## seconds that the camera stays with a scene at least
 const JUMP := 60.0  ## units per second: whoever moved faster did not walk
 
 var map := {}
@@ -48,6 +51,8 @@ var _since := 0.0  ## seconds of the match since it arrived
 var _winner := -1  ## the team, once the match is over
 var _shown_at := 0.0  ## time of the match in `units`
 var _gap := 0.05  ## seconds of the match from `before` to `units`
+var _star := -1  ## the hero whose scene the camera shows
+var _stayed := 0.0  ## seconds that it has shown it
 var _focus := Vector3.ZERO
 var _distance := 0.0
 var _zoom := 1.0
@@ -332,9 +337,7 @@ func _move_camera(delta: float) -> void:
 		corners = [_position_of(units[follow])]
 		nearest = CLOSE_UP
 	elif not whole:
-		for unit: Dictionary in living():
-			if unit.kind == "hero":
-				corners.append(_position_of(unit))
+		corners = _scene(delta)
 		room = 5.0
 		nearest = NEAREST
 	if corners.is_empty():
@@ -364,6 +367,44 @@ func _move_camera(delta: float) -> void:
 	camera.position = _inside(_focus, picture.x / picture.y) + FACING.z * FAR
 	if effects.shaking > 0.0:
 		camera.position += FACING.y * 0.12 * effects.shaking * sin(70.0 * _clock)
+
+
+## The places of the heroes that the camera should show.
+func _scene(delta: float) -> Array[Vector2]:
+	var heroes := units.values().filter(func(unit: Dictionary) -> bool: return unit.kind == "hero")
+	var team_match := heroes.size() > 2
+	heroes = heroes.filter(func(hero: Dictionary) -> bool: return hero.hp > 0.0)
+	_stayed += delta
+	if team_match and heroes and (_stayed > STAYS or units.get(_star, {}).get("hp", 0.0) <= 0.0):
+		_stayed = STAYS - 0.5  # look again soon
+		var most := _excitement(units[_star], heroes) if units.get(_star, {}).get("hp", 0.0) > 0.0 else -1
+		for hero: Dictionary in heroes:
+			var here := _excitement(hero, heroes)
+			if here > most:
+				most = here
+				_star = int(hero.id)
+				_stayed = 0.0
+	var places: Array[Vector2] = []
+	for hero: Dictionary in heroes:
+		if not team_match or _apart(hero, units[_star]) < SCENE:
+			places.append(_position_of(hero))
+	return places
+
+
+## How much there is to see around a hero: fights first, the larger the better, and ultimates.
+func _excitement(star: Dictionary, heroes: Array) -> int:
+	var there := [0, 0]
+	var special := 0
+	for hero: Dictionary in heroes:
+		if _apart(hero, star) < SCENE:
+			there[int(hero.team)] += 1
+			for one: Dictionary in ultimates:
+				special += 2 if int(one.id) == int(hero.id) else 0
+	return 3 * mini(there[0], there[1]) + there[0] + there[1] + special
+
+
+static func _apart(one: Dictionary, other: Dictionary) -> float:
+	return Vector2(one.x - other.x, one.y - other.y).length()
 
 
 ## The world has an edge. The camera stops before it.

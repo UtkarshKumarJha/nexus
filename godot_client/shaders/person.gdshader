@@ -22,7 +22,7 @@ void vertex() {
 void fragment() {
 	vec4 own = texture(skin, UV);
 	float grey = dot(own.rgb, vec3(0.3, 0.6, 0.1));
-	vec3 color = mix(own.rgb, team * grey * 1.7, own.a);
+	vec3 color = mix(own.rgb, team * grey * (0.5 + 0.9 * grey), own.a); // deep in the folds, bright where cloth is lit
 	float strong = length(sun);
 	float facing = max(dot(NORMAL, sun), 0.0);
 	float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);

@@ -108,13 +108,13 @@ func _build_body(look: Dictionary, team: int) -> void:
 	_model = Shapes.kept(look.model).instantiate()
 	_model.scale = Vector3.ONE * look.size
 	add_child(_model)
-	height = 2.55 * look.size
+	height = 3.0 * look.size  # above helmets and antlers: the bar must not hide a face
 	face = look.face * look.size
 	muzzle = look.get("muzzle", Vector3(0, 1.15, 0.7)) * look.size
 	var body: MeshInstance3D = _model.find_children("*", "MeshInstance3D")[0]
 	_skin = ShaderMaterial.new()
 	_skin.shader = PERSON
-	_skin.set_shader_parameter("team", Palette.TEAM[team].lerp(Palette.DEEP[team], 0.35))
+	_skin.set_shader_parameter("team", Palette.TEAM[team].lerp(Palette.DEEP[team], 0.6))
 	_skin.set_shader_parameter("skin", Shapes.kept(look.skin))
 	Backdrop.tell(_skin)
 	body.material_override = _skin

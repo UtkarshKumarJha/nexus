@@ -21,6 +21,11 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.2 - 2026-12-26: close to the fight
+
+- **In team matches the camera chooses a scene:** the largest fight or an ultimate, for at least four seconds. Showing all heroes at once made them tiny. A duel still shows both.
+- **Health bars no longer hide faces,** and team cloth is deep blue and red with darker folds. [With a picture](LOOKS.md).
+
 ### 0.11.1 - 2026-12-26: rewards for the new abilities
 
 - **Healing pays by need:** a little below half hp, twice as much below 30%, and a wasted Renew costs something. Healing a teammate pays more than healing oneself. [The whole table](docs/RL_DESIGN.md#the-careful-rewards), with how each price could be cheated.

@@ -183,7 +183,7 @@ People may give a new order every tick, agents only every fourth. An agent plays
 | File | Contents |
 |---|---|
 | `connection.gd` | WebSocket, version check, reconnecting |
-| `world.gd` | Units between two snapshots, camera, light, mouse to world |
+| `world.gd` | Units between two snapshots, camera (in team matches it chooses the scene), light, mouse to world |
 | `backdrop.gd` | The painted world of a map: one picture that hides units, flows, sways and falls to ruins |
 | `figure.gd` | One unit: its model, animations, and team colours |
 | `quality.gd` | Makes the picture simpler while there are too few frames |

@@ -96,6 +96,11 @@ def test_each_building_breaks_down_alone() -> None:
 
 
 @needs_godot
+def test_the_camera_goes_to_the_largest_fight() -> None:
+    assert "director works" in run_godot("-s", "res://tests/director.gd")
+
+
+@needs_godot
 def test_units_walk_evenly_when_snapshots_come_late(tmp_path: Path) -> None:
     shown = LiveMatch(("a", "b"), (controller("idle"), controller("idle")), seed=0)
     recording = tmp_path / "messages.jsonl"
