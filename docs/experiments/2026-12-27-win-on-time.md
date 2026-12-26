@@ -115,12 +115,6 @@ A league of the six agents from rounds one and four, 200 matches for each pair, 
 
 `b4-far103` beats every other one. It was picked out of six by these matches, so its numbers here are a little flattering. It wins 100 of 100 against the pusher and 99 against the hunter.
 
-## What this leaves open
-
-- **Equal agents still end on time.** In the league the first agent of each pair won at most 2% of the matches by destroying the base. For the second one it was not counted.
-- **Kills may be paid too well.** Round three showed agents that kill more and win less. The price of a kill is the next suspect.
-- **One agent per seed is a lottery.** Training against agents of other seeds, not only the own past, might help against narrow styles.
-
 ## Fifth round: guests
 
 **Question.** Does an agent that also practises against agents of other seeds get stronger against styles it has never met?
@@ -135,4 +129,20 @@ A league of the six agents from rounds one and four, 200 matches for each pair, 
 2. The share won by destroying the base, measured against the pusher and the own beginner, is not lower than with half pay, 25%.
 3. They win at least 95% against the pusher.
 
-**Result:** not run yet.
+**Result: failed.** No guests in the recipe. Code `994aa92`, three runs at once.
+
+| | Half pay | With guests, seeds 101, 102, 103 | Average | Rule |
+|---|---|---|---|---|
+| Score against the three `b4-far` agents | 48% | 44, 40, 37% | **41%** | at least 58%: no |
+| Won by destroying the base, both opponents | 25% | 13, 7, 12% | **10%** | not lower: no |
+| Won against the pusher | 100% | 100, 100, 99% | 100% | at least 95%: yes |
+| *Reported only:* won against the hunter | 99% | 98, 97, 99% | 98% | |
+| *Reported only:* score against the half-pay agent of the same seed | | 53, 47, 25% | 42% | |
+
+**Kills again.** Against `b4-far101` the three kill 1.9, 2.9 and 2.2 times a match, die 1.0, 1.6 and 1.4 times, and lose three of four matches. When time runs out the healthier buildings win, and kills do not hurt a building.
+
+## What this leaves open
+
+- **Equal agents still end on time.** In the league the first agent of each pair won at most 2% of the matches by destroying the base. For the second one it was not counted.
+- **Kills may be paid too well.** In rounds three and five agents killed more than they died and still lost. A kill pays 5 points at once, and taking a quarter of a tower's hp pays the same. The price of a kill is the next suspect; it is the owner's to change.
+- **Three seeds show only large effects.** The same recipe gave 21 and 79%.
