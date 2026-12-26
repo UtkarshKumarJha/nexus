@@ -12,6 +12,7 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
+from bastion import bastion
 from body import NAMES, Body, Clip, Mover, posed, turned
 from figure import Film, drop_hidden, export, one_mesh, pack, painted, sky
 from finish import save
@@ -20,12 +21,22 @@ from kestrel import kestrel
 from minions import acolyte, guard
 from tailor import UP, Outfit, unit
 from wardrobe import MACRO, PAINTS
+from willow import willow
 
 SHAPES = {
     "kestrel": {
         MACRO + "caucasian-male-young": 1.0,
         MACRO + "universal-male-young-averagemuscle-averageweight": 0.45,
         MACRO + "universal-male-young-maxmuscle-averageweight": 0.55,
+    },
+    "bastion": {
+        MACRO + "caucasian-male-young": 1.0,
+        MACRO + "universal-male-young-maxmuscle-averageweight": 0.6,
+        MACRO + "universal-male-young-maxmuscle-maxweight": 0.4,
+    },
+    "willow": {
+        MACRO + "caucasian-female-young": 1.0,
+        MACRO + "universal-female-young-averagemuscle-averageweight": 1.0,
     },
     "guard": {
         MACRO + "caucasian-male-young": 1.0,
@@ -36,10 +47,11 @@ SHAPES = {
         MACRO + "universal-male-young-averagemuscle-averageweight": 1.0,
     },
 }
-WHO = {"kestrel": kestrel, "guard": guard, "acolyte": acolyte}
+WHO = {"kestrel": kestrel, "bastion": bastion, "willow": willow, "guard": guard, "acolyte": acolyte}
 
 
 AIM = -0.283  # the source shoots this far to the left
+SMASH = -0.98  # and the hammer comes down there
 # The clips of the game, see Film. idle, run and cheer repeat. An attack begins right at its blow.
 CLIPS = {
     "kestrel": {
@@ -58,6 +70,29 @@ CLIPS = {
             ("bow-release", 0, 0.5, 0.5, AIM),
         ],
         "ability_2": [("roll", 0.1, 1.5, 0.5)],
+    },
+    "bastion": {
+        "idle": [("idle-shield", 0, None, None)],
+        "run": [("jog", 0, None, None)],
+        "cheer": [("victory-fist-pump", 0, None, None)],
+        "death": [("death-c", 0, None, None)],
+        "hit": [("hit-chest", 0, None, None)],
+        "attack": [("sword-regular-a", 0.24, 0.42, 0.4), ("sword-regular-a", 0.0, 0.24, 0.35)],
+        "ability_1": [
+            ("sword-attack", 0.62, 0.66, 0.2, SMASH),
+            ("sword-attack", 0.66, 1.1, 0.55, SMASH),
+        ],
+        "ability_2": [("shield-dash-rm", 0.17, 0.6, 0.15), ("shield-dash-rm", 0.6, 1.08, 0.75)],
+    },
+    "willow": {
+        "idle": [("polearm-idle", 0, None, None)],
+        "run": [("run-female", 0, None, None)],
+        "cheer": [("cheer-one-arms", 0, None, None)],
+        "death": [("death-b", 0, None, None)],
+        "hit": [("hit-head", 0, None, None)],
+        "attack": [("knife-throw", 0.34, 0.85, 0.45), ("knife-throw", 0.0, 0.34, 0.4)],
+        "ability_1": [("spear-thrust", 0.54, 0.58, 0.15), ("spear-thrust", 0.58, 1.1, 0.5)],
+        "ability_2": [("cheer-two-arms", 0.5, 1.2, 0.8)],
     },
     "guard": {
         "idle": [("idle-shield", 0, None, None)],

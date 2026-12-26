@@ -177,6 +177,8 @@ Until 0.9.1 characters, trees and ground each had their own material and roughne
 
 ## D-022 Own parts are modelled by a script and hang on one bone each
 
+**Replaced by D-024.** The last characters with such parts went in 0.10.3, and `parts.py` with them.
+
 Since 0.9.6, `godot_client/assets/parts.py` builds the beak of Kestrel, the battlements of Bastion, the leaves of Willow and the rest in Blender, without a window, from a few functions: feather, tube, box, crystal. It writes `parts.npz`, and `characters.py` puts the parts on the original characters.
 
 **Why not `.blend` files and exported models?** A script can be read, compared and changed in a commit, and it finds places on the clothes by itself. The originals stay exactly as their author made them, with all bones and clips.
@@ -203,6 +205,6 @@ Since 0.10.0 `art/people.py` dresses the characters: every plate, feather, strap
 
 **Why not finished models?** Free realistic ones do not match each other, and nobody would recognise them as NEXUS. Why not an image or model generator? The good ones need a paid service or a strong graphics card, and their licence is less clear.
 
-**This replaces D-022** for every character that is made this way. For now that is Kestrel. The others follow, and then the old way goes.
+**This replaces D-022** for every character that is made this way. Since 0.10.3 those are all heroes and minions. The two creatures of the 3v3 map still come from the original packs.
 
 **Cost:** 14,794 triangles instead of about 6,000 for a hero, which is why the limit in `tests/test_assets.py` rose to 15,000.

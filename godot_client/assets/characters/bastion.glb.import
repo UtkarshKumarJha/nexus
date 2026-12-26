@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ds62d6ju18jxm"
-path="res://.godot/imported/mage.glb-2e30e2385270e983b1c34e6eb386de8a.scn"
+uid="uid://b1mi831a3ue5v"
+path="res://.godot/imported/bastion.glb-6e9dadd971358c9265521faeba0c9abf.scn"
 
 [deps]
 
-source_file="res://assets/characters/mage.glb"
-dest_files=["res://.godot/imported/mage.glb-2e30e2385270e983b1c34e6eb386de8a.scn"]
+source_file="res://assets/characters/bastion.glb"
+dest_files=["res://.godot/imported/bastion.glb-6e9dadd971358c9265521faeba0c9abf.scn"]
 
 [params]
 

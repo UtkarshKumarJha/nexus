@@ -22,12 +22,13 @@ const LOOKS := {
 		"skin": "res://assets/characters/kestrel.webp", "whole": ["ability_2"],
 	},
 	"bastion": {
-		"model": "res://assets/characters/knight.glb", "size": 1.12,
-		"cloth": Vector2(0.93, 1.03), "whole": [],
+		"model": "res://assets/characters/bastion.glb", "size": 1.3, "face": 2.16,
+		"skin": "res://assets/characters/bastion.webp", "whole": ["ability_1", "ability_2"],
 	},
 	"willow": {
-		"model": "res://assets/characters/mage.glb", "size": 0.98,
-		"cloth": Vector2(0.62, 0.97), "whole": [],
+		"model": "res://assets/characters/willow.glb", "size": 1.16, "face": 2.16,
+		"skin": "res://assets/characters/willow.webp", "whole": ["ability_1", "ability_2"],
+		"muzzle": Vector3(0, 2.2, 1.5),  # the light in her staff
 	},
 	"minion": {
 		"model": "res://assets/characters/guard.glb", "size": 0.76, "face": 2.16,

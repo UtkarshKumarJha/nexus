@@ -2,7 +2,18 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** Bastion and Willow with real proportions, then effects of the abilities, and new pictures for the README.
+**Next:** effects of the abilities, new pictures for the README, then the two creatures and the world of the 3v3 map.
+
+## 0.10.3 - 26 December 2026: a castle and a tree
+
+They play on the 3v3 map only. Top left before, top right the same moment now, below both of them from near:
+
+![The same fight with the old and the new Bastion and Willow, and the new ones from near](docs/images/looks/0.10.3.webp)
+
+**Characters**
+- **Bastion** is a walking castle: heavy plate, mossy towers of stone on both shoulders and on the helmet, a cape down to the ankles, a shield like a castle gate. The hammer is a block of the castle's wall. It crashes into the ground for Quake, and for Bulwark Bastion braces behind the shield.
+- **Willow** is a healer under a canopy of willow leaves. Branches with glowing buds grow above her head like antlers, more leaves hang from her shoulders and her belt, and her staff is a young tree that bends around a light. For Mend she lifts it with both arms.
+- **Kestrel and the minions:** buckles and fittings are brass and steel now, before they were almost white.
 
 ## 0.10.2 - 26 December 2026: real soldiers
 

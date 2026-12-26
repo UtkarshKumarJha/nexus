@@ -11,6 +11,7 @@ LEGS = tuple(f"{b}.{s}" for b in ("upperleg", "lowerleg", "foot", "toes") for s 
 ARMS = tuple(f"{b}.{s}" for b in ("upperarm", "lowerarm", "hand") for s in "lr")
 TRUNK = ("hips", "spine", "chest", "shoulder.l", "shoulder.r", "neck")
 MACRO = "macrodetails/"
+ROUND = (-math.pi, math.pi)
 BRASS, STEEL, DARK = (0.80, 0.52, 0.22), (0.56, 0.58, 0.62), (0.16, 0.165, 0.18)
 
 # Materials: a shader of paint.osl with its numbers, how deep its relief is, metal or not, its glow.
@@ -37,6 +38,7 @@ PAINTS = {
     "brass": ("steel", {"tint": BRASS, "dirt": (0.07, 0.040, 0.016)}, 0.001, 1, 0),
     "steel": ("steel", {"tint": STEEL}, 0.001, 1, 0),
     "plate": ("steel", {"tint": STEEL, "dye": 0.8}, 0.001, 1, 0),
+    "iron": ("steel", {"tint": (0.37, 0.38, 0.41)}, 0.001, 1, 0),
     "blackened": ("steel", {"tint": DARK, "worked": 0.6}, 0.001, 1, 0),
     "feather": ("plume", {}, 0.0006, 0, 0),
     "down": ("plume", {"tip": 0.55, "bars": 3.0}, 0.0006, 0, 0),
@@ -51,6 +53,24 @@ PAINTS = {
     "enamel": ("enamel", {}, 0.0015, 0, 0),
     "plume": ("plume", {"tip": -0.3, "bars": 0.0}, 0.0006, 0, 0),
     "robe": ("weave", {"thread": (0.105, 0.092, 0.115), "dye": 0.3}, 0.001, 0, 0),
+    "willow": (
+        "plume",
+        {
+            "vane": (0.045, 0.105, 0.018),
+            "bar": (0.014, 0.042, 0.010),
+            "rim": (0.15, 0.25, 0.055),
+            "bars": 1.0,
+            "tip": 0.56,
+        },
+        0.0006,
+        0,
+        0,
+    ),
+    "hair": ("shaft", {"dark": (0.050, 0.028, 0.016), "bright": (0.22, 0.125, 0.062)}, 0.001, 0, 0),
+    "face": ("flesh", {"beard": 0.0, "pale": (0.56, 0.34, 0.245)}, 0.0004, 0, 0),
+    "bark": ("shaft", {"dark": (0.035, 0.026, 0.019), "bright": (0.20, 0.150, 0.105)}, 0.003, 0, 0),
+    "gown": ("weave", {"thread": (0.115, 0.115, 0.085), "dye": 0.35, "band": 1.0}, 0.001, 0, 0),
+    "stone": ("granite", {}, 0.003, 0, 0),
     "void": ("plain", {"one": (0.004, 0.004, 0.006), "two": (0.002, 0.002, 0.003)}, 0, 0, 0),
 }
 
@@ -219,3 +239,21 @@ def mantle(o: Outfit, rows, coat: str = "down", seed: int = 1) -> None:
                 length * chance.uniform(0.9, 1.12),
                 width, 0.10, tone=chance.random(), rows=4,
             )  # fmt: skip
+
+
+def around(rows, turns: np.ndarray, sharp: float = 0.0, lift: float = 0.0) -> np.ndarray:
+    """A net around the head. A row is: height, half its width, how far ahead, how far back."""
+    net, turns = [], turns[::-1]  # so that its front looks outwards
+    for y, wide, near, far in rows:
+        c, s = np.cos(turns), np.sin(turns)
+        deep = np.where(c > 0, near, far) + sharp * np.clip(c, 0, 1) ** 8
+        net.append(np.stack([(wide + lift) * s, 0 * s + y, (deep + lift) * c], 1))
+    return np.array(net)
+
+
+def jewel(o: Outfit, middle, way: np.ndarray, wide: float, long: float, bone: str) -> None:
+    """A cut crystal with a point at each end."""
+    middle = np.asarray(middle, dtype=float)
+    line = np.array([middle + way * d for d in (-long, -0.25 * long, 0.35 * long, long)])
+    points, faces, _ = tube(line, np.array([0.001, wide, wide * 0.92, 0.001]), 6)
+    o.add("gem", points, faces, bone)

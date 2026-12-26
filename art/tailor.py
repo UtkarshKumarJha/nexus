@@ -393,8 +393,9 @@ class Outfit:
         local = np.array([c[:3] for c in BEVELLED]) * (half - cut * half.min() * inner)
         points = local @ (np.eye(3) if turn is None else turn).T + middle
         self.add(
-            paint, points, _bevelled_faces(), bone, cell=local, span=np.tile(half, (24, 1)), **f
-        )
+            paint, points, _bevelled_faces(), bone,
+            **{"cell": local, "span": np.tile(half, (24, 1)), "edge": 0.03, **f},
+        )  # fmt: skip
 
     def bend(self, line: Sequence[Sequence[float]], many: int) -> Array:
         """A smooth line through a few points."""

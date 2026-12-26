@@ -6,19 +6,7 @@ import numpy as np
 from body import NAMES, turned
 from forge import squares, tube
 from tailor import AHEAD, UP, Outfit, folds, unit, unrolled
-from wardrobe import ARMS, above, bare, boots, hood, pipe, tab
-
-ROUND = (-math.pi, math.pi)
-
-
-def around(rows, turns: np.ndarray, sharp: float = 0.0, lift: float = 0.0) -> np.ndarray:
-    """A net around the head. A row is: height, half its width, how far ahead, how far back."""
-    net, turns = [], turns[::-1]  # so that its front looks outwards
-    for y, wide, near, far in rows:
-        c, s = np.cos(turns), np.sin(turns)
-        deep = np.where(c > 0, near, far) + sharp * np.clip(c, 0, 1) ** 8
-        net.append(np.stack([(wide + lift) * s, 0 * s + y, (deep + lift) * c], 1))
-    return np.array(net)
+from wardrobe import ARMS, ROUND, above, around, bare, boots, hood, jewel, pipe, tab
 
 
 def limbs(o: Outfit, coat: str) -> None:
@@ -256,14 +244,6 @@ def collar(o: Outfit) -> None:
     edge = np.linspace(0.20, 0.0, len(net))[:, None] * np.ones(19)
     o.sheet("cloth", net, None, back=0.010, edge=edge)
     o.wire("brass", net[-1, :-1], 0.007, closed=True)
-
-
-def jewel(o: Outfit, middle, way: np.ndarray, wide: float, long: float, bone: str) -> None:
-    """A cut crystal with a point at each end."""
-    middle = np.asarray(middle, dtype=float)
-    line = np.array([middle + way * d for d in (-long, -0.25 * long, 0.35 * long, long)])
-    points, faces, _ = tube(line, np.array([0.001, wide, wide * 0.92, 0.001]), 6)
-    o.add("gem", points, faces, bone)
 
 
 def staff(o: Outfit) -> None:

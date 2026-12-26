@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://fiobv2pqp5cx"
-path="res://.godot/imported/knight.glb-0f68c0b33535bda02b8885da39ffda4b.scn"
+uid="uid://bq0pt6vu8jovr"
+path="res://.godot/imported/willow.glb-756eaf1183684b4982abcae7b69a38fb.scn"
 
 [deps]
 
-source_file="res://assets/characters/knight.glb"
-dest_files=["res://.godot/imported/knight.glb-0f68c0b33535bda02b8885da39ffda4b.scn"]
+source_file="res://assets/characters/willow.glb"
+dest_files=["res://.godot/imported/willow.glb-756eaf1183684b4982abcae7b69a38fb.scn"]
 
 [params]
 

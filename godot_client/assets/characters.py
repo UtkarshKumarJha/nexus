@@ -8,7 +8,7 @@ Those get names of our own and keep promises, so the client needs to know nothin
 
 idle, cheer, death     as they were made. The first two repeat
 run                    repeats, and carries a body of size 1 exactly one unit per second
-attack, ability_1, _2  begin just before the blow lands, because the server tells of it when it has
+attack                 begins just before the blow lands, because the server tells of it when it has
 hit                    only how the pose changes, to be added to whatever the character is doing
 
 The colour of each vertex is a note for figure.gdshader. Red: 1 minus the share of team colour that
@@ -34,32 +34,6 @@ LONGEST = 0.75  # seconds that an attack may take
 # target: pack, model, names of the parts to keep, weapons from other files, dye, clips. A clip with
 # a number is played so many times faster, and starts just before its blow.
 CHARACTERS = {
-    "knight": (
-        HEROES,
-        "Knight",
-        ("Knight_", "1H_Sword", "Badge_Shield"),
-        {},
-        {"Knight_Body": 0.6, "Badge_Shield": 0.75, "Knight_Helmet": 0.18},
-        HERO
-        | {
-            "attack": ("1H_Melee_Attack_Slice_Diagonal", 1.5),
-            "ability_1": ("1H_Melee_Attack_Chop", 1.3),
-            "ability_2": "Block",
-        },
-    ),
-    "mage": (
-        HEROES,
-        "Mage",
-        ("Mage_", "2H_Staff"),
-        {},
-        {},
-        HERO
-        | {
-            "attack": ("Spellcast_Shoot", 1.6),
-            "ability_1": ("Spellcast_Shoot", 1.2),
-            "ability_2": ("Spellcast_Raise", 1.3),
-        },
-    ),
     "barbarian": (
         HEROES,
         "Barbarian",
@@ -261,16 +235,6 @@ def cape(points: np.ndarray, bones: np.ndarray) -> np.ndarray:
     return behind * below * np.isin(bones, ("chest", "spine", "hips"))
 
 
-def own_parts(who: str) -> list[tuple[str, np.ndarray, np.ndarray]]:
-    """What parts.py modelled for this character: a bone, its corners, and its triangles."""
-    with np.load(Path(__file__).parent / "parts.npz") as store:
-        many = len({name.split("/")[1] for name in store if name.startswith(f"{who}/")})
-        return [
-            (str(store[f"{who}/{i}/bone"]), store[f"{who}/{i}/rows"], store[f"{who}/{i}/faces"])
-            for i in range(many)
-        ]
-
-
 def build(packs: Path, target: Path) -> str:
     pack, name, keep, weapons, dye, clips = CHARACTERS[target.stem]
     model = Model(packs / pack / "Characters/gltf" / f"{name}.glb")
@@ -319,16 +283,6 @@ def build(packs: Path, target: Path) -> str:
         if "skin" not in node:
             hand = joints.index(nodes[parent[i]]["name"]), matrix(node)
         add(model, node["mesh"], hand, dye.get(title, 0.0))
-    for bone, rows, corners in own_parts(target.stem):
-        note = np.tile([1.0, 1.0, 1.0, 0.0], (len(rows), 1))
-        note[:, 0] = rows[:, 8]
-        joint, weight = np.zeros((len(rows), 4), int), np.zeros((len(rows), 4))
-        joint[:, 0], weight[:, 0] = joints.index(bone), 1.0
-        fields = (rows[:, :3], rows[:, 3:6], rows[:, 6:8], joint, weight, note)
-        for key, values in zip(parts, fields, strict=True):
-            parts[key].append(values)
-        faces.append(corners + used)
-        used += len(rows)
     for bone, weapon in weapons.items():
         add(
             Model(packs / pack / "Assets/gltf" / f"{weapon}.gltf"),

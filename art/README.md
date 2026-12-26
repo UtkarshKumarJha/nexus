@@ -16,7 +16,7 @@ Scripts that build NEXUS in [Blender](https://www.blender.org) 5.1 without a win
 | `body.py` | The free body of MakeHuman, our skeleton, and movements carried over to it |
 | `tailor.py` | Clothes and armour on a body: shells, cuffs, sheets, feathers |
 | `wardrobe.py` | What characters have in common: materials, boots, hoods, skirts, feathers |
-| `kestrel.py`, `minions.py` | What each one wears and carries |
+| `kestrel.py`, `bastion.py`, `willow.py`, `minions.py` | What each one wears and carries |
 | `people.py` | Who there is, how they are built, and which movements they have |
 | `figure.py` | Bakes a character's light and colours, and writes its model |
 

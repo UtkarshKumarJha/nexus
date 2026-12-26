@@ -243,6 +243,8 @@ class Film:
                 times = np.concatenate([start - pace * np.arange(lead, 0, -1), times])
             times = np.clip(times, 0, source.length)
             turns, places = mover.move(source, times, stay)
+            if clip.endswith("-rm"):  # its author let it travel: the game moves him, not the clip
+                places = places - places[:, [NAMES.index("hips")]] * [1.0, 0, 1.0]
             around = turned(np.array([0, 1.0, 0]), turn)
             turns, places = around @ turns, places @ around.T
             hold = (times >= held[0]) & (times <= held[1]) if held else np.zeros(len(times), bool)

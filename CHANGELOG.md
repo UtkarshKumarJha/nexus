@@ -20,6 +20,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 How it is made: [art](art/README.md). Why: [D-023 and D-024](docs/DECISIONS.md).
 
+### 0.10.3 - 2026-12-26: a castle and a tree
+
+- **Bastion is modelled anew** by `art/bastion.py`: plate, towers of stone on the shoulders and the helmet, a shield like a gate, a stone hammer. 11,969 triangles. Quake brings the hammer down to the ground, Bulwark braces behind the shield.
+- **Willow is modelled anew** by `art/willow.py`: a healer under hanging willow leaves, with branches that grow like antlers and a living staff. 14,176 triangles. Her shots leave the light in the staff.
+- **Small boxes had the wrong colour** on all our characters: buckles and fittings were painted as if they were nothing but edge, almost white. Kestrel and the minions are painted again.
+- The two old models are gone, and with them `parts.py`, `parts.npz` and the code for them.
+- **Cost:** 2% more work for the chip on the 3v3 map: 3.12 instead of 3.05 million cycles for a picture, three runs each in turn, the same frozen fight with all six heroes in the match. The duel has only Kestrel, so nothing changes there.
+
 ### 0.10.2 - 2026-12-26: soldiers
 
 - **The minions are modelled anew** by `art/minions.py`, with real proportions and new movements: a guard in plate and mail with sword and shield, and an acolyte in a robe, whose shots leave the tip of the staff. 6,809 and 5,177 triangles.

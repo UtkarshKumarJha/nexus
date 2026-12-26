@@ -23,7 +23,7 @@ BONES = {"root", "hips", "spine", "chest", "neck", "head"} | {
     for bone in "shoulder upperarm lowerarm wrist hand handslot upperleg lowerleg foot toes".split()
 }
 MOST_TRIANGLES = 15_000
-HEROES = ("kestrel", "knight", "mage")
+HEROES = ("kestrel", "bastion", "willow")
 BUILD = runpy.run_path(str(ASSETS / "characters.py"))
 
 
@@ -76,20 +76,14 @@ def test_what_our_own_characters_are_built_on_is_free(source: dict[str, str]) ->
 
 
 @pytest.mark.parametrize("path", PACKED, ids=lambda path: path.stem)
-def test_characters_wear_what_was_modelled_for_them_and_have_shaded_folds(path: Path) -> None:
+def test_characters_from_the_packs_have_shaded_folds(path: Path) -> None:
     model = BUILD["Model"](path)
     piece = model.json["meshes"][0]["primitives"][0]["attributes"]
     points, notes = model.read(piece["POSITION"]), model.read(piece["COLOR_0"])
-    known = {tuple(point) for point in points.round(3).tolist()}
-    parts = BUILD["own_parts"](path.stem)
-    assert parts or path.stem in ("barbarian", "skeleton_warrior")  # not in duels
-    for _, rows, _ in parts:
-        assert {tuple(point) for point in rows[:, :3].round(3).tolist()} <= known
     light = notes[:, 2]
     assert light.min() < 0.4 < 0.9 < light.max(), "folds are dark and open places are not"
     swings = notes[:, 3]
-    caped = path.stem in (*HEROES, "barbarian")
-    assert swings.max() == pytest.approx(1.0 if caped else 0.0)
+    assert swings.max() == pytest.approx(1.0 if path.stem == "barbarian" else 0.0)
     assert not swings[(points[:, 1] > 1.15) | (points[:, 2] > -0.22)].any(), "only a cape swings"
 
 
@@ -101,6 +95,9 @@ def test_clips_keep_the_promises_that_the_client_relies_on(path: Path) -> None:
     assert set(clips) == {"idle", "run", "cheer", "hit", "death"} | attacks
     # Feet do not slide: at the speed of 1 unit per second, they stay where they are.
     assert clips["run"].stride() == pytest.approx(1.0, rel=0.1)
+    for name in set(clips) - {"death"}:
+        hips = clips[name].path("hips", np.linspace(0, clips[name].length, 40))
+        assert np.hypot(hips[:, 0], hips[:, 2]).max() < 0.6, f"{name} leaves the place of its unit"
     if path.stem == "kestrel":  # the arrow is on the string at first, and gone when the blow lands
         node = next(i for i, n in enumerate(model.json["nodes"]) if n["name"] == "handslot.r")
         size = clips["attack"].at((node, "scale"), np.array([0.0, 0.03, 0.1]))[:, 0]

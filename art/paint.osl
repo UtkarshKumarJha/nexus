@@ -240,6 +240,22 @@ shader steel(
 	Dye = dye * ramp(0.006, 0.020, edge + 0.010 * cloud) * (1 - 0.7 * ramp(0.60, 0.72, scratch)); // worn off where it rubs
 }
 
+// Stone that somebody wears: like `hewn`, but its marks are as small as a person.
+shader granite(
+	color dark = color(0.060, 0.058, 0.055), color bright = color(0.27, 0.26, 0.24), float moss = 0.12,
+	vector cell = 0, vector span = 1, float edge = 1, float tone = 0.5,
+	output color Col = 0, output float Rough = 0.85, output float Height = 0, output color Glow = 0, output float Dye = 0
+) {
+	float a = span[0] - fabs(cell[0]), b = span[1] - fabs(cell[1]), c = span[2] - fabs(cell[2]);
+	float rim = min(edge, max(min(a, b), min(max(a, b), c))) + 0.008 * fbm(P * 40, 3);
+	float cloud = fbm(P * 13 + tone * 7, 5), crack = ramp(0.030, 0.0, fabs(fbm(P * 8 + tone * 9, 4)));
+	Col = mix(dark, bright, clamp(0.55 + 0.9 * cloud + 0.4 * (tone - 0.5), 0, 1));
+	Col = mix(Col, Col * 1.5 + 0.03, ramp(0.014, 0.004, rim));
+	Col *= 1 - 0.6 * crack;
+	Col = mix(Col, moss_color(P * 6), 0.8 * ramp(0.35, 0.70, 0.40 * N[2] + moss + 0.7 * fbm(P * 7 + 3, 4)));
+	Height = cloud - crack;
+}
+
 shader weave(
 	color thread = color(0.42, 0.42, 0.42), color second = color(0.60, 0.46, 0.20), float dye = 1, float band = 0,
 	float edge = 1, float tone = 0.5,
