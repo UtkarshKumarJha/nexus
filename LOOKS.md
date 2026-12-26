@@ -2,7 +2,19 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the map from as close as the heroes, and how they move between two strikes.
+**Next:** how everybody stands, turns and falls, seen from as close.
+
+## 0.11.17 - 27 December 2026: a clear river, and nobody floats
+
+**Map**
+- **The river looks like water.** Light plays on its bottom, the middle is deeper than the banks, and white foam runs along the stones. Before, there were dark spots and thin lines like on a hiking map.
+
+**Characters**
+- **Bastion and Mossback run.** They floated over the ground: one stride took almost 3 seconds. Now it is about 1 second, and Bastion charges with the shield ahead and the hammer swinging.
+- **Kestrel and Willow take shorter and quicker steps,** and Willow has a run made for somebody who carries a staff.
+- No foot slides over the ground, as before.
+
+![The river before and now, and below it Bastion's run before and now, one picture every 0.12 seconds](docs/images/looks/0.11.17.webp)
 
 ## 0.11.16 - 27 December 2026: strikes and spells from close up
 

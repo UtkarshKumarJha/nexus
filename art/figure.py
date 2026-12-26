@@ -295,6 +295,21 @@ class Film:
         self.turns[-n:] = smooth_mix(self.turns[-n:], gap @ self.turns[-n:], t)
         self.places[-n:] += t[:, None, None] * (self.places[0] - self.places[-1])
 
+    def shorten(self, joints: Array, share: float) -> None:
+        """Smaller steps: the legs swing only this `share` as far from the middle of their swing."""
+        toes = [NAMES.index("toes.l"), NAMES.index("toes.r")]
+        ground = self.places[:, toes, 1].min()
+        for i, name in enumerate(NAMES):
+            if name[:-2] not in ("upperleg", "lowerleg", "foot", "toes"):
+                continue
+            u, _, v = np.linalg.svd(self.turns[:, i].mean(0))
+            middle = np.repeat((u @ v)[None], len(self.turns), 0)
+            self.turns[:, i] = smooth_mix(middle, self.turns[:, i], np.full(len(middle), share))
+            above = PARENT[i]
+            away = self.turns[:, above] @ (joints[i] - joints[above])
+            self.places[:, i] = self.places[:, above] + away
+        self.places[..., 1] -= self.places[:, toes, 1].min() - ground
+
     def stride(self) -> None:
         """Plays at the pace at which the feet carry a body one unit of the game per second."""
         speeds, times = [], np.linspace(0, self.times[-1], 97)  # as measured by the tests

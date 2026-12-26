@@ -21,6 +21,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.17 - 2026-12-27: a clear river, and nobody floats
+
+- **The river is drawn anew** in `backdrop.gdshaderinc`: its depth is the map's picture without detail, foam comes from the waves of that picture, and two moving nets of cells are the light on the bottom.
+- **Runs cover less ground with each stride** (`Film.shorten`, `STEPS` in `art/people.py`): Bastion 2.6 instead of 7.3 units of the model, Mossback 2.8 instead of 7.3, Kestrel 2.3 instead of 3.6, Willow 2.8 instead of 3.4. The clip `jog`, with both feet in the air for 62% of the time, is not used any more. A test limits the ground of one stride.
+- Packing the map in a better format was looked at once more and dropped for the reason in `docs/DECISIONS.md`: without a graphics chip it draws six times slower.
+- A picture of a 3v3 fight takes the graphics chip 7.0 ms and the processor 4.2 ms, as before.
+
 ### 0.11.16 - 2026-12-27: strikes and spells from close up
 
 - All 17 attacks and abilities were looked at one by one from close up. That showed three mistakes: heroes with a reach above 1 shot arrows, Bastion as well; the arc of a swing did not turn with who swings; every ability that landed shot an arrow.

@@ -66,12 +66,15 @@ WHO = {
 
 AIM = -0.283  # the source shoots this far to the left
 SMASH = -0.98  # and the hammer comes down there
+# How far the legs swing in a run, against the source. Whoever covers much more ground with a stride
+# than their own height seems to float, because the game sets the speed.
+STEPS = {"kestrel": 0.72, "bastion": 0.7, "willow": 0.8, "mossback": 0.75}
 # The clips of the game, see Film. idle, run, cheer and recall repeat. An attack begins right at
 # its blow. An ultimate of Bastion begins with the leap and strikes when it lands.
 CLIPS = {
     "kestrel": {
         "idle": [("one-hand-weapon-idle", 0, None, None)],
-        "run": [("run-female", 0, None, None)],
+        "run": [("polearm-run", 0, None, None)],
         "cheer": [("victory-fist-pump", 0, None, None)],
         "death": [("death-d", 0, None, None)],
         "hit": [("hit-chest", 0, None, None)],
@@ -91,7 +94,7 @@ CLIPS = {
     },
     "bastion": {
         "idle": [("idle-shield", 0, None, None)],
-        "run": [("jog", 0, None, None)],
+        "run": [("run-female", 0, None, None)],
         "cheer": [("victory-fist-pump", 0, None, None)],
         "death": [("death-c", 0, None, None)],
         "hit": [("hit-chest", 0, None, None)],
@@ -123,7 +126,7 @@ CLIPS = {
     },
     "mossback": {
         "idle": [("idle-a", 0, None, None)],
-        "run": [("jog", 0, None, None)],
+        "run": [("run-female", 0, None, None)],
         "cheer": [("victory", 0, None, None)],
         "death": [("death-a", 0, None, None)],
         "hit": [("hit-chest", 0, None, None)],
@@ -210,6 +213,7 @@ def make(who: str, source: Path, clips: Path, folder: Path, pixels: int, samples
     save(folder / f"{who}.webp", painted(thing, pixels, samples), 92)
     films = {title: Film(mover, clips, scenes) for title, scenes in CLIPS[who].items()}
     films["run"].close()
+    films["run"].shorten(outfit.body.joints, STEPS.get(who, 1.0))
     films["run"].stride()
     for title in {"cheer", "recall"} & films.keys():
         films[title].loop()

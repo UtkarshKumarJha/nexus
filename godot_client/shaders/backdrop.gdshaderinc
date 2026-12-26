@@ -19,17 +19,26 @@ uniform float fallen = 0.0; // how far it has fallen
 const float HIGHEST = 12.0;
 const float PITCH = 0.87;
 
-vec3 flowing(vec2 uv, float water) {
+vec3 flowing(vec2 uv, float water, float sun) {
 	// Two copies of the picture slide downstream, and each is faded out before it jumps back.
 	float falls = smoothstep(0.55, 0.9, water);
 	vec2 way = mix(vec2(0.70, 0.54) * 0.55, vec2(0.05, 1.0) * 1.3, falls) / size;
 	float time = TIME * mix(0.55, 1.1, falls);
 	float one = fract(time), two = fract(time + 0.5);
-	vec3 color = mix(texture(world, uv - way * (one - 0.5)).rgb, texture(world, uv - way * (two - 0.5)).rgb, abs(1.0 - 2.0 * one));
+	vec3 waves = mix(texture(world, uv - way * (one - 0.5)).rgb, texture(world, uv - way * (two - 0.5)).rgb, abs(1.0 - 2.0 * one));
+	if (falls > 0.99) return waves;
+	// The river: its depth is the same picture without detail, and of its waves mostly the light ones stay.
+	vec3 deep = texture(world, uv, 3.5).rgb;
+	vec3 crest = waves - deep;
 	vec2 p = uv * size;
-	float ripple = texture(pattern, p * vec2(0.42, 0.30) - vec2(0.16, 0.12) * TIME).b - texture(pattern, p * vec2(0.33, 0.47) - vec2(0.07, 0.15) * TIME + 0.4).b;
-	float net = smoothstep(0.045, 0.0, abs(ripple - 0.04)) * (0.5 + ripple * 2.0); // light on the bottom
-	return color * (1.0 + 0.35 * (1.0 - falls) * ripple) + (1.0 - falls) * vec3(0.10, 0.20, 0.20) * net;
+	vec2 q = vec2(dot(p, vec2(0.79, 0.61)), dot(p, vec2(-0.61, 0.79))); // along the river and across
+	vec2 bend = texture(pattern, q * vec2(0.021, 0.034) - vec2(0.012, 0.0) * TIME).ba - 0.5;
+	float a = texture(pattern, q * vec2(0.060, 0.105) - vec2(0.034, 0.004) * TIME + 0.045 * bend).r;
+	float b = texture(pattern, q * vec2(0.095, 0.080) - vec2(0.055, -0.006) * TIME - 0.055 * bend.yx + 0.37).r;
+	float net = pow(1.0 - 0.5 * (a + b), 2.5) * (0.35 + smoothstep(-0.25, 0.35, bend.x)); // light on the bottom, in lines
+	vec3 river = deep * (1.12 + 0.5 * bend.y) + max(crest, 0.0) * 1.2 + min(crest, 0.0) * 0.3;
+	river += (0.3 + 0.7 * sun) * vec3(0.09, 0.22, 0.20) * net;
+	return mix(waves, river, smoothstep(0.2, 0.45, water) * (1.0 - falls));
 }
 
 vec3 painted(vec2 uv) {
@@ -37,7 +46,7 @@ vec3 painted(vec2 uv) {
 	vec2 p = uv * size;
 	float gust = sin(TIME * 0.9 + p.x * 0.35 + p.y * 0.22);
 	uv += note.g * vec2(gust * 0.045 + 0.018 * sin(TIME * 3.1 + p.x * 2.7 + p.y * 1.9), 0.014 * sin(TIME * 2.3 + p.x * 1.7)) / size;
-	vec3 color = note.b > 0.08 ? mix(texture(world, uv).rgb, flowing(uv, note.b), smoothstep(0.08, 0.3, note.b)) : texture(world, uv).rgb;
+	vec3 color = note.b > 0.08 ? mix(texture(world, uv).rgb, flowing(uv, note.b, note.r), smoothstep(0.08, 0.3, note.b)) : texture(world, uv).rgb;
 	// Shadows of clouds drift over the land.
 	return color * (1.0 - 0.20 * smoothstep(0.50, 0.68, texture(pattern, p * 0.0075 + vec2(0.0035, 0.002) * TIME).b));
 }

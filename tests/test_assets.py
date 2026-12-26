@@ -88,6 +88,9 @@ def test_clips_keep_the_promises_that_the_client_relies_on(path: Path) -> None:
     assert set(clips) == {"idle", "run", "cheer", "hit", "death", "attack"} | own
     # Feet do not slide: at the speed of 1 unit per second, they stay where they are.
     assert clips["run"].stride() == pytest.approx(1.0, rel=0.1)
+    assert clips["run"].length < 3.6, (
+        "it floats: so much ground with one stride looks like slow motion"
+    )
     for name in set(clips) - {"death"}:
         hips = clips[name].path("hips", np.linspace(0, clips[name].length, 40))
         assert np.hypot(hips[:, 0], hips[:, 2]).max() < 0.6, f"{name} leaves the place of its unit"
