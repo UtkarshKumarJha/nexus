@@ -2,7 +2,12 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** more differences between the soldiers of a wave, who all look alike now.
+**Next:** a second and third kind of armour for the soldiers, which needs new models.
+
+## 0.11.7 - 27 December 2026: soldiers, not copies
+
+**Characters**
+- **No two soldiers of a wave are quite the same.** Some are taller, some broader, some wear old dark armour and others new, and their cloth is dyed darker or brighter.
 
 ## 0.11.5 - 27 December 2026: nobody is a statue
 

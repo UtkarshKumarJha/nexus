@@ -10,6 +10,7 @@ uniform sampler2D notes : filter_linear, repeat_disable, hint_default_white; // 
 uniform vec3 to_sun = vec3(-0.62, 0.86, 0.5);
 uniform vec3 team : source_color = vec3(1.0);
 uniform float hit = 0.0; // 1 right after damage
+uniform float worn = 1.0; // darker or lighter than others of its kind
 
 varying flat vec3 sun; // where it is, for the eye, and as long as it is strong here
 
@@ -21,6 +22,7 @@ void vertex() {
 
 void fragment() {
 	vec4 own = texture(skin, UV);
+	own.rgb *= worn;
 	float grey = dot(own.rgb, vec3(0.3, 0.6, 0.1));
 	vec3 color = mix(own.rgb, team * grey * (0.5 + 0.9 * grey), own.a); // deep in the folds, bright where cloth is lit
 	float strong = length(sun);

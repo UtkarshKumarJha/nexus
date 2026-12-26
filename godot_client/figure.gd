@@ -135,7 +135,11 @@ func _build_body(look: Dictionary, team: int) -> void:
 	shadow.set_shader_parameter("to_sun", Backdrop.TO_SUN)
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_motion = Motion.new(_model)
-	if look.size < 0.9:  # heroes and creatures have a ring of their own
+	if look.size < 0.9:  # a soldier: no two of a wave are quite the same
+		var stout := randf_range(0.93, 1.1)
+		_model.scale *= Vector3(stout, randf_range(0.92, 1.08), stout)
+		_skin.set_shader_parameter("team", Palette.TEAM[team].lerp(Palette.DEEP[team], randf_range(0.35, 0.85)))
+		_skin.set_shader_parameter("worn", randf_range(0.8, 1.12))
 		add_child(_at(0.04, Shapes.ring(0.62, Color(Palette.TEAM[team], 0.7), 0.018, 0.6, 0.0, 0.5)))
 
 

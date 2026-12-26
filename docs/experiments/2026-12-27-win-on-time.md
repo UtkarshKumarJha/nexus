@@ -89,4 +89,34 @@ They fight instead of winning. Seed 103 kills the pusher 1.7 times a match, dies
 2. The share won by destroying the base, measured as above, is not lower than with half pay.
 3. It wins at least 95% against the pusher.
 
-**Result:** not run yet.
+**Result: narrowly failed.** The usual discount stays. Code `2fddbda`, 10 minutes for each run, three at once.
+
+| | Half pay | Longer view, seeds 101, 102, 103 | Average | Rule |
+|---|---|---|---|---|
+| Score against the half-pay agent | | 79, 21, 57% | **52%** | at least 55%: no |
+| Won by destroying the base, both opponents | 25% | 24, 21, 39% | 28% | not lower: yes |
+| Won against the pusher | 100% | 100, 99, 100% | 100% | at least 95%: yes |
+| *Reported only:* won against the hunter | 99% | 100, 80, 99% | 93% | |
+
+From 21 to 79% with the same recipe: by now luck between seeds matters more than this setting. Three seeds are too few to see a small gain.
+
+## Which agent is the best?
+
+A league of the six agents from rounds one and four, 200 matches for each pair, a draw counting half. The score of the agent on the left in percent:
+
+| | far103 | far101 | half103 | half101 | half102 | far102 | Average |
+|---|---|---|---|---|---|---|---|
+| **`b4-far103`** | | 62 | 62 | 79 | 68 | 98 | **74** |
+| `b4-far101` | 38 | | 55 | 76 | 82 | 92 | 69 |
+| `b1-half103` | 38 | 45 | | 62 | 60 | 91 | 59 |
+| `b1-half101` | 21 | 24 | 38 | | 60 | 87 | 46 |
+| `b1-half102` | 32 | 18 | 40 | 40 | | 77 | 41 |
+| `b4-far102` | 2 | 8 | 9 | 13 | 23 | | 11 |
+
+`b4-far103` beats every other one. It was picked out of six by these matches, so its numbers here are a little flattering. It wins 100 of 100 against the pusher and 99 against the hunter.
+
+## What this leaves open
+
+- **Equal agents still end on time.** In no pairing did more than a few matches end with a destroyed base.
+- **Kills may be paid too well.** Round three showed agents that kill more and win less. The price of a kill is the next suspect.
+- **One agent per seed is a lottery.** Training against agents of other seeds, not only the own past, might help against narrow styles.
