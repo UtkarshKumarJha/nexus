@@ -117,6 +117,7 @@ func show_snapshot(snapshot: Dictionary) -> void:
 	if units.is_empty():
 		if snapshot.units:
 			add_child(Rehearsal.new(snapshot.units))
+			_arena.settle(snapshot.units)
 		_turn_to(_coming.pop_front())
 		_clock = _shown_at
 

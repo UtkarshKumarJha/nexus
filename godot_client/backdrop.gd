@@ -128,6 +128,13 @@ func ruin(spot: Vector2, seconds: float) -> void:
 			create_tween().tween_method(_set_fallen.bind(i), 0.0, 1.0, seconds)
 
 
+## What fell before anybody watched lies in ruins from the start. Buildings are always in sight.
+func settle(units: Array) -> void:
+	for i in _ruins.size():
+		var stands := units.any(func(unit: Dictionary) -> bool: return _ruins[i].distance_to(Vector2(unit.x, unit.y)) < 1.0 and unit.kind in ["tower", "base"])
+		_set_fallen(0.0 if stands else 1.0, i)
+
+
 ## Everything stands again.
 func restore() -> void:
 	for i in _falls.size():

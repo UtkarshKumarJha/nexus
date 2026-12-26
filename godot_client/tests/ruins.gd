@@ -1,5 +1,6 @@
 extends SceneTree
-## Only the building that is destroyed breaks down, and all stand again in the next match.
+## Only the building that is destroyed breaks down, and all stand again in the next match. Who comes
+## late sees what has fallen before.
 
 
 func _initialize() -> void:
@@ -16,6 +17,12 @@ func _initialize() -> void:
 			var wanted := range(ground._ruins.size()).map(func(i: int) -> float: return float(i == which))
 			if shares.call() != wanted:
 				printerr("building %d: %s" % [which, shares.call()])
+				return quit(1)
+			ground.restore()
+			var standing := range(ground._ruins.size()).filter(func(i: int) -> bool: return i != which)
+			ground.settle(standing.map(func(i: int) -> Dictionary: return {"kind": "tower", "x": ground._ruins[i].x, "y": ground._ruins[i].y}))
+			if shares.call() != wanted:
+				printerr("late, building %d: %s" % [which, shares.call()])
 				return quit(1)
 		ground.free()
 	print("ruins work")

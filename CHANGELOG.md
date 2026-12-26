@@ -20,6 +20,11 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 How it is made: [art](art/README.md). Why: [D-023 and D-024](docs/DECISIONS.md).
 
+### 0.10.5 - in progress: the large map in full detail
+
+- **Who joins late sees ruins** where towers have fallen before. They still stood until now.
+- The README shows the game as it looks today: two films and five pictures are new.
+
 ### 0.10.4 - 2026-12-26: abilities with weight
 
 - **All effects are new:** light, dust, leaves and feathers instead of flat shapes with hard edges. `spark`, `trail`, `slash`, `beam`, `bubble` and `ring` are rewritten; `wave` and `crater` are new.

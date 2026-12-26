@@ -9,9 +9,9 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-CPU%20only-EE4C2C?logo=pytorch&logoColor=white)
 ![PettingZoo](https://img.shields.io/badge/PettingZoo-environment-44cad9)
 
-![Two trained agents fight at the bridge. One dies, the other reaches level 5](docs/images/fight.webp)
+![Two trained agents fight at the bridge. A Lance hits, one of them dies](docs/images/fight.webp)
 
-*Two trained agents, one against one. One falls at the bridge, the other reaches level 5.*
+*Two trained agents, one against one. A Lance hits, and one of them falls at the bridge.*
 
 </div>
 
@@ -27,7 +27,7 @@ One against one is the focus now. A larger map for teams of up to five exists as
 
 ![Four ages of the same agent at the same moment of a match](docs/images/learning.webp)
 
-The same agent at four ages, against the same bot, at the same moment of the match. Untrained, it stands around. After 50 updates of its network it hides at home. After 250 it holds the lane. After 750 it fights for it.
+The same agent at four ages, against the same bot, at the same moment of the match. Untrained, it stands around. After 50 updates of its network it hides at home. After 250 it holds the lane. After 750 it fights for it. (Recorded with an earlier look of the game.)
 
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="docs/images/learning-curve-dark.svg">
@@ -54,18 +54,18 @@ What they are still bad at:
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/bridge.webp" alt="Two heroes and their minions on the paved lane between two banks"><br><b>One way across.</b> The river stops heroes, and the lane is the only crossing.</td>
+<td width="50%"><img src="docs/images/bridge.webp" alt="Two heroes and their minions on the bridge over a gorge"><br><b>One way across.</b> The river stops heroes, and the lane is the only crossing.</td>
 <td width="50%"><img src="docs/images/level-up.webp" alt="A hero levels up in a pillar of light"><br><b>Kills pay.</b> Experience brings levels: more hp, more damage.</td>
 </tr>
 <tr>
-<td><img src="docs/images/base-attack.webp" alt="An agent attacks the red castle while a glowing Lance flies at it"><br><b>Break the base.</b> The tower has fallen, the castle is open, and a Lance is on its way.</td>
+<td><img src="docs/images/base-attack.webp" alt="A blue agent and its minions at the red base"><br><b>Break the base.</b> The tower has fallen. The minions go first, because the base shoots further than you do.</td>
 <td><img src="docs/images/player.webp" alt="The view of a player with the ring that shows their reach"><br><b>Your seat.</b> What you see when you play: the ring is your reach, Q and W are your abilities.</td>
 </tr>
 </table>
 
-![Both bases are almost gone, and blue is faster](docs/images/base-falls.webp)
+![An agent brings down a tower, which falls in a cloud of dust](docs/images/tower-falls.webp)
 
-*Both bases are almost gone, both agents attack, and blue is faster.*
+*An agent brings down the first tower.*
 
 | Ability | Key | What it does |
 |---|---|---|
