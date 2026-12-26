@@ -38,7 +38,10 @@ def test_every_file_has_one_known_origin() -> None:
 
 @pytest.mark.parametrize("work", WORKS, ids=lambda work: str(work["title"]))
 def test_every_licence_allows_a_public_repository(work: dict[str, str]) -> None:
-    assert work["licence"] in ("CC0-1.0", "CC-BY-4.0", "own")
+    fonts = all(name.startswith("fonts/") for name in work["files"])
+    assert work["licence"] in ("CC0-1.0", "CC-BY-4.0", "own") or (
+        fonts and work["licence"] == "OFL-1.1"
+    )
     assert work["author"]
     if work["licence"] != "own":
         assert work["source"].startswith("https://")

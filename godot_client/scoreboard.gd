@@ -19,8 +19,7 @@ static func draw(
 	on: CanvasItem, corner: Vector2, heroes: Dictionary, stats: Array, name_of: Callable
 ) -> void:
 	var box := Rect2(corner, Vector2(WIDTH, height(heroes.size())))
-	on.draw_rect(box, Color(Palette.PANEL, 0.95))
-	on.draw_rect(box, Color(1, 1, 1, 0.09), false, 1.0)
+	Kit.panel(on, box, Color(1, 1, 1, 0.16), Color(Palette.PANEL, 0.95))
 	var y := corner.y + 21.0
 	_right(on, "Level", corner.x + 212, y, Palette.MUTED)
 	_right(on, "Kills / deaths", corner.x + 306, y, Palette.MUTED)
@@ -32,10 +31,7 @@ static func draw(
 		y += ROW
 		var hero: Dictionary = heroes[id]
 		var color := Palette.TEAM[id % 2]
-		on.draw_string(
-			ThemeDB.fallback_font, Vector2(corner.x + 16, y), name_of.call(hero),
-			HORIZONTAL_ALIGNMENT_LEFT, 150, 14, color
-		)
+		Kit.text(on, name_of.call(hero), Vector2(corner.x + 16, y), 15, color, Kit.LEFT, 150.0, 0)
 		_right(on, str(int(hero.level)), corner.x + 212, y, Palette.TEXT)
 		_right(on, "%d / %d" % [hero.kills, hero.deaths], corner.x + 306, y, Palette.TEXT)
 		for title: String in COLUMNS:

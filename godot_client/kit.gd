@@ -1,0 +1,137 @@
+class_name Kit
+## The pieces that everything on the display is drawn with, so that it all looks alike.
+
+const FONT := preload("res://assets/fonts/LilitaOne-Regular.ttf")
+const DARK := Color(0.03, 0.045, 0.075, 0.92)
+const EDGE := Color(0.02, 0.03, 0.05, 0.85)
+enum { LEFT, MIDDLE, RIGHT }  ## which end of a text is at its spot
+
+static var _boxes := {}
+
+
+static func panel(
+	on: CanvasItem, box: Rect2, edge := Color(1, 1, 1, 0.16), color := Palette.PANEL, corner := 10
+) -> void:
+	var key := [edge, color, corner]
+	if not _boxes.has(key):
+		var made := StyleBoxFlat.new()
+		made.bg_color = color
+		made.border_color = edge
+		made.set_border_width_all(2)
+		made.set_corner_radius_all(corner)
+		made.shadow_color = Color(0, 0, 0, 0.28)
+		made.shadow_size = 5
+		_boxes[key] = made
+	on.draw_style_box(_boxes[key], box)
+
+
+## A bar with a dark frame. `lost` is a share that has just gone, `extra` one that comes on top.
+static func bar(on: CanvasItem, box: Rect2, share: float, color: Color, lost := 0.0, extra := 0.0) -> void:
+	on.draw_rect(box.grow(2.0), DARK)
+	var width := box.size.x * clampf(share, 0.0, 1.0)
+	if lost > share:
+		var gone := Vector2(box.size.x * minf(lost, 1.0) - width, box.size.y)
+		on.draw_rect(Rect2(box.position + Vector2(width, 0), gone), Color("ffe3a8"))
+	on.draw_rect(Rect2(box.position, Vector2(width, box.size.y)), color)
+	on.draw_rect(Rect2(box.position, Vector2(width, box.size.y * 0.42)), Color(1, 1, 1, 0.26))
+	var foot := box.position + Vector2(0, box.size.y * 0.8)
+	on.draw_rect(Rect2(foot, Vector2(width, box.size.y * 0.2)), Color(0, 0, 0, 0.16))
+	if extra > 0.0:
+		on.draw_rect(Rect2(box.position, Vector2(box.size.x * minf(extra, 1.0), box.size.y * 0.35)), Color.WHITE)
+
+
+## Text becomes smaller when it is wider than `room`.
+static func text(
+	on: CanvasItem, words: String, at: Vector2, points: int, color := Palette.TEXT, end := LEFT,
+	room := 0.0, edge := 5
+) -> void:
+	var width := FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	if room > 0.0 and width > room:
+		points = maxi(int(points * room / width), 8)
+		width = FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	var start := at - Vector2(width * [0.0, 0.5, 1.0][end], 0)
+	if edge > 0:
+		var around := Color(EDGE, EDGE.a * color.a)
+		on.draw_string_outline(FONT, start, words, HORIZONTAL_ALIGNMENT_LEFT, -1, points, edge, around)
+	on.draw_string(FONT, start, words, HORIZONTAL_ALIGNMENT_LEFT, -1, points, color)
+
+
+static func badge(on: CanvasItem, middle: Vector2, radius: float, number: int) -> void:
+	on.draw_circle(middle, radius + 1.0, DARK, true, -1, true)
+	on.draw_circle(middle, radius, Palette.GOLD, false, 2.0, true)
+	text(on, str(number), middle + Vector2(0, radius * 0.5), int(radius * 1.35), Palette.TEXT, MIDDLE, 0.0, 0)
+
+
+## The face of a hero in a ring. `face` may be missing, as in a test without pictures.
+static func portrait(
+	on: CanvasItem, middle: Vector2, radius: float, face: Texture2D, team: int, alive: bool
+) -> void:
+	on.draw_circle(middle + Vector2(0, 2), radius + 5.0, Color(0, 0, 0, 0.3), true, -1, true)
+	on.draw_circle(middle, radius + 3.0, DARK, true, -1, true)
+	on.draw_circle(middle, radius, Palette.DEEP[team].lerp(Palette.TEAM[team], 0.25))
+	if face:
+		var edge := PackedVector2Array()
+		var spots := PackedVector2Array()
+		for i in 40:
+			var way := Vector2.from_angle(i * TAU / 40)
+			edge.append(middle + way * radius)
+			spots.append(Vector2(0.5, 0.5) + way * 0.5)
+		on.draw_colored_polygon(edge, Color.WHITE if alive else Color(0.32, 0.34, 0.4), spots, face)
+	on.draw_circle(middle, radius, Palette.TEAM[team] if alive else Color("59616b"), false, 3.5, true)
+
+
+## A square with the picture of an ability. While it waits, a shade runs around it like a clock.
+static func ability(
+	on: CanvasItem, box: Rect2, name: String, wait: float, full: float, team: int, key := ""
+) -> void:
+	var ready := wait <= 0.0
+	var color := Palette.TEAM[team]
+	var edge := Color(Palette.GOLD, 0.95) if ready else Color(1, 1, 1, 0.22)
+	panel(on, box, edge, Palette.DEEP[team].lerp(color, 0.35 if ready else 0.05), 8)
+	var middle := box.get_center()
+	_sign(on, name, middle, box.size.x * 0.34, Color(1, 1, 1, 1.0 if ready else 0.45))
+	if not ready:
+		var left := clampf(wait / maxf(full, 0.01), 0.0, 1.0)
+		var shade := PackedVector2Array([middle])
+		var half := box.size.x / 2.0 - 2.0
+		for i in 25:
+			var way := Vector2.from_angle(-PI / 2 - TAU * left * i / 24.0)
+			shade.append(middle + way * half / maxf(absf(way.x), absf(way.y)))
+		if left > 0.01:
+			on.draw_colored_polygon(shade, Color(0.01, 0.02, 0.04, 0.62))
+		text(on, str(ceili(wait)), middle + Vector2(0, box.size.y * 0.19), int(box.size.y * 0.52), Palette.TEXT, MIDDLE)
+	if key != "":
+		text(on, key, box.position + Vector2(5, 14), 13, Palette.GOLD)
+
+
+static func _sign(on: CanvasItem, name: String, at: Vector2, r: float, color: Color) -> void:
+	match name:
+		"Lance":  # a spear with two stripes behind it
+			var along := Vector2(0.707, -0.707) * r
+			var aside := Vector2(0.707, 0.707) * r
+			var neck := at + along * 0.35
+			var head := [at + along * 1.3, neck + aside * 0.42, at + along * 0.1, neck - aside * 0.42]
+			on.draw_colored_polygon(PackedVector2Array(head), color)
+			on.draw_line(at + along * 0.2, at - along * 1.15, color, r * 0.2, true)
+			for side: float in [-0.5, 0.5]:
+				var beside := at + aside * side
+				on.draw_line(beside - along * 0.1, beside - along * 0.95, Color(color, 0.55 * color.a), r * 0.13, true)
+		"Slipstep":  # two arrow heads and the wind
+			for i in 2:
+				var tip := at + Vector2(r * (1.05 - i * 0.75), 0)
+				var head := PackedVector2Array([tip + Vector2(-0.6, -0.75) * r, tip, tip + Vector2(-0.6, 0.75) * r])
+				on.draw_polyline(head, Color(color, color.a * (1.0 - 0.35 * i)), r * 0.28, true)
+			for y: float in [-0.35, 0.35]:
+				var wind := at + Vector2(-1.15, y) * r
+				on.draw_line(wind, wind + Vector2(0.65 * r, 0), Color(color, 0.5 * color.a), r * 0.13, true)
+		_:
+			text(on, name.left(2), at + Vector2(0, r * 0.6), int(r * 1.5), color, MIDDLE, 0.0, 0)
+
+
+## A small tower, or a castle.
+static func building(on: CanvasItem, at: Vector2, castle: bool, color: Color) -> void:
+	on.draw_rect(Rect2(at + Vector2(-3.5, -3), Vector2(7, 9)), color)
+	var roof := [at + Vector2(-5.5, -3), at + Vector2(0, -10), at + Vector2(5.5, -3)]
+	on.draw_colored_polygon(PackedVector2Array(roof), color)
+	if castle:
+		on.draw_rect(Rect2(at + Vector2(-8, 0), Vector2(16, 6)), color)

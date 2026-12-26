@@ -33,6 +33,6 @@ func _draw() -> void:
 	_spoke = not world.effects.words.is_empty()
 	for word: Dictionary in world.effects.words:
 		var done: float = word.age / word.life
-		var spot: Vector2 = world.camera.unproject_position(word.at) - Vector2(80, 34 * sqrt(done))
-		var faded := Color(word.color, 1.0 - done * done)
-		Tag.write(self, word.text, spot, 160, word.points, faded)
+		var spot: Vector2 = world.camera.unproject_position(word.at) - Vector2(0, 44 * sqrt(done))
+		var pop := 1.0 + 0.7 * maxf(1.0 - word.age / 0.14, 0.0)
+		Kit.text(self, word.text, spot, int(word.points * pop), Color(word.color, 1.0 - done * done * done), Kit.MIDDLE)

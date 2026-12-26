@@ -47,7 +47,9 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				_burst(chest, Color("ffd98a"), 0.75)
 			if target.kind != "minion":
 				var mine: bool = int(event.source) >= 0
-				_say("%d" % event.amount, _spot(target, 2.4), Palette.GOLD if mine else Palette.TEXT, 17)
+				var beside := Vector3(randf_range(-0.7, 0.7), 0, 0)  # so that numbers do not cover each other
+				var points := clampi(15 + int(event.amount) / 12, 17, 28)
+				_say("%d" % event.amount, _spot(target, 2.4) + beside, Palette.GOLD if mine else Palette.TEXT, points)
 		"death":
 			if target.is_empty():
 				return
@@ -271,9 +273,8 @@ func _quad(size: float) -> QuadMesh:
 
 ## `length` runs behind the node it is added to.
 func _trail(color: Color, width: float, length: float) -> MeshInstance3D:
-	var stripe := Shapes.thing(
-		_quad(1.0), Shapes.paint(TRAIL, {"color": color, "core": color.lerp(Color.WHITE, 0.75), "width": width, "left": 1.0})
-	)
+	var look := {"color": color, "core": color.lerp(Color.WHITE, 0.75), "width": width, "left": 1.0}
+	var stripe := Shapes.thing(_quad(1.0), Shapes.paint(TRAIL, look))
 	stripe.custom_aabb = AABB(Vector3(-1, -1, -0.1), Vector3(2, 2, 1.2))
 	stripe.scale.z = length
 	return stripe

@@ -257,4 +257,4 @@ uv run python -m benchmarks.simulation     # speed of the game, about 15 s
 
 ## Credits
 
-The characters, buildings, trees and rocks are based on free models by **Kay Lousberg** ([kaylousberg.com](https://www.kaylousberg.com), CC0). The [registry](godot_client/assets/registry.toml) lists every file with its origin and licence.
+The characters, buildings, trees and rocks are based on free models by **Kay Lousberg** ([kaylousberg.com](https://www.kaylousberg.com), CC0). The typeface is **Lilita One** by Juan Montoreano (OFL 1.1). The [registry](godot_client/assets/registry.toml) lists every file with its origin and licence.

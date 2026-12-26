@@ -2,7 +2,22 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the display with the health of both heroes, then the shapes of the heroes themselves.
+**Next:** the shapes of the heroes and minions themselves.
+
+## 0.9.4 - 26 December 2026: a display like a finished game
+
+![The display before and after](docs/images/looks/0.9.4.webp)
+
+**Design**
+- The score is at the top: names, kills, the clock, and how much of each tower and base is left.
+- Each hero has a card with its face, level, health in numbers, mana and abilities. The face is a photo of the real 3D model.
+- Lance and Slipstep have pictures. While one waits, a shade runs around it like a clock.
+- A defeated hero's face turns dark and counts down to its return.
+- The map has a frame of its own and shows the two lands, the stream and the lane. It used to lie on top of the castle.
+- Health bars are larger. What was just lost stays bright for a moment before it goes.
+- Damage numbers jump up, grow with the damage, and no longer cover each other.
+- One round, bold typeface for names and numbers (Lilita One).
+- The end of a match has a banner across the whole picture.
 
 ## 0.9.3 - 26 December 2026: shots you can read
 

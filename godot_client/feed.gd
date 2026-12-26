@@ -31,7 +31,7 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, time: float,
 
 ## Lines end at `corner.x`, so they sit well at the right edge.
 func draw(on: CanvasItem, corner: Vector2, time: float, speed: float) -> void:
-	var font := ThemeDB.fallback_font
+	var font := Kit.FONT
 	var y := corner.y
 	for line in _lines:
 		var left: float = 1.0 - (time - line.time) / (SECONDS * speed)
@@ -40,12 +40,12 @@ func draw(on: CanvasItem, corner: Vector2, time: float, speed: float) -> void:
 		var strength := clampf(left * 4.0, 0.0, 1.0)
 		var width := 0.0
 		for part: Array in line.parts:
-			width += font.get_string_size(part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			width += font.get_string_size(part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var x := corner.x - width
-		on.draw_rect(Rect2(x - 10, y - 16, width + 20, 23), Color(Palette.PANEL, 0.7 * strength))
+		on.draw_rect(Rect2(x - 10, y - 17, width + 20, 24), Color(Palette.PANEL, 0.75 * strength))
 		for part: Array in line.parts:
 			on.draw_string(
-				font, Vector2(x, y), part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(part[1], strength)
+				font, Vector2(x, y), part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(part[1], strength)
 			)
-			x += font.get_string_size(part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			x += font.get_string_size(part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		y += 26.0

@@ -19,6 +19,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 The plan and what it is based on: [asset pipeline audit](docs/ASSET_PIPELINE_AUDIT.md).
 
+### 0.9.4 - 2026-12-26: a display like a finished game
+
+- **A new display for duels:** score plate, a card for each hero with a photo of its model, pictures for the abilities, and a framed map. Teams keep their lists, in the new style.
+- Health bars show what was just lost. Numbers jump, grow with the damage and keep apart.
+- The display is painted only when it changes, ten times a second at most, and is one flat picture in between (`sheet.gd`). So all of this costs 0.05 ms of the processor for a picture; without it, 0.3 ms.
+- `kit.gd` holds the pieces that everything on the display is drawn with. New typeface: Lilita One, licence OFL 1.1, which the registry now allows for fonts.
+
 ### 0.9.3 - 2026-12-26: shots you can read
 
 - **New effects for everything that happens:** arrows with trails, a shining Lance, a stripe and dust for Slipstep, burning tower shots, bursts, sparks and dust, stones from a falling tower, pillars of light. They used to be plain balls.

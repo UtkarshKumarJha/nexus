@@ -7,6 +7,10 @@
 [ext_resource type="Script" path="res://orders.gd" id="5"]
 [ext_resource type="Script" path="res://speeds.gd" id="6"]
 [ext_resource type="Script" path="res://bars.gd" id="7"]
+[ext_resource type="Script" path="res://sheet.gd" id="8"]
+
+[sub_resource type="CanvasItemMaterial" id="1"]
+blend_mode = 4
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -30,7 +34,23 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("7")
 
-[node name="Hud" type="Control" parent="Screen"]
+[node name="Sheet" type="TextureRect" parent="Screen"]
+material = SubResource("1")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+script = ExtResource("8")
+
+[node name="View" type="SubViewport" parent="Screen/Sheet"]
+disable_3d = true
+transparent_bg = true
+handle_input_locally = false
+size_2d_override_stretch = true
+render_target_update_mode = 0
+
+[node name="Hud" type="Control" parent="Screen/Sheet/View"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

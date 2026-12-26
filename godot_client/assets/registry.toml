@@ -1,7 +1,7 @@
 # Where every file in this folder comes from. tests/test_assets.py fails for a file without an entry.
 #
 # This repository is public, so only these licences may enter it: CC0-1.0, CC-BY-4.0 with a visible
-# credit, and "own" for what was made for NEXUS. Never: non-commercial or no-derivatives licences,
+# credit, OFL-1.1 for fonts, and "own" for what was made for NEXUS. Never: non-commercial or no-derivatives licences,
 # raw Mixamo files, or anything taken from another game. For a generated model, `changed` also names
 # the tool, the plan it was made with and the terms on that day.
 
@@ -41,3 +41,13 @@ files = ["world/pattern.png"]
 author = "NEXUS"
 licence = "own"
 changed = "Repeats without a seam. Red: distance to the gap between paving stones. Green: a number for each stone. Blue and alpha: noise"
+
+[[work]]
+title = "Lilita One"
+files = ["fonts/LilitaOne-Regular.ttf"]
+author = "Juan Montoreano"
+source = "https://github.com/google/fonts/tree/main/ofl/lilitaone"
+version = "0b0341118873"
+licence = "OFL-1.1"
+text = "licences/lilita-one.txt"
+changed = "Nothing. A changed version would need another name"

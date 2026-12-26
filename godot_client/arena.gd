@@ -90,7 +90,8 @@ func _init(map: Dictionary) -> void:
 	_map = map
 	_half = Vector2(map.half_length, map.half_width)
 	_chance.seed = 7
-	_shade = Image.create_empty(int(2 * (_half.x + FOREST) * DETAIL), int(2 * (_half.y + FOREST) * DETAIL), false, Image.FORMAT_RGBA8)
+	var room := Vector2i(2.0 * (_half + Vector2.ONE * FOREST) * DETAIL)
+	_shade = Image.create_empty(room.x, room.y, false, Image.FORMAT_RGBA8)
 	_homes()
 	_crossings()
 	_forest()
@@ -104,9 +105,8 @@ func _ground() -> void:
 	for i in plan.get_width():
 		for j in plan.get_height():
 			var spot := (Vector2(i, j) + Vector2.ONE * 0.5) / DETAIL - _half
-			plan.set_pixel(
-				i, j, Color(_edge(_to_lane(spot), _map.river.bridge), _edge(_to_square(spot), 0.0), _edge(_to_deck(spot), 0.0))
-			)
+			var lane := _edge(_to_lane(spot), _map.river.bridge)
+			plan.set_pixel(i, j, Color(lane, _edge(_to_square(spot), 0.0), _edge(_to_deck(spot), 0.0)))
 	var bends := Image.create(_map.river.x.size(), 1, false, Image.FORMAT_RH)
 	for i in bends.get_width():
 		bends.set_pixel(i, 0, Color(_map.river.x[i], 0, 0))

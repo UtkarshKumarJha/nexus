@@ -5,7 +5,7 @@ extends Node
 @onready var orders: Node = $Orders
 @onready var world: Node3D = $World
 @onready var bars: Control = $Screen/Bars
-@onready var hud: Control = $Screen/Hud
+@onready var hud: Control = $Screen/Sheet/View/Hud
 @onready var speeds: HBoxContainer = $Screen/Speeds
 
 
