@@ -42,7 +42,7 @@ The same agent at four ages, against the same bot, at the same moment of the mat
 | Hunter, a bot that chases heroes, **never met in training** | 200 of 200 won | 200 | 200 |
 | Random moves | 200 of 200 won | 200 | 200 |
 
-**Since then the game has grown,** and these three cannot play it any more: heroes have ultimates, heals and a way home now. The first agent for the new rules had a quarter of an hour of training on one processor core. It wins 100 of 100 matches against the pusher and 72 against the hunter, and it heals and goes home when it is hurt. [All numbers](docs/experiments/2026-12-26-whole-hero.md)
+**Since then the game has grown,** and these three cannot play it any more: heroes have ultimates, heals and a way home now. The first three agents for the new rules had a quarter of an hour of training each, on one processor core. They win 94 to 100 of 100 matches against the pusher and 72 to 94 against the hunter, and they heal and go home when they are hurt. [All numbers](docs/experiments/2026-12-26-whole-hero.md)
 
 What agents are still bad at:
 

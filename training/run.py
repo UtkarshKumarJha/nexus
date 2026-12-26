@@ -47,6 +47,7 @@ class RunConfig:
     lessons: int = 0  # updates in which the pusher gives advice, fading from full weight to none
     home: float = 0.0  # reward for each second at home at the start of the run, fading to none
     home_updates: int = 200
+    on_time: float = 1.0  # what a win or loss on time counts, against 1 for a destroyed base
     explore: float = 0.0  # more weight for entropy at the start of the run, fading to none
     explore_updates: int = 200
     updates: int = 1000
@@ -113,6 +114,7 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
                 group["lr"] = config.ppo.learning_rate * (1 - (number - 1) / config.updates)
             lesson = fading(number, config.lessons)
             lane.matches.home = config.home * fading(number, config.home_updates)
+            lane.matches.on_time = config.on_time
             entropy = config.ppo.entropy + config.explore * fading(number, config.explore_updates)
             ppo = replace(config.ppo, entropy=entropy)
             row = {"update": number} | improve(policy, optimiser, lane, ppo, lesson)
@@ -255,6 +257,7 @@ def main() -> None:
     parser.add_argument("--lessons", type=int, default=0, help="updates with a bot's advice")
     parser.add_argument("--home", type=float, default=0.0, help="reward per second at home")
     parser.add_argument("--home-updates", type=int, default=200, help="until it has faded")
+    parser.add_argument("--on-time", type=float, default=1.0, help="worth of a win on time")
     parser.add_argument("--explore", type=float, default=0.0, help="more entropy at the start")
     parser.add_argument("--explore-updates", type=int, default=200, help="until it has faded")
     parser.add_argument("--discount", type=float, default=PPOConfig().discount)
@@ -275,6 +278,7 @@ def main() -> None:
         lessons=given.lessons,
         home=given.home,
         home_updates=given.home_updates,
+        on_time=given.on_time,
         explore=given.explore,
         explore_updates=given.explore_updates,
         updates=given.updates,

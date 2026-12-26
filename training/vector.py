@@ -33,6 +33,7 @@ from simulation import (
     DECISION_TICKS,
     EVENT,
     Action,
+    Kind,
     MatchConfig,
     Outcome,
     Team,
@@ -96,6 +97,7 @@ class Matches:
         self.config = config or MatchConfig()
         self.discount, self.rewards = discount, rewards
         self.home = 0.0  # reward for each second at home, for beginners: training/run.py
+        self.on_time = 1.0  # what a win on time is worth, if a destroyed base is worth 1
         self.players = np.tile(np.array(players, np.int64), self.config.heroes_per_team)
         self._seeds = np.random.default_rng(seed)
 
@@ -140,6 +142,7 @@ class Matches:
             self.discount,
             int(self.rewards),
             self.home,
+            self.on_time,
             self.reward_parts,
             self.stats,
         )
@@ -215,6 +218,7 @@ def _play(
     discount: float,
     rewards: int,
     home: float,
+    on_time: float,
     parts: Array,
     stats: Array,
 ) -> None:
@@ -232,9 +236,18 @@ def _play(
             discount,
             rewards,
             home,
+            on_time,
             parts[i],
             stats[i],
         )
+
+
+@njit(cache=True)
+def _base_fell(units: Records) -> bool:
+    for unit in units:
+        if unit["kind"] == Kind.BASE and unit["hp"] <= 0.0:
+            return True
+    return False
 
 
 @njit(cache=True)
@@ -251,6 +264,7 @@ def _play_one(
     discount: float,
     rewards: int,
     home: float,
+    on_time: float,
     parts: Array,
     stats: Array,
 ) -> tuple[Outcome, int]:
@@ -292,9 +306,12 @@ def _play_one(
         earned += own
         for seat in range(seats):
             earned[seat, 2] += recovery(units[seat], hp[seat], rules)
+    late = outcome != Outcome.ONGOING and not _base_fell(units)
     for seat in range(seats):
         standing(units, rules, seat, after[seat])
         reward(before[seat], after[seat], outcome, units[seat]["team"], discount, parts[seat])
+        if late:
+            parts[seat, 0] *= on_time
         if rewards != Rewards.HINTS:
             parts[seat, 1:] = earned[seat]
         if units[seat]["hp"] > 0.0 and at_home(units[seat], rules):

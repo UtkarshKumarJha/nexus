@@ -8,7 +8,7 @@ from agents.arena import play_match
 from agents.scripted import pusher, random
 from environment.parallel import NexusLane
 from environment.rewards import PARTS
-from simulation import MatchConfig, Outcome, new_match
+from simulation import Kind, MatchConfig, Outcome, Team, new_match
 from training.vector import Matches, Player, Rewards
 
 SHORT = MatchConfig(time_limit=30.0)
@@ -133,3 +133,18 @@ def test_beginners_can_be_paid_for_every_second_at_home() -> None:
         extra += (paid.reward_parts - plain.reward_parts).sum(axis=2)[0]
     assert extra[0] == pytest.approx(0.020)  # the idle bot never leaves
     assert 0.0 < extra[1] < 0.004  # the pusher is on its way after a moment
+
+
+@pytest.mark.parametrize("bases_stand", [True, False])
+def test_a_win_on_time_can_be_worth_less_than_a_destroyed_base(bases_stand: bool) -> None:
+    matches = Matches([(Player.LEARNER, Player.LEARNER)], seed=7, config=SHORT)
+    matches.on_time = 0.5
+    units = matches.entities[0]
+    where = np.flatnonzero((units["kind"] == Kind.BASE) & (units["team"] == Team.RED))
+    units["hp"][where] = 1.0 if bases_stand else 0.0
+    nothing = np.zeros((1, 2, 3), np.int64)
+    while not matches.step(nothing).any():
+        assert (matches.reward_parts[0, :, 0] == 0.0).all()
+    assert matches.outcomes[0] == Outcome.BLUE_WIN
+    worth = 0.5 if bases_stand else 1.0
+    assert matches.reward_parts[0, :, 0].tolist() == [worth, -worth]
