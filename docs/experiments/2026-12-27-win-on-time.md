@@ -16,7 +16,20 @@ uv run python -m training.run b1-half101 --seed 101 --start a1-plain101 --oppone
 
 The hunter stays out of the decision, because it is the bot no agent trains with. Its results are reported.
 
-**Result:** not run yet.
+**Result: passed.** Half pay is the recipe for self-play from now on. Code `9cb320d`, 500 updates and about 12 minutes for each run.
+
+| | Comparison, seeds 101, 102, 103 | Half pay, seeds 101, 102, 103 | Average | Rule |
+|---|---|---|---|---|
+| Won by destroying the base: pusher | 3, 5, 2% | 12, 19, 60% | | |
+| Won by destroying the base: own beginner | 5, 5, 1% | 18, 6, 37% | | |
+| Both together | 4, 5, 2% | 15, 13, 48% | 3% to **25%** | at least 10 points more: yes |
+| Won against the pusher | 100, 98, 94% | 100, 100, 100% | 97% to 100% | at most 5 points less: yes |
+| Score against the comparison agent | | 82, 74, 80% | **79%** | at least 45%: yes |
+| *Reported only:* won against the hunter | 72, 94, 78% | 100, 97, 100% | 81% to **99%** | |
+
+- **They are better at everything, not only at finishing.** Each beats its comparison agent, and none is weaker against the hunter any more.
+- **How much more they finish depends on luck.** Seed 103 gained 47 points, 101 gained 11 and 102 only 8.
+- **Equal opponents still never finish.** Against the comparison agents, 1 to 3% of the matches ended with a destroyed base.
 
 ## Second round: nothing for a win on time
 

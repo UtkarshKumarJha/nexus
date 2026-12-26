@@ -21,6 +21,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.4 - 2026-12-27: agents that attack
+
+- **A win on time can pay less than a destroyed base** (`--on-time 0.5`), and self-play uses that now. Three agents trained with it win 100% against the pusher, 99% against the hunter they never met, instead of 81%, and beat the agents trained without it 79 to 21. They destroy the base in 25% of the measured matches instead of 3%. [The experiment](docs/experiments/2026-12-27-win-on-time.md), with its rule written first.
+- **Three seeds of the first training for the whole hero,** instead of one. [The numbers](docs/experiments/2026-12-26-whole-hero.md)
+- **Health bars of heroes make room for each other.**
+
 ### 0.11.3 - 2026-12-27: a first agent for the whole hero
 
 - **The first agents trained with ultimates, heals and recall.** After 14 minutes on one core, one wins 100 of 100 matches against the pusher and 72 of 100 against the hunter. It heals and goes home when it is hurt, long after its lessons ended. It hardly ever destroys a base. One seed only. [The experiment](docs/experiments/2026-12-26-whole-hero.md)

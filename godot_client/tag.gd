@@ -8,6 +8,7 @@ const BUILDING := Vector2(112, 10)
 const SMALL := Vector2(38, 5)
 const FALLS := 0.5  ## share of the bar in a second, for the part that was just lost
 
+var raised := 0.0  ## pixels, to make room for the bar of somebody in front
 var _unit := {}
 var _lost := 0.0  ## share of health until a moment ago
 var _shown := []  ## what is drawn now, in pixels

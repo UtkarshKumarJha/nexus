@@ -2,7 +2,12 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the same weight for minions in large fights, where many bars and bodies still cover each other.
+**Next:** measure what the new effects cost, then more life in the bodies: breathing, looking around, turning the head to an enemy.
+
+## 0.11.4 - 27 December 2026: bars that make room
+
+**Design**
+- **Health bars of heroes no longer cover each other.** In a crowd they slide apart, whoever stands further back has the higher one. Bars of heroes lie over those of minions.
 
 ## 0.11.3 - 27 December 2026: blows you can feel
 
