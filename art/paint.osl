@@ -225,7 +225,7 @@ shader hide(
 
 shader steel(
 	color tint = color(0.52, 0.54, 0.57), color dirt = color(0.05, 0.045, 0.04), float worked = 0, float ruin = 0.5,
-	float edge = 1, float tone = 0.5, vector cell = 0,
+	float dye = 0, float edge = 1, float tone = 0.5, vector cell = 0,
 	output color Col = 0, output float Rough = 0.35, output float Height = 0, output color Glow = 0, output float Dye = 0
 ) {
 	float cloud = fbm(P * 14 + tone * 9, 5), scratch = ridge(point(P[0] * 60, P[1] * 9, P[2] * 60), 3);
@@ -237,6 +237,7 @@ shader steel(
 	Col = mix(Col, dirt, 0.75 * knot);
 	Col = mix(Col, tint * 1.35, 0.4 * ramp(0.62, 0.72, scratch));
 	Height = cloud - 1.5 * knot; Rough = 0.32 + 0.35 * cloud + 0.3 * knot;
+	Dye = dye * ramp(0.006, 0.020, edge + 0.010 * cloud) * (1 - 0.7 * ramp(0.60, 0.72, scratch)); // worn off where it rubs
 }
 
 shader weave(
@@ -254,6 +255,22 @@ shader weave(
 	Col = mix(Col, color(0.12, 0.095, 0.065), 0.5 * clamp(dust, 0, 1)); Dye *= 1 - 0.4 * clamp(dust, 0, 1);
 	Col *= 1 - 0.4 * ramp(0.005, 0.001, edge);
 	Height = net + 3 * cloud + knot; Rough = 0.9;
+}
+
+// A painted shield with the sign of the banners. `cell`: from the top to the bottom, and across.
+shader enamel(
+	color sign = color(0.72, 0.60, 0.36), vector cell = 0, float edge = 1, float tone = 0.5,
+	output color Col = 0, output float Rough = 0.4, output float Height = 0, output color Glow = 0, output float Dye = 0
+) {
+	float a = fabs(cell[1]), b = cell[0], cloud = fbm(P * 12, 5);
+	float w = (b - 0.40) * 2.4;
+	float wing = step(fabs(w + 0.35 - 0.9 * a), 0.12 + 0.16 * a) * step(a, 0.72) * step(0.13, a);
+	float drop = step(a * 1.9 + fabs(w - 0.05), 0.46) - step(a * 1.9 + fabs(w - 0.05), 0.18);
+	float worn = ramp(0.20, 0.42, fbm(P * 17 + 9, 5)) + ramp(0.020, 0.004, edge + 0.008 * fbm(P * 50, 3));
+	float shown = clamp(wing + drop, 0, 1);
+	Col = mix(color(0.40) * (0.85 + 0.5 * cloud), sign * (0.9 + 0.4 * cloud), shown);
+	Col = mix(Col, color(0.20, 0.19, 0.18), 0.8 * clamp(worn, 0, 1));
+	Dye = (1 - shown) * (1 - 0.8 * clamp(worn, 0, 1)); Height = cloud + 2 * shown; Rough = 0.4 + 0.3 * worn;
 }
 
 // `cell`: from the root to the tip, and across. A kestrel is red-brown with dark bars.

@@ -15,7 +15,9 @@ Scripts that build NEXUS in [Blender](https://www.blender.org) 5.1 without a win
 | `duel.json` | The map as the simulation describes it |
 | `body.py` | The free body of MakeHuman, our skeleton, and movements carried over to it |
 | `tailor.py` | Clothes and armour on a body: shells, cuffs, sheets, feathers |
-| `people.py` | The characters: what each one wears, and which movements it has |
+| `wardrobe.py` | What characters have in common: materials, boots, hoods, skirts, feathers |
+| `kestrel.py`, `minions.py` | What each one wears and carries |
+| `people.py` | Who there is, how they are built, and which movements they have |
 | `figure.py` | Bakes a character's light and colours, and writes its model |
 
 A rough view of the whole map takes about a minute on a laptop:
@@ -38,3 +40,5 @@ A character takes half a minute. `BODY` is an unpacked copy of [MPFB 2.0.18](htt
 ```bash
 blender -b --factory-startup --python art/people.py -- BODY CLIPS make godot_client/assets/characters kestrel 1024 64
 ```
+
+Minions (`guard`, `acolyte`) are small in the picture, so 512 is enough for them.

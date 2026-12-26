@@ -1,0 +1,221 @@
+"""What characters have in common: materials, and pieces such as skirts, boots and hoods."""
+
+import math
+
+import numpy as np
+from body import NAMES
+from forge import smooth, tube
+from tailor import AHEAD, UP, Outfit, folds, normals, thinned, unit, unrolled
+
+LEGS = tuple(f"{b}.{s}" for b in ("upperleg", "lowerleg", "foot", "toes") for s in "lr")
+ARMS = tuple(f"{b}.{s}" for b in ("upperarm", "lowerarm", "hand") for s in "lr")
+TRUNK = ("hips", "spine", "chest", "shoulder.l", "shoulder.r", "neck")
+MACRO = "macrodetails/"
+BRASS, STEEL, DARK = (0.80, 0.52, 0.22), (0.56, 0.58, 0.62), (0.16, 0.165, 0.18)
+
+# Materials: a shader of paint.osl with its numbers, how deep its relief is, metal or not, its glow.
+PAINTS = {
+    "leather": ("hide", {}, 0.0015, 0, 0),
+    "boots": (
+        "hide",
+        {"dark": (0.026, 0.018, 0.013), "bright": (0.105, 0.066, 0.042)},
+        0.0015,
+        0,
+        0,
+    ),
+    "glove": (
+        "hide",
+        {"dark": (0.030, 0.021, 0.015), "bright": (0.12, 0.076, 0.048), "seam": 0.0},
+        0.0015,
+        0,
+        0,
+    ),
+    "trousers": ("weave", {"thread": (0.075, 0.068, 0.060), "dye": 0.12}, 0.001, 0, 0),
+    "shirt": ("weave", {"thread": (0.13, 0.12, 0.105), "dye": 0.15}, 0.001, 0, 0),
+    "cloth": ("weave", {"band": 1.0}, 0.001, 0, 0),
+    "scarf": ("weave", {}, 0.001, 0, 0),
+    "brass": ("steel", {"tint": BRASS, "dirt": (0.07, 0.040, 0.016)}, 0.001, 1, 0),
+    "steel": ("steel", {"tint": STEEL}, 0.001, 1, 0),
+    "plate": ("steel", {"tint": STEEL, "dye": 0.8}, 0.001, 1, 0),
+    "blackened": ("steel", {"tint": DARK, "worked": 0.6}, 0.001, 1, 0),
+    "feather": ("plume", {}, 0.0006, 0, 0),
+    "down": ("plume", {"tip": 0.55, "bars": 3.0}, 0.0006, 0, 0),
+    "crest": ("plume", {"tip": 0.30, "bars": 4.0}, 0.0006, 0, 0),
+    "flight": ("plume", {"tip": 0.70, "bars": 9.0}, 0.0006, 0, 0),
+    "skin": ("flesh", {}, 0.0004, 0, 0),
+    "eye": ("eyes", {}, 0, 0, 0),
+    "wood": ("shaft", {}, 0.0008, 0, 0),
+    "string": ("plain", {"one": (0.7, 0.66, 0.55), "two": (0.5, 0.46, 0.36)}, 0, 0, 0),
+    "gem": ("gem", {}, 0, 0, 1),
+    "mail": ("steel", {"tint": (0.27, 0.275, 0.29), "worked": 1.0}, 0.002, 1, 0),
+    "enamel": ("enamel", {}, 0.0015, 0, 0),
+    "plume": ("plume", {"tip": -0.3, "bars": 0.0}, 0.0006, 0, 0),
+    "robe": ("weave", {"thread": (0.105, 0.092, 0.115), "dye": 0.3}, 0.001, 0, 0),
+    "void": ("plain", {"one": (0.004, 0.004, 0.006), "two": (0.002, 0.002, 0.003)}, 0, 0, 0),
+}
+
+
+def ring(turns: np.ndarray, axis: np.ndarray, size: float) -> np.ndarray:
+    side = unit(np.cross(axis, AHEAD if abs(axis[2]) < 0.9 else UP))
+    return size * (np.cos(turns)[:, None] * side + np.sin(turns)[:, None] * np.cross(axis, side))
+
+
+def pipe(o: Outfit, coat: str, line, radius, bone=None, sides=8, **fields) -> None:
+    line = np.asarray(line, dtype=float)
+    points, faces, way = tube(line, np.broadcast_to(radius, len(line)), sides)
+    flat = unrolled(points.reshape(len(line), sides, 3), ring=True)
+    o.add(coat, points, faces, bone, uv=flat, cell=np.stack([way, way * 0, way * 0], 1), **fields)
+
+
+def tab(o: Outfit, coat: str, sides, top, length, flare, columns, rows=5, lift=0.02, cut=None, **f):
+    """A piece of a skirt between two angles: 0 is ahead, positive to the left."""
+    angles = np.linspace(*sides, columns)[::-1]  # so that its front looks outwards
+    net = []
+    for s in np.linspace(0, 1, rows):
+        long = length * (np.ones(columns) if cut is None else cut(np.linspace(-1, 1, columns)))
+        y = top - length * s
+        reach, front, side = o.hull(np.array([0, y, 0]), UP, angles, ("hips", "spine", *LEGS))
+        first = reach if s == 0 else first  # noqa: F821
+        reach = np.maximum(reach, first * 0.97) + lift + flare * s**1.3
+        reach = reach + 0.012 * s * np.sin(angles * 9 + 1.3)
+        row = np.cos(angles)[:, None] * front + np.sin(angles)[:, None] * side
+        net.append(row * reach[:, None] + np.stack([0 * angles, top - long * s, 0 * angles], 1))
+    net = np.array(net)
+    x, s = net[..., 0].ravel(), np.repeat(np.linspace(0, 1, rows), columns)
+    table = np.zeros((rows * columns, len(NAMES)))
+    left, pull = smooth(-0.09, 0.09, x), 0.85 * smooth(0, 0.8, s)
+    table[:, NAMES.index("hips")] = 1 - pull
+    low = 0.75 * smooth(-0.52, -0.2, s * length - top)
+    for bone, much in (("upperleg", 1 - low), ("lowerleg", low)):  # a long skirt follows both
+        table[:, NAMES.index(f"{bone}.l")] = pull * left * much
+        table[:, NAMES.index(f"{bone}.r")] = pull * (1 - left) * much
+    across = np.abs(np.linspace(-1, 1, columns)) * abs(sides[1] - sides[0]) * 0.09
+    border = np.minimum(
+        abs(sides[1] - sides[0]) * 0.09 - across[None],
+        (1 - np.linspace(0, 1, rows)[:, None]) * length,
+    )
+    o.sheet(coat, net, table, edge=border, **f)
+
+
+def outline(points: np.ndarray) -> np.ndarray:
+    """The hull of flat points, in order."""
+    order = sorted(map(tuple, points.round(4)))
+
+    def half(row):
+        made = []
+        for p in row:
+            while len(made) > 1:
+                (ax, ay), (bx, by) = np.subtract(made[-1], made[-2]), np.subtract(p, made[-2])
+                if ax * by - ay * bx > 0:
+                    break
+                made.pop()
+            made.append(p)
+        return made[:-1]
+
+    return np.array(half(order) + half(order[::-1]))
+
+
+def bare(o: Outfit, coat: str, bone: str, share: float, lift: float = 0.0, keep=None) -> None:
+    """A part of the body itself: a face, or hands in gloves."""
+    lead = o.body.weights[:, NAMES.index(bone)] > 0.5
+    faces = o.bare[lead[o.bare].any(1)]
+    if keep is not None:
+        faces = faces[keep(o.body.points)[faces].all(1)]
+    points, corners = thinned(o.body.points, faces, share)
+    points = points + normals(points, [corners]) * lift
+    o.add(coat, points, corners, bone)
+
+
+def boots(o: Outfit, coat: str, height: float, lift: float = 0.014) -> None:
+    o.shell(
+        coat,
+        lambda p: height - p[:, 1],
+        lambda p: lift + 0.6 * folds(p, 7, 0.006),
+        soften=2,
+        thin=0.6,
+    )
+    for side in "lr":
+        lead = np.isin(o.leader, (f"foot.{side}", f"toes.{side}")) & (o.dense[:, 1] < 0.06)
+        shape = outline(o.dense[lead][:, (0, 2)])
+        middle = shape.mean(0)
+        shape = (
+            middle
+            + (shape - middle) * (1 + 0.016 / np.linalg.norm(shape - middle, axis=1))[:, None]
+        )
+        n = len(shape)
+        rings = [np.insert(shape, 1, y, 1) for y in (0.0, 0.022)]
+        index = np.arange(n)
+        band = np.stack([index, index + n, np.roll(index, -1) + n, np.roll(index, -1)], 1)
+        ahead = shape[:, 1] > o.joint[f"toes.{side}"][2]
+        table = np.zeros((2 * n, len(NAMES)))
+        table[:, NAMES.index(f"foot.{side}")] = np.tile(~ahead, 2)
+        table[:, NAMES.index(f"toes.{side}")] = np.tile(ahead, 2)
+        o.add("boots", np.concatenate(rings), band, table)
+
+
+def hood(o: Outfit, coat: str, rings, drop: float = -0.6, columns: int = 15) -> np.ndarray:
+    """Cloth over the head. A ring is: height and depth of its top, half its width, height and
+    depth of its lower ends."""
+    turn = np.linspace(drop, math.pi - drop, columns)
+    part = (np.sin(turn) - math.sin(drop)) / (1 - math.sin(drop))
+    net = []
+    for high, far, wide, low, near in rings:
+        net.append(
+            np.stack(
+                [wide * np.cos(turn), low + (high - low) * part, near + (far - near) * part], 1
+            )
+        )
+    net = np.array(net)
+    flat = net.reshape(-1, 3)
+    flat = flat + unit(flat - [0, 1.68, 0]) * (folds(flat, 8, 0.007, seed=3))[:, None]
+    net = flat.reshape(net.shape)
+    table = np.zeros((len(flat), len(NAMES)))
+    head = smooth(1.50, 1.60, flat[:, 1])
+    table[:, NAMES.index("head")] = head
+    table[:, NAMES.index("chest")] = 1 - head
+    rows = len(rings)
+    edge = np.repeat(np.linspace(0, 0.25, rows), columns).reshape(rows, columns)
+    o.sheet(coat, net[:, ::-1], table, edge=edge, back=0.007)
+    rim = net[0] + [0, 0, 0.002]
+    front = np.concatenate([rim, rim])
+    front[columns:] = net[0] - unit(net[0] - [0, 1.68, net[0].mean(0)[2]]) * 0.007
+    index = np.arange(columns - 1)
+    band = np.stack([index, index + columns, index + columns + 1, index + 1], 1)
+    o.add(
+        coat,
+        front,
+        np.concatenate([band, band[:, ::-1]]),
+        np.tile(table[:columns], (2, 1)),
+        edge=0.0,
+    )
+    return net
+
+
+def above(o: Outfit, x: float, z: float) -> float:
+    """How high the shoulders are at this spot."""
+    far = np.hypot(o.dense[:, 0] - x, o.dense[:, 2] - z)
+    near = o.dense[(far < 0.045) & ~np.isin(o.leader, ("head", "neck"))]
+    return float(near[:, 1].max()) if len(near) else 0.0
+
+
+def mantle(o: Outfit, rows, coat: str = "down", seed: int = 1) -> None:
+    """Feathers around the shoulders. A row is: distance from the neck, length, width, how many."""
+    chance = np.random.default_rng(seed)
+    for k, (near, length, width, many) in enumerate(rows):
+        for i in range(many):
+            a = 2 * math.pi * (i + 0.5 * (k % 2)) / many
+            way = np.array([1.28 * math.sin(a), 0, 0.92 * math.cos(a)])
+            root, tip = way * near, way * (near + length)
+            root[1] = max(above(o, root[0], root[2]), 1.46) + 0.012 + 0.010 * k
+            high = above(o, tip[0], tip[2])
+            tip[1] = max(high + 0.022, root[1] - 0.85 * length)
+            down = unit(tip - root)
+            out = np.cross(np.cross(down, UP), down)
+            o.feather(
+                coat,
+                root,
+                down + chance.normal(0, 0.05, 3),
+                out,
+                length * chance.uniform(0.9, 1.12),
+                width, 0.10, tone=chance.random(), rows=4,
+            )  # fmt: skip

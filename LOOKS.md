@@ -2,7 +2,19 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the sword and mage minions with real proportions, then Bastion and Willow, effects of the abilities, and new pictures for the README.
+**Next:** Bastion and Willow with real proportions, then effects of the abilities, and new pictures for the README.
+
+## 0.10.2 - 26 December 2026: real soldiers
+
+Top left before, top right the same moment now, below both of them from near:
+
+![The same fight with the old and the new minions, and the new ones from near](docs/images/looks/0.10.2.webp)
+
+**Characters**
+- **The guard:** plate armour over mail, a closed helmet with a plume, a long shield with the sign of the team, a sword. Helmet and shoulders wear the team's colour, rubbed off down to the steel.
+- **The acolyte:** a long robe, two lights under a deep hood, a crescent with three crystals behind the head, a book on the belt, and a crystal in the claws of a staff. The shots come from that crystal.
+- Both have real proportions and movements of their own: they guard, run, strike, flinch, cheer and fall.
+- **Kestrel** is cleaner: the small dark spots on feathers and cloth are gone.
 
 ## 0.10.1 - 26 December 2026: smooth
 

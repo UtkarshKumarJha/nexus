@@ -1,6 +1,6 @@
 # Models and pictures
 
-The world of the 1v1 map (`world/duel/`) and Kestrel are our own: the scripts in [`art/`](../../art/README.md) make them in Blender. Kestrel stands on the free body of [MakeHuman](http://www.makehumancommunity.org) and moves with clips of [Mesh2Motion](https://mesh2motion.org), both CC0.
+The world of the 1v1 map (`world/duel/`), Kestrel and the minions are our own: the scripts in [`art/`](../../art/README.md) make them in Blender. They stand on the free body of [MakeHuman](http://www.makehumancommunity.org) and move with clips of [Mesh2Motion](https://mesh2motion.org), both CC0.
 
 The other characters, and the buildings, trees and rocks of the 3v3 map, are by **Kay Lousberg**, [kaylousberg.com](https://www.kaylousberg.com), licensed [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): free for every use.
 

@@ -17,6 +17,7 @@ from body import BONES, NAMES, PARENT, Clip, Mover, quaternion, turned
 from forge import mesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from tailor import BACK
 
 Array = np.ndarray
 SIZE = 1.28  # a person is this much larger in the game, so 2.3 high without a hat
@@ -96,7 +97,9 @@ def drop_hidden(thing, reach: float = 0.035) -> int:
         up = face.normal
         side = up.orthogonal().normalized()
         third = up.cross(side)
-        start = face.center + up * 0.0008
+        # A bent face reaches above its own middle.
+        bend = max(abs((made.vertices[i].co - face.center) @ up) for i in face.vertices)
+        start = face.center + up * (bend + 0.0008)
         if all(
             tree.ray_cast(start, side * r[0] + third * r[1] + up * r[2], reach)[0] is not None
             for r in rays
@@ -131,8 +134,8 @@ def pack(thing) -> None:
     layer = made.uv_layers.active.data
     for i in np.flatnonzero(twin):
         ours, theirs = made.polygons[i], made.polygons[front[-int(pair[i])]]
-        for a, b in zip(ours.loop_indices, reversed(theirs.loop_indices), strict=True):
-            layer[a].uv = layer[b].uv + Vector((1.0, 0.0))
+        for a, b in zip(ours.loop_indices, BACK, strict=True):
+            layer[a].uv = layer[theirs.loop_start + b].uv + Vector((1.0, 0.0))
     made.set_sharp_from_angle(angle=math.radians(50))
 
 
@@ -174,19 +177,21 @@ def painted(thing, pixels: int, samples: int) -> Array:
     image = bpy.data.images.new("paint", pixels, pixels, alpha=True, float_buffer=True)
     image.colorspace_settings.name = "Non-Color"
 
-    def bake(kind: str, many: int) -> Array:
+    def bake(kind: str, many: int, **more) -> Array:
         for coat in thing.data.materials:
             nodes = coat.node_tree.nodes
             slot = nodes.get("picture") or nodes.new("ShaderNodeTexImage")
             slot.name, slot.image = "picture", image
             nodes.active = slot
         scene.cycles.samples = many
-        bpy.ops.object.bake(type=kind, use_clear=True)
+        bpy.ops.object.bake(type=kind, use_clear=True, **more)
         found = np.empty(pixels * pixels * 4, np.float32)
         image.pixels.foreach_get(found)
         return found.reshape(pixels, pixels, 4)[::-1].copy()
 
     colour = bake("COMBINED", samples)[..., :3]
+    # Cloth that hangs close to cloth would leave it black, and that shows as soon as a leg moves.
+    colour = np.maximum(colour, 0.35 * bake("DIFFUSE", 4, pass_filter={"COLOR"})[..., :3])
     for coat in thing.data.materials:
         nodes, links = coat.node_tree.nodes, coat.node_tree.links
         code = next(n for n in nodes if n.type == "SCRIPT")
@@ -361,7 +366,9 @@ def export(thing, path: Path, joints: Array, films: dict[str, Film], unflat, str
         made.attributes[name].data.foreach_get("value", values)
         return values
 
-    notes = np.stack([note("metal"), note("glow"), np.zeros(len(made.vertices)), note("swing")], 1)
+    inner = np.zeros(len(made.vertices))  # the back of a sheet, see pack
+    inner[vertex[uv[::2] > 1.0]] = 1.0
+    notes = np.stack([note("metal"), note("glow"), inner, note("swing")], 1)
     order = np.argsort(-table, 1)[:, :4]
     weights = np.take_along_axis(table, order, 1)
     weights /= weights.sum(1, keepdims=True)

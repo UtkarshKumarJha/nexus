@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://jslbq3kuh73f"
-path="res://.godot/imported/skeleton_mage.glb-4479076e9cee025babe70fca653b7b7f.scn"
+uid="uid://dach14h44eeih"
+path="res://.godot/imported/guard.glb-0fd5d26f395e201ad2b765e7f64ca7dc.scn"
 
 [deps]
 
-source_file="res://assets/characters/skeleton_mage.glb"
-dest_files=["res://.godot/imported/skeleton_mage.glb-4479076e9cee025babe70fca653b7b7f.scn"]
+source_file="res://assets/characters/guard.glb"
+dest_files=["res://.godot/imported/guard.glb-0fd5d26f395e201ad2b765e7f64ca7dc.scn"]
 
 [params]
 
@@ -23,9 +23,9 @@ nodes/root_scale=1.0
 nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
-meshes/ensure_tangents=true
-meshes/generate_lods=true
-meshes/create_shadow_meshes=true
+meshes/ensure_tangents=false
+meshes/generate_lods=false
+meshes/create_shadow_meshes=false
 meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=false
@@ -33,7 +33,7 @@ skins/use_named_skins=true
 animation/import=true
 animation/fps=30
 animation/trimming=false
-animation/remove_immutable_tracks=true
+animation/remove_immutable_tracks=false
 animation/import_rest_as_RESET=false
 import_script/path=""
 materials/extract=0

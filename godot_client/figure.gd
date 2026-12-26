@@ -30,12 +30,12 @@ const LOOKS := {
 		"cloth": Vector2(0.62, 0.97), "whole": [],
 	},
 	"minion": {
-		"model": "res://assets/characters/skeleton.glb", "size": 0.66,
-		"cloth": Vector2(0.85, 0.98),
+		"model": "res://assets/characters/guard.glb", "size": 0.76, "face": 2.16,
+		"skin": "res://assets/characters/guard.webp",
 	},
 	"shooter": {
-		"model": "res://assets/characters/skeleton_mage.glb", "size": 0.66,
-		"cloth": Vector2(0.85, 0.98),
+		"model": "res://assets/characters/acolyte.glb", "size": 0.76, "face": 2.16,
+		"skin": "res://assets/characters/acolyte.webp", "muzzle": Vector3(0, 2.37, 1.84),  # the tip of the staff
 	},
 	"camp": {
 		"model": "res://assets/characters/barbarian.glb", "size": 1.3,
@@ -111,7 +111,7 @@ func _build_body(look: Dictionary, team: int) -> void:
 	add_child(_model)
 	height = 2.55 * look.size
 	face = look.get("face", 1.79) * look.size
-	muzzle = Vector3(0, 1.15, 0.7) * look.size
+	muzzle = look.get("muzzle", Vector3(0, 1.15, 0.7)) * look.size
 	var body: MeshInstance3D = _model.find_children("*", "MeshInstance3D")[0]
 	_skin = ShaderMaterial.new()
 	_skin.set_shader_parameter("team", Palette.TEAM[team].lerp(Palette.DEEP[team], 0.35 if look.has("skin") else 0.0))

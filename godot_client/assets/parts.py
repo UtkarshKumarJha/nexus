@@ -271,24 +271,6 @@ def tower(
         )
 
 
-def crystal(
-    kit: Kit,
-    bone: str,
-    root: Vector,
-    along: Vector,
-    size: tuple[float, float],
-    paint: tuple[str, str],
-) -> None:
-    along = along.normalized()
-    length, wide = size
-    path = [
-        (root, wide * 0.7, wide * 0.7),
-        (root + along * length * 0.6, wide, wide),
-        (root + along * length, 0.01, 0.01),
-    ]
-    rings(kit, bone, path, Vector((0.2, 0.1, 1)), lambda i, k: paint[(i + k) % 2], sides=6)
-
-
 def cloak(kit: Kit, part: str, paint: list[tuple[str, str, str]]) -> None:
     """Four rows of feathers or leaves over a cape, from the lowest to the highest."""
     cape, _ = kit.surface(part)
@@ -519,79 +501,9 @@ def willow(kit: Kit) -> None:
                 )
 
 
-def shooter(kit: Kit) -> None:
-    """Crystals grow out of its skull."""
-    on_skull = seen_from(kit.surface("Skeleton_Mage_Skull")[0], Vector((0, 1.75, 0)))
-    for x, y, z, long, wide in (
-        (0.0, 1.0, 0.05, 0.62, 0.15),
-        (0.62, 0.9, 0.12, 0.46, 0.12),
-        (-0.62, 0.9, 0.12, 0.46, 0.12),
-        (0.30, 0.8, -0.65, 0.42, 0.12),
-        (-0.30, 0.8, -0.65, 0.42, 0.12),
-        (0.95, 0.35, -0.10, 0.30, 0.09),
-        (-0.95, 0.35, -0.10, 0.30, 0.09),
-        (0.0, 0.25, -1.0, 0.34, 0.11),
-    ):
-        root, _ = on_skull(x, y, z)
-        way = Vector((x, y + 0.25, z)).normalized()
-        crystal(kit, "head", root - way * 0.06, way, (long, wide), ("light", "cloth"))
-
-
-def fighter(kit: Kit) -> None:
-    """An iron helmet with a crest in the colour of its team."""
-    up = Vector((0, 0, 1))
-    shape = (
-        (1.80, 0.56),
-        (1.84, 0.58),
-        (1.90, 0.50),
-        (2.04, 0.475),
-        (2.18, 0.38),
-        (2.28, 0.20),
-        (2.31, 0.05),
-    )
-    rings(
-        kit,
-        "head",
-        [(Vector((0, y, -0.01)), r, r) for y, r in shape],
-        up,
-        lambda i, _k: "gold" if i in (0, 1) else "iron",
-        sides=14,
-    )
-    for i, (y, z, lean) in enumerate(
-        (
-            (2.16, 0.34, 0.75),
-            (2.26, 0.16, 0.30),
-            (2.29, -0.04, -0.15),
-            (2.24, -0.24, -0.65),
-            (2.08, -0.40, -1.15),
-        )
-    ):
-        way = Vector((0, math.cos(lean), math.sin(lean)))
-        feather(
-            kit,
-            "head",
-            Vector((0, y - 0.05, z)),
-            way,
-            Vector((1, 0, 0)),
-            (0.44 - 0.02 * i, 0.30),
-            ("cloth", "light", "light"),
-        )
-        feather(
-            kit,
-            "head",
-            Vector((0, y - 0.05, z)),
-            way,
-            Vector((0, -way.z, way.y)),
-            (0.40 - 0.02 * i, 0.16),
-            ("cloth", "light", "light"),
-        )
-
-
 OWN = {
     "knight": bastion,
     "mage": willow,
-    "skeleton_mage": shooter,
-    "skeleton": fighter,
 }
 
 

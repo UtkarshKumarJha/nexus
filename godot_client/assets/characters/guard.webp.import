@@ -2,23 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bntdu3amdasp1"
-path="res://.godot/imported/skeleton_skin.png-49addeeb85de67ee8c7905c148bf0e9d.ctex"
+uid="uid://bvat33b5tyt8i"
+path.s3tc="res://.godot/imported/guard.webp-0de1fdaa0f9517207e5fbbb2253c31b0.s3tc.ctex"
 metadata={
-"vram_texture": false
-}
-generator_parameters={
-"md5": "661544b1e8ba10b5a0c98b638eae6d0b"
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
-source_file="res://assets/characters/skeleton_skin.png"
-dest_files=["res://.godot/imported/skeleton_skin.png-49addeeb85de67ee8c7905c148bf0e9d.ctex"]
+source_file="res://assets/characters/guard.webp"
+dest_files=["res://.godot/imported/guard.webp-0de1fdaa0f9517207e5fbbb2253c31b0.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -34,10 +32,10 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=true
+process/fix_alpha_border=false
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=256
-detect_3d/compress_to=1
+process/size_limit=0
+detect_3d/compress_to=0

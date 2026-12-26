@@ -68,22 +68,6 @@ CHARACTERS = {
         {},
         HERO | {"idle": "2H_Melee_Idle", "attack": ("2H_Melee_Attack_Chop", 1.4)},
     ),
-    "skeleton": (
-        SKELETONS,
-        "Skeleton_Minion",
-        ("Skeleton_",),
-        {"handslot.r": "Skeleton_Blade", "handslot.l": "Skeleton_Shield_Small_A"},
-        {"Skeleton_Minion_Cloak": 1.0, "Skeleton_Minion_Body": 0.35},
-        UNDEAD | {"attack": ("1H_Melee_Attack_Chop", 1.4)},
-    ),
-    "skeleton_mage": (
-        SKELETONS,
-        "Skeleton_Mage",
-        ("Skeleton_",),
-        {"handslot.r": "Skeleton_Staff"},
-        {},
-        UNDEAD | {"attack": ("Spellcast_Shoot", 1.5)},
-    ),
     "skeleton_warrior": (
         SKELETONS,
         "Skeleton_Warrior",
@@ -93,7 +77,7 @@ CHARACTERS = {
         UNDEAD | {"attack": ("2H_Melee_Attack_Slice", 1.2)},
     ),
 }
-DROP = ("1H_Sword_Offhand", "Barbarian_Round_Shield", "Skeleton_Mage_Hat")
+DROP = ("1H_Sword_Offhand", "Barbarian_Round_Shield")
 TYPES = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 

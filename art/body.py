@@ -110,7 +110,7 @@ class Body:
 
     def _grip(self, share: float) -> None:
         """Closes the fingers around something, for good. Hands have no other bones."""
-        self.fist = {}
+        self.fist, self.held = {}, {}
         for side in "lr":
             fist = []
             hand = self.ends[f"hand_{side}"][0]
@@ -139,6 +139,10 @@ class Body:
                 self.points = moved + np.clip(rest, 0, 1)[:, None] * self.points
                 if finger != "thumb":
                     fist.append(turn @ self.ends[bones[2]][0] + whole)
+            # How a sword lies in the fist: its edge ahead, itself to the thumb, its flat side.
+            up = across - ahead * (across @ ahead) / (ahead @ ahead)
+            frame = [v / np.linalg.norm(v) for v in (ahead, up, np.cross(ahead, up))]
+            self.held[side] = np.stack(frame, 1)
             self.fist[side] = 0.5 * np.mean(fist, 0) + 0.5 * np.mean(knuckles, 0)
 
     @cached_property

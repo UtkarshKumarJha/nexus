@@ -20,6 +20,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 How it is made: [art](art/README.md). Why: [D-023 and D-024](docs/DECISIONS.md).
 
+### 0.10.2 - 2026-12-26: soldiers
+
+- **The minions are modelled anew** by `art/minions.py`, with real proportions and new movements: a guard in plate and mail with sword and shield, and an acolyte in a robe, whose shots leave the tip of the staff. 6,809 and 5,177 triangles.
+- **No more dark spots on cloth.** Both sides of a sheet are now cut along the same diagonal, so the back no longer comes through the front. Baked shadows on cloth are never black, and the outline of an inner side lies deeper. Kestrel is baked again with all of it, and has 14,873 triangles.
+- The two KayKit skeletons that were minions before are gone. The 3v3 map still uses the others.
+- **Cost:** no difference that can be measured. The chip needs 1.28 to 1.59 million cycles for a picture with the old minions and 1.29 to 1.39 with the new ones, three runs each in turn, the same frozen fight.
+
 ### 0.10.1 - 2026-12-26: no more lag
 
 - **The game was drawn 2.5 times too large.** On a desktop scaled to 125%, a window of the old X11 kind gets 3072 x 1782 pixels on a screen of 1920 x 1200. The client now asks for Wayland first; where there is none, it still uses X11. Pictures above 2.4 million pixels are drawn smaller and stretched.

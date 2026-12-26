@@ -15,6 +15,9 @@ from mathutils.kdtree import KDTree
 Array = np.ndarray
 Field = Callable[[Array], Array]
 UP, LEFT, AHEAD = np.array([0.0, 1, 0]), np.array([1.0, 0, 0]), np.array([0.0, 0, 1])
+# The corners of a face seen from behind. Beginning at the same one, both are cut along the same
+# diagonal; otherwise the back of a bent face comes through its front.
+BACK = [0, 3, 2, 1]
 
 
 def unit(v: Array) -> Array:
@@ -310,9 +313,9 @@ class Outfit:
         self.add(
             paint,
             points,
-            squares(len(rings), sides, ring=whole)[:, ::-1],
+            squares(len(rings), sides, ring=whole),
             bone,
-            uv=unrolled(np.array(rings), ring=whole)[:, ::-1],
+            uv=unrolled(np.array(rings), ring=whole),
             **{"cell": np.concatenate(cells), **fields},
         )
         return np.array(rings)
@@ -327,7 +330,7 @@ class Outfit:
         )
         cell = np.stack([way.ravel(), across.ravel(), 0 * way.ravel()], 1)
         both = np.concatenate([points, points - out * back])
-        double = np.concatenate([faces, faces[:, ::-1] + len(points)])
+        double = np.concatenate([faces, faces[:, BACK] + len(points)])
         if bone is None:
             bone = self.follow(points)
         if isinstance(bone, np.ndarray):
@@ -340,7 +343,7 @@ class Outfit:
         self.pairs += len(faces)
         flat = unrolled(net)
         self.add(
-            paint, both, double, bone, swing, np.concatenate([flat, flat[:, ::-1]]),
+            paint, both, double, bone, swing, np.concatenate([flat, flat[:, BACK]]),
             np.concatenate([pair, -pair]), fine, **{"cell": np.tile(cell, (2, 1)), **fields},
         )  # fmt: skip
 
