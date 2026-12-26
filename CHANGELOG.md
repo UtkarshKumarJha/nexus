@@ -21,6 +21,11 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.6 - 2026-12-27: what did not help, and what the looks cost
+
+- **Two more ways to train were tried and dropped.** Nothing at all for a win on time loses 93% against half pay. Three times as much self-play leads to kill hunting: more kills, fewer wins. [Both, with their rules](docs/experiments/2026-12-27-win-on-time.md)
+- **What the looks since 0.10.4 cost,** measured with the same recordings: in a duel 0.06 ms more on the graphics chip (4.7 in all) and 0.1 ms more on the processor (2.6). In a 3v3 fight 0.6 ms less on the chip (7.5), because the camera is closer, and 0.3 ms more on the processor (4.4). Looking for somebody to watch now takes a tenth of a millisecond less.
+
 ### 0.11.5 - 2026-12-27: nobody is a statue
 
 - **Heads turn** to an enemy hero who comes close, and look around when nobody does. The bones do it, on top of every clip.

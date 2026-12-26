@@ -43,7 +43,16 @@ The hunter stays out of the decision, because it is the bot no agent trains with
 2. It wins at most 5 points less against the pusher.
 3. In 200 matches against the half-pay agent of the same seed it scores at least 45%, a draw counting half.
 
-**Result:** not run yet.
+**Result: failed, on all three points.** Half pay stays.
+
+| | Half pay, average | No pay, seeds 101, 102, 103 | Average | Rule |
+|---|---|---|---|---|
+| Won by destroying the base, both opponents | 25% | 11, 1, 0% | **4%** | at least 10 points more: no |
+| Won against the pusher | 100% | 100, 91, 73% | 88% | at most 5 points less: no |
+| Score against the half-pay agent | | 8, 9, 4% | **7%** | at least 45%: no |
+| *Reported only:* won against the hunter | 99% | 75, 53, 75% | 68% | |
+
+They fight instead of winning. Seed 103 kills the pusher 1.7 times a match, dies 0.1 times, and still wins only 73%: without pay for the end, the buildings at the end mean little to it, and the points for kills are what is left.
 
 ## Third round: three times as long
 
@@ -55,6 +64,29 @@ The hunter stays out of the decision, because it is the bot no agent trains with
 
 1. In 200 matches against the half-pay agent of the same seed it scores at least 60%, a draw counting half.
 2. The share won by destroying the base, measured as above, is not lower.
+3. It wins at least 95% against the pusher.
+
+**Result: failed.** 500 updates stay the recipe. Code `5fae330`, 33 minutes for each run, three at once.
+
+| | Half pay, 500 updates | 1,500 updates, seeds 101, 102, 103 | Average | Rule |
+|---|---|---|---|---|
+| Score against the half-pay agent | | 31, 38, 57% | **42%** | at least 60%: no |
+| Won by destroying the base, both opponents | 25% | 21, 11, 6% | **12%** | not lower: no |
+| Won against the pusher | 100% | 100, 100, 100% | 100% | at least 95%: yes |
+| *Reported only:* won against the hunter | 99% | 98, 98, 90% | 95% | |
+
+**They hunt kills.** Against the half-pay agents they kill 4.2, 1.1 and 4.0 times a match and die 1.9, 0.5 and 0.6 times, and still two of three lose more often than they win. That is the kill farming the project watches out for: a kill pays 5 points at once, and the end of the match is too far away to count.
+
+## Fourth round: a longer view
+
+**Question.** With a discount of 0.995 a reward 40 seconds away counts for a third, one 100 seconds away for a twelfth. A match takes 300 seconds, so for most of it the points of the next fight are all an agent sees. Does a discount of 0.998, with a third left after 100 seconds, turn kills into wins?
+
+**Runs.** `b4-far101`, `b4-far102` and `b4-far103`: like `b1-half10x`, 500 updates with half pay, plus `--discount 0.998`.
+
+**Rule, written before the first of these runs.** The longer view becomes the recipe if, averaged over the three seeds:
+
+1. In 200 matches against the half-pay agent of the same seed it scores at least 55%, a draw counting half.
+2. The share won by destroying the base, measured as above, is not lower than with half pay.
 3. It wins at least 95% against the pusher.
 
 **Result:** not run yet.

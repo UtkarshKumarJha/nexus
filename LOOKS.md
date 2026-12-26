@@ -2,7 +2,7 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** measure what the new effects cost.
+**Next:** more differences between the soldiers of a wave, who all look alike now.
 
 ## 0.11.5 - 27 December 2026: nobody is a statue
 
