@@ -4,6 +4,13 @@ PACKS is a folder with the two KayKit character packs named in README.md. A char
 9 to 15 parts and with up to 95 animations. Here it becomes one mesh with its weapon in its hand,
 which the graphics card draws in one go, and only the animations that the client plays.
 
+Those get names of our own and keep promises, so the client needs to know nothing about a clip:
+
+idle, cheer, death     as they were made. The first two repeat
+run                    repeats, and carries a body of size 1 exactly one unit per second
+attack, ability_1, _2  begin just before the blow lands, because the server tells of it when it has
+hit                    only how the pose changes, to be added to whatever the character is doing
+
 The colour of each vertex is a note for figure.gdshader. Red: 1 minus the share of team colour that
 this part gets, whatever its own colour. Green: 0 for eyes that glow.
 """
@@ -17,10 +24,13 @@ import numpy as np
 
 HEROES = "KayKit-Character-Pack-Adventures-1.0/addons/kaykit_character_pack_adventures"
 SKELETONS = "KayKit-Character-Pack-Skeletons-1.0/addons/kaykit_character_pack_skeletons"
-MARCH = ("Idle_Combat", "Walking_D_Skeletons", "Death_C_Skeletons")
-RUN = ("Idle", "Running_A", "Death_A")
+HERO = {"idle": "Idle", "run": "Running_A", "death": "Death_A", "hit": "Hit_A", "cheer": "Cheer"}
+UNDEAD = HERO | {"idle": "Idle_Combat", "run": "Running_C", "death": "Death_C_Skeletons"}
+LEAD = 0.05  # seconds from the start of an attack to its blow
+LONGEST = 0.75  # seconds that an attack may take
 
-# target: pack, model, names of the parts to keep, weapons from other files, dye, animations
+# target: pack, model, names of the parts to keep, weapons from other files, dye, clips. A clip with
+# a number is played so many times faster, and starts just before its blow.
 CHARACTERS = {
     "ranger": (
         HEROES,
@@ -28,7 +38,12 @@ CHARACTERS = {
         ("Rogue_", "2H_Crossbow"),
         {},
         {},
-        (*RUN, "2H_Ranged_Shoot", "Throw", "Dodge_Forward"),
+        HERO
+        | {
+            "attack": ("2H_Ranged_Shoot", 1.5),
+            "ability_1": ("2H_Ranged_Shoot", 1.0),
+            "ability_2": "Dodge_Forward",
+        },
     ),
     "knight": (
         HEROES,
@@ -36,7 +51,12 @@ CHARACTERS = {
         ("Knight_", "1H_Sword", "Badge_Shield"),
         {},
         {"Knight_Body": 0.6, "Badge_Shield": 0.75, "Knight_Helmet": 0.18},
-        (*RUN, "1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Chop", "Block"),
+        HERO
+        | {
+            "attack": ("1H_Melee_Attack_Slice_Diagonal", 1.5),
+            "ability_1": ("1H_Melee_Attack_Chop", 1.3),
+            "ability_2": "Block",
+        },
     ),
     "mage": (
         HEROES,
@@ -44,7 +64,12 @@ CHARACTERS = {
         ("Mage_", "2H_Staff"),
         {},
         {},
-        (*RUN, "Spellcast_Shoot", "Spellcast_Raise"),
+        HERO
+        | {
+            "attack": ("Spellcast_Shoot", 1.6),
+            "ability_1": ("Spellcast_Shoot", 1.2),
+            "ability_2": ("Spellcast_Raise", 1.3),
+        },
     ),
     "barbarian": (
         HEROES,
@@ -52,7 +77,7 @@ CHARACTERS = {
         ("Barbarian_", "2H_Axe"),
         {},
         {},
-        ("2H_Melee_Idle", "Running_A", "Death_A", "2H_Melee_Attack_Chop"),
+        HERO | {"idle": "2H_Melee_Idle", "attack": ("2H_Melee_Attack_Chop", 1.4)},
     ),
     "skeleton": (
         SKELETONS,
@@ -60,7 +85,7 @@ CHARACTERS = {
         ("Skeleton_",),
         {"handslot.r": "Skeleton_Blade", "handslot.l": "Skeleton_Shield_Small_A"},
         {"Skeleton_Minion_Cloak": 1.0, "Skeleton_Minion_Body": 0.35},
-        (*MARCH, "1H_Melee_Attack_Chop"),
+        UNDEAD | {"attack": ("1H_Melee_Attack_Chop", 1.4)},
     ),
     "skeleton_mage": (
         SKELETONS,
@@ -68,7 +93,7 @@ CHARACTERS = {
         ("Skeleton_",),
         {"handslot.r": "Skeleton_Staff"},
         {},
-        (*MARCH, "Spellcast_Shoot"),
+        UNDEAD | {"attack": ("Spellcast_Shoot", 1.5)},
     ),
     "skeleton_warrior": (
         SKELETONS,
@@ -76,7 +101,7 @@ CHARACTERS = {
         ("Skeleton_",),
         {"handslot.r": "Skeleton_Axe"},
         {},
-        (*MARCH, "2H_Melee_Attack_Slice"),
+        UNDEAD | {"attack": ("2H_Melee_Attack_Slice", 1.2)},
     ),
 }
 DROP = ("1H_Sword_Offhand", "Barbarian_Round_Shield")
@@ -111,6 +136,107 @@ class Model:
         return values.reshape(-1, width)
 
 
+class Film:
+    """One animation: times and values for the translation, rotation and scale of each bone."""
+
+    def __init__(self, model: Model, name: str) -> None:
+        self.nodes = model.json["nodes"]
+        self.parent = {c: i for i, n in enumerate(self.nodes) for c in n.get("children", ())}
+        film = next(film for film in model.json["animations"] if film["name"] == name)
+        self.tracks = {}
+        for channel in film["channels"]:
+            sampler = film["samplers"][channel["sampler"]]
+            assert sampler.get("interpolation", "LINEAR") == "LINEAR"
+            times, values = model.read(sampler["input"])[:, 0], model.read(sampler["output"]).copy()
+            if channel["target"]["path"] == "rotation":  # both signs mean the same turn
+                for i in range(1, len(values)):
+                    values[i] *= 1 if values[i] @ values[i - 1] >= 0 else -1
+            self.tracks[channel["target"]["node"], channel["target"]["path"]] = times, values
+        self.length = max(times[-1] for times, _ in self.tracks.values())
+
+    def at(self, track: tuple[int, str], times: np.ndarray) -> np.ndarray:
+        known, values = self.tracks[track]
+        found = np.stack([np.interp(times, known, column) for column in values.T], axis=1)
+        if track[1] == "rotation":
+            found /= np.linalg.norm(found, axis=1, keepdims=True)
+        return found
+
+    def path(self, bone: str, times: np.ndarray) -> np.ndarray:
+        """Where a bone is at these times."""
+        chain = [next(i for i, node in enumerate(self.nodes) if node.get("name") == bone)]
+        while chain[-1] in self.parent:
+            chain.append(self.parent[chain[-1]])
+        moves = {(i, p): self.at((i, p), times) for i, p in self.tracks if i in chain}
+        places = []
+        for k in range(len(times)):
+            whole = np.eye(4)
+            for i in reversed(chain):
+                now = {p: values[k] for (j, p), values in moves.items() if j == i}
+                whole = whole @ matrix(self.nodes[i] | now)
+            places.append(whole[:3, 3])
+        return np.array(places)
+
+    def stride(self) -> float:
+        """How fast the feet move backwards while they are on the ground."""
+        times, speeds = np.linspace(0, self.length, 97), []
+        for foot in ("toes.l", "toes.r"):
+            place = self.path(foot, times)
+            low = place[:, 1] < place[:, 1].min() + 0.25 * np.ptp(place[:, 1])
+            back = -np.gradient(place[:, 2], times)[low]
+            speeds.append(np.median(back[back > 0]))
+        return float(np.mean(speeds))
+
+    def blow(self) -> float:
+        """When the right hand is furthest forward."""
+        times = np.linspace(0, self.length, 121)
+        return float(times[self.path("handslot.r", times)[:, 2].argmax()])
+
+    def cut(self, start: float, end: float, pace: float) -> None:
+        end = min(end, self.length)
+        for track, (times, _) in self.tracks.items():
+            kept = np.unique(
+                np.concatenate([[start], times[(times > start) & (times < end)], [end]])
+            )
+            values = self.at(track, kept).astype(np.float32)
+            self.tracks[track] = ((kept - start) / pace).astype(np.float32), values
+        self.length = (end - start) / pace
+
+    def only_changes(self) -> None:
+        """What is left is the resting pose plus the difference to the first moment."""
+        for (node, path), (times, values) in self.tracks.items():
+            rest = np.array(self.nodes[node].get(path, REST[path]))
+            if path == "rotation":
+                back = values[0] * (-1, -1, -1, 1)
+                values = np.array([turn(rest, turn(back, now)) for now in values])
+            elif path == "scale":
+                values = rest * values / values[0]
+            else:
+                values = rest + values - values[0]
+            self.tracks[node, path] = times, values.astype(np.float32)
+
+
+REST = {"translation": (0, 0, 0), "rotation": (0, 0, 0, 1), "scale": (1, 1, 1)}
+
+
+def turn(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Two rotations, one after the other."""
+    axis = a[3] * b[:3] + b[3] * a[:3] + np.cross(a[:3], b[:3])
+    return np.append(axis, a[3] * b[3] - a[:3] @ b[:3])
+
+
+def filmed(model: Model, name: str, clip: str | tuple[str, float]) -> Film:
+    """A clip of the pack, made to keep the promises at the top of this file."""
+    film = Film(model, clip if isinstance(clip, str) else clip[0])
+    if name == "run":
+        film.cut(0, film.length, 1 / film.stride())
+    elif name == "hit":
+        film.only_changes()
+    elif isinstance(clip, tuple):
+        start = max(film.blow() - LEAD * clip[1], 0.0)
+        film.cut(start, start + LONGEST * clip[1], clip[1])
+    return film
+
+
 def matrix(node: dict) -> np.ndarray:
     x, y, z, w = node.get("rotation", (0, 0, 0, 1))
     turn = np.array(
@@ -127,7 +253,7 @@ def matrix(node: dict) -> np.ndarray:
 
 
 def build(packs: Path, target: Path) -> str:
-    pack, name, keep, weapons, dye, animations = CHARACTERS[target.stem]
+    pack, name, keep, weapons, dye, clips = CHARACTERS[target.stem]
     model = Model(packs / pack / "Characters/gltf" / f"{name}.glb")
     old = model.json
     nodes, skin = old["nodes"], old["skins"][0]
@@ -184,8 +310,9 @@ def build(packs: Path, target: Path) -> str:
 
     whole = {key: np.concatenate(values) for key, values in parts.items()}
     # Many bones only helped the animators. Those that move nothing here would cost time in every
-    # frame, so only bones with weight stay, and the ones they hang on.
+    # frame, so only bones with weight stay, and the ones they hang on. Hands stay for later items.
     bones = {skin["joints"][j] for j in np.unique(whole["joint"][whole["weight"] > 0])}
+    bones |= {skin["joints"][joints.index(f"handslot.{side}")] for side in "lr"}
     for bone in list(bones):
         while (bone := parent.get(bone, -1)) in skin["joints"]:
             bones.add(bone)
@@ -247,31 +374,24 @@ def build(packs: Path, target: Path) -> str:
         "indices": accessor(corners.reshape(-1, 1), "SCALAR", False, 34963),
     }
     films = []
-    for film in old["animations"]:
-        if film["name"] not in animations:
-            continue
-        kept = [c for c in film["channels"] if c["target"]["node"] in now]
-        samplers = [film["samplers"][c["sampler"]] for c in kept]
+    for title, clip in clips.items():
+        tracks = {t: v for t, v in filmed(model, title, clip).tracks.items() if t[0] in now}
         films.append(
             {
-                "name": film["name"],
+                "name": title,
                 "channels": [
-                    {"sampler": i, "target": {**c["target"], "node": now[c["target"]["node"]]}}
-                    for i, c in enumerate(kept)
+                    {"sampler": i, "target": {"node": now[node], "path": path}}
+                    for i, (node, path) in enumerate(tracks)
                 ],
                 "samplers": [
                     {
-                        **s,
-                        "input": accessor(model.read(s["input"]), "SCALAR", True),
-                        "output": accessor(
-                            model.read(s["output"]), old["accessors"][s["output"]]["type"]
-                        ),
+                        "input": accessor(times.reshape(-1, 1), "SCALAR", True),
+                        "output": accessor(values, "VEC4" if path == "rotation" else "VEC3"),
                     }
-                    for s in samplers
+                    for (_, path), (times, values) in tracks.items()
                 ],
             }
         )
-    assert len(films) == len(animations), (target.stem, [film["name"] for film in films])
     material = next(m for i, m in enumerate(old["materials"]) if i not in glow)
     image = old["images"][
         old["textures"][material["pbrMetallicRoughness"]["baseColorTexture"]["index"]]["source"]

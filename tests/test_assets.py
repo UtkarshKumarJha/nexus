@@ -1,11 +1,13 @@
 """Every model has a known origin and fits the client. Needs no Godot and no original packs."""
 
 import json
+import runpy
 import struct
 import tomllib
 from fnmatch import fnmatch
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 ASSETS = Path(__file__).parent.parent / "godot_client" / "assets"
@@ -19,6 +21,8 @@ BONES = {"root", "hips", "spine", "chest", "head"} | {
     for bone in "upperarm lowerarm wrist hand handslot upperleg lowerleg foot toes".split()
 }
 MOST_TRIANGLES = 10_000
+HEROES = ("ranger", "knight", "mage")
+BUILD = runpy.run_path(str(ASSETS / "characters.py"))
 
 
 def files() -> list[str]:
@@ -50,10 +54,24 @@ def test_characters_share_one_skeleton_and_are_drawn_in_one_go(path: Path) -> No
     model = json.loads(data[20 : 20 + struct.unpack_from("<I", data, 12)[0]])
     bones = {model["nodes"][joint]["name"] for joint in model["skins"][0]["joints"]}
     assert bones <= BONES
-    assert {"root", "hips", "chest", "head", "handslot.r"} <= bones
+    assert {"root", "hips", "spine", "head", "handslot.l", "handslot.r"} <= bones
     (mesh,) = model["meshes"]
     (piece,) = mesh["primitives"]
     assert model["accessors"][piece["indices"]]["count"] // 3 <= MOST_TRIANGLES
     place = model["accessors"][piece["attributes"]["POSITION"]]
     assert abs(place["min"][1]) < 0.02, "it does not stand on the ground"
     assert 2.0 < place["max"][1] < 3.0, "all have about the same height; the client sets the size"
+
+
+@pytest.mark.parametrize("path", CHARACTERS, ids=lambda path: path.stem)
+def test_clips_keep_the_promises_that_the_client_relies_on(path: Path) -> None:
+    model = BUILD["Model"](path)
+    clips = {film["name"]: BUILD["Film"](model, film["name"]) for film in model.json["animations"]}
+    attacks = {"attack"} | ({"ability_1", "ability_2"} if path.stem in HEROES else set())
+    assert set(clips) == {"idle", "run", "cheer", "hit", "death"} | attacks
+    # Feet do not slide: at the speed of 1 unit per second, they stay where they are.
+    assert clips["run"].stride() == pytest.approx(1.0, rel=0.1)
+    assert clips["attack"].blow() <= 0.06, "the server tells of a blow when it has landed"
+    for name in ("idle", "run", "cheer"):
+        first, last = clips[name].path("hand.r", np.array([0.0, clips[name].length]))
+        assert np.allclose(first, last, atol=0.02), f"{name} jumps when it repeats"

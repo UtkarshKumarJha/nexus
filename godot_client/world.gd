@@ -32,6 +32,7 @@ var _arena: Arena
 var _ruins := Node3D.new()
 var _reach: Node3D  ## how far the own hero can attack
 var _age := 0.0  ## seconds of the match since the newest snapshot
+var _winner := -1  ## the team, once the match is over
 var _shown_at := 0.0  ## time of the match in the newest snapshot
 var _gap := 0.05  ## seconds of the match between the two newest snapshots
 var _focus := Vector3.ZERO
@@ -102,6 +103,7 @@ func show_snapshot(snapshot: Dictionary) -> void:
 	for unit: Dictionary in snapshot.units:
 		units[int(unit.id)] = unit
 	lances = snapshot.lances
+	_winner = {"blue_win": 0, "red_win": 1}.get(snapshot.outcome, -1)
 	_age = 0.0
 	if snapshot.time > _shown_at:
 		_gap = snapshot.time - _shown_at
@@ -126,13 +128,15 @@ func _react(event: Dictionary) -> void:
 		"damage":
 			if not source.is_empty() and not target.is_empty():
 				facing[int(event.source)] = Vector2(target.x - source.x, target.y - source.y).normalized()
-			if actor:
-				actor.attack()
+			# An ability that lands hurts as well, but its hero has long shown it.
+			var doing: Variant = source.get("doing")
+			if actor and not target.is_empty() and (doing == null or doing.action == "attack"):
+				actor.attack(Vector2(target.x - source.x, target.y - source.y))
 			if victim:
 				victim.hit()
 		"cast":
 			if actor:
-				actor.cast(int(event.amount) - 1)  # 1 is an attack
+				actor.cast(int(event.amount) - 1, _aim_of(int(event.source)))  # 1 is an attack
 		"death":
 			if victim:
 				figures.erase(int(event.target))
@@ -140,6 +144,14 @@ func _react(event: Dictionary) -> void:
 					victim.reparent(_ruins)
 				victim.fall(speed)
 	happened.emit(event, source, target)
+
+
+## Where a hero aims an ability: along its missile, if there is one, or else ahead.
+func _aim_of(id: int) -> Vector2:
+	for lance: Dictionary in lances:
+		if int(lance.id) == id:
+			return Vector2(lance.aim_x, lance.aim_y)
+	return facing.get(id, Vector2.RIGHT)
 
 
 ## Where the mouse points on the ground, in world units.
@@ -227,7 +239,9 @@ func _show_figures(delta: float) -> void:
 		var ahead: Vector2 = facing.get(id, Vector2.RIGHT if int(unit.team) == 0 else Vector2.LEFT)
 		var spot := _position_of(unit)
 		figures[id].seen = camera.is_position_in_frustum(Vector3(spot.x, 1.0, spot.y))
-		figures[id].show_state(unit, spot, ahead, step.length() > 0.02, guarded[int(unit.team)], delta)
+		figures[id].cheers = int(unit.team) == _winner
+		var pace := step.length() / _gap * speed if step.length() > 0.02 else 0.0
+		figures[id].show_state(unit, spot, ahead, pace, guarded[int(unit.team)], delta)
 	for id: int in figures.keys():
 		if not units.has(id) or units[id].hp <= 0.0:  # out of sight
 			figures[id].queue_free()

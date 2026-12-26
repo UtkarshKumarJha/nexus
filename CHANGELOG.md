@@ -19,6 +19,15 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 The plan and what it is based on: [asset pipeline audit](docs/ASSET_PIPELINE_AUDIT.md).
 
+### 0.9.1 - 2026-12-26: heroes shoot on the run
+
+- **Legs and arms move on their own.** A hero runs while it shoots, keeps aiming at its target, and backs away from a pursuer instead of shooting over its shoulder. In the duel that was measured, 70% of all hero attacks happen on the move.
+- **Feet stay where they touch the ground.** Minions run now. Their old walk was made for an eighth of their speed.
+- **Blows land when the damage does.** Attacks begin 0.05 s before the blow. Some came a quarter of a second late.
+- A hit makes a unit flinch and light up at its rim. It no longer turns white.
+- The winners cheer.
+- `characters.py` gives the clips our own names and makes them keep fixed promises, which the tests check in the finished files.
+
 ### 0.9.0 - 2026-12-26: every model has papers
 
 - `godot_client/assets/registry.toml` says for every model and picture who made it, where it is from, its licence and what was changed. The licence texts are next to it. A file without an entry, or with a licence that does not suit a public repository, fails the tests.

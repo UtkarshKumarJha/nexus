@@ -1,6 +1,6 @@
 # Asset pipeline audit
 
-26 December 2026, client 0.8.8 (`91483b7`), Godot 4.7.2. Direction set by the owner: **polished cartoon fantasy, fully 3D**, one coherent game and not a collection of downloads. Nothing in the client was changed for this audit: sections 1 to 3 describe what exists, **sections 4 and 5 are a plan and nothing in them is built**.
+26 December 2026, client 0.8.8 (`91483b7`), Godot 4.7.2. Direction set by the owner: **polished cartoon fantasy, fully 3D**, one coherent game and not a collection of downloads. Nothing in the client was changed for this audit: sections 1 to 3 describe 0.8.8, section 4 is the target. **What of it is built stands in section 5.**
 
 ## In short
 
@@ -95,7 +95,7 @@ One frozen fight at 1920x1200, 7 figures, Intel Iris Xe. Each part was switched 
 
 **Budget for every step below:** at most 0.3 ms more on the chip and 0.1 ms more on the processor for a picture, or the step says why.
 
-## 4. Target design (planned)
+## 4. Target design
 
 ### Pipeline: Blender in front, `characters.py` stays
 
@@ -186,18 +186,20 @@ An entry holds: files, title, author, source, version, licence, date, what was c
 
 Scripts are good at repetition and at simple shapes. They do not replace an artist for a new hero: shapes such as faces, hair and creatures need a person or a licensed model.
 
-## 5. Plan (not started)
+## 5. Plan and state
 
 Each step is one version with its own test, tag and pictures before and after. The order puts what everybody notices first, and Blender where it is first needed.
 
-| Step | What | Finished when |
-|---|---|---|
-| **1. Registry and contract** | `registry.toml`, licence texts, contract test, credit in the README | A file without an entry and a character with a wrong bone both fail the test |
-| **2. Motion** | Own clip names, `Running_C` for minions, pace from speed, `CharacterLook`, `CharacterAnimator` with layers, held aim, `hit`, `stunned`, impact | Feet within 10% of the ground speed. Legs move in every attack on the move. Blows within 60 ms of the damage. Processor within budget |
-| **3. Colours that tell the truth** | Buildings and flags in team colours, neutral wood brown, softer hit flash, calmer trees, one roughness for all | Nothing neutral within 25 degrees of hue of a team. Fewer than 15% nearly white pixels around a unit that was hit |
-| **4. Standing on the ground** | A soft dark spot below each unit, a calmer stone floor, light tuned on the contact sheet | Chip within budget, checked at all three quality levels |
-| **5. Blender** | Install it. Send one unchanged character through and back, then bake the folds for all | The round trip gives the same bones, triangles and picture, and points within 0.001 units |
-| **6. Own shapes** | A new head for the shooting minion, then one distinctive part for each hero | Each unit is recognisable as a black outline at 100 pixels |
+| Step | State | What | Finished when |
+|---|---|---|---|
+| **1. Registry and contract** | Built, 0.9.0 | `registry.toml`, licence texts, contract test, credit in the README | A file without an entry and a character with a wrong bone both fail the test |
+| **2. Motion** | Built, 0.9.1, see below | Own clip names, `Running_C` for minions, pace from speed, `CharacterLook`, `CharacterAnimator` with layers, held aim, `hit`, `stunned`, impact | Feet within 10% of the ground speed. Legs move in every attack on the move. Blows within 60 ms of the damage. Processor within budget |
+| **3. Colours that tell the truth** | Planned | Buildings and flags in team colours, neutral wood brown, softer hit flash, calmer trees, one roughness for all | Nothing neutral within 25 degrees of hue of a team. Fewer than 15% nearly white pixels around a unit that was hit |
+| **4. Standing on the ground** | Planned | A soft dark spot below each unit, a calmer stone floor, light tuned on the contact sheet | Chip within budget, checked at all three quality levels |
+| **5. Blender** | Planned | Install it. Send one unchanged character through and back, then bake the folds for all | The round trip gives the same bones, triangles and picture, and points within 0.001 units |
+| **6. Own shapes** | Planned | A new head for the shooting minion, then one distinctive part for each hero | Each unit is recognisable as a black outline at 100 pixels |
+
+**Step 2 became simpler than planned.** The build itself makes every clip keep its promises: a run carries one unit per second, and an attack begins 0.05 s before its blow. The client therefore needs no markers and no timings, `LOOKS` shrank to model, size and cloth, and a separate resource for each unit would hold nothing more. The controller is `motion.gd`. `stunned` is not built, because nothing in a duel of two Kestrels stuns. It costs 0.15 ms of the processor for a picture (2.80 before, 2.95 after, mean of two runs each), a little over the budget.
 
 New heroes, effects and a new display come after this. Until step 6 is judged, **no new character pack is added**.
 

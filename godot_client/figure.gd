@@ -5,46 +5,39 @@ extends Node3D
 const SKIN := preload("res://shaders/figure.gdshader")
 const TURN := 14.0  ## how fast a figure turns
 const FLASH := 0.14
-const LOOPS := ["Idle", "Running_A", "2H_Melee_Idle", "Idle_Combat", "Walking_D_Skeletons"]
+const AIMS := 1.1  ## seconds that a character keeps aiming: a little longer than from shot to shot
+const BEHIND := 1.8  ## what is further around than this is aimed at while running backwards
 
-## What each unit looks like. `cloth` are the hues that take the team's colour. Attacks and casts are
-## [animation, seconds to skip, speed].
+## What each unit looks like. `cloth` are the hues that take the team's colour. A cast in `whole`
+## moves the legs too, even on the run.
 const LOOKS := {
 	"kestrel": {
-		"model": preload("res://assets/characters/ranger.glb"), "size": 1.0, "cloth": Vector2(0.40, 0.53),
-		"idle": "Idle", "walk": "Running_A", "die": "Death_A", "attack": ["2H_Ranged_Shoot", 0.1, 1.4],
-		"casts": [["Throw", 0.35, 1.5], ["Dodge_Forward", 0.0, 1.8]],
+		"model": preload("res://assets/characters/ranger.glb"), "size": 1.0,
+		"cloth": Vector2(0.40, 0.53), "whole": ["ability_2"],
 	},
 	"bastion": {
-		"model": preload("res://assets/characters/knight.glb"), "size": 1.12, "cloth": Vector2(0.93, 1.03),
-		"idle": "Idle", "walk": "Running_A", "die": "Death_A",
-		"attack": ["1H_Melee_Attack_Slice_Diagonal", 0.35, 1.5],
-		"casts": [["1H_Melee_Attack_Chop", 0.35, 1.3], ["Block", 0.0, 1.0]],
+		"model": preload("res://assets/characters/knight.glb"), "size": 1.12,
+		"cloth": Vector2(0.93, 1.03), "whole": [],
 	},
 	"willow": {
-		"model": preload("res://assets/characters/mage.glb"), "size": 0.98, "cloth": Vector2(0.62, 0.97),
-		"idle": "Idle", "walk": "Running_A", "die": "Death_A", "attack": ["Spellcast_Shoot", 0.3, 1.6],
-		"casts": [["Spellcast_Shoot", 0.25, 1.2], ["Spellcast_Raise", 0.2, 1.3]],
+		"model": preload("res://assets/characters/mage.glb"), "size": 0.98,
+		"cloth": Vector2(0.62, 0.97), "whole": [],
 	},
 	"minion": {
-		"model": preload("res://assets/characters/skeleton.glb"), "size": 0.66, "cloth": Vector2(0.85, 0.98),
-		"idle": "Idle_Combat", "walk": "Walking_D_Skeletons", "die": "Death_C_Skeletons",
-		"attack": ["1H_Melee_Attack_Chop", 0.3, 1.4], "casts": [],
+		"model": preload("res://assets/characters/skeleton.glb"), "size": 0.66,
+		"cloth": Vector2(0.85, 0.98),
 	},
 	"shooter": {
 		"model": preload("res://assets/characters/skeleton_mage.glb"), "size": 0.66,
-		"cloth": Vector2(0.85, 0.98), "idle": "Idle_Combat", "walk": "Walking_D_Skeletons",
-		"die": "Death_C_Skeletons", "attack": ["Spellcast_Shoot", 0.3, 1.5], "casts": [],
+		"cloth": Vector2(0.85, 0.98),
 	},
 	"camp": {
-		"model": preload("res://assets/characters/barbarian.glb"), "size": 1.3, "cloth": Vector2(0.50, 0.62),
-		"idle": "2H_Melee_Idle", "walk": "Running_A", "die": "Death_A",
-		"attack": ["2H_Melee_Attack_Chop", 0.4, 1.4], "casts": [],
+		"model": preload("res://assets/characters/barbarian.glb"), "size": 1.3,
+		"cloth": Vector2(0.50, 0.62),
 	},
 	"warden": {
 		"model": preload("res://assets/characters/skeleton_warrior.glb"), "size": 2.1,
-		"cloth": Vector2(0.85, 0.98), "idle": "Idle_Combat", "walk": "Walking_D_Skeletons",
-		"die": "Death_C_Skeletons", "attack": ["2H_Melee_Attack_Slice", 0.4, 1.2], "casts": [],
+		"cloth": Vector2(0.85, 0.98),
 	},
 }
 const TOWERS := [
@@ -61,12 +54,15 @@ var height := 2.2  ## where the bar above it belongs
 var muzzle := Vector3(0, 1.2, 0)  ## where its shots begin, before it turns
 var _look := {}
 var _model: Node3D
-var _player: AnimationPlayer
+var _motion: Motion
 var _skin: ShaderMaterial
 var seen := true  ## by the camera
+var cheers := false  ## its team has won
 var _wait := 0.0  ## seconds that its animation is behind
 var _calm_step := 0.0  ## seconds between two steps of its animation
-var _busy := 0.0  ## seconds until an attack or a cast has been shown
+var _aim := 0.0  ## the direction of its last attack
+var _aiming := 0.0  ## seconds that it still aims there
+var _twist := 0.0  ## of its upper body against its legs
 var _hit := 0.0
 var _time := 0.0
 var _crystal: Node3D
@@ -102,10 +98,6 @@ func _build_body(look: Dictionary, team: int) -> void:
 	add_child(_model)
 	height = 2.55 * look.size
 	muzzle = Vector3(0, 1.15, 0.7) * look.size
-	_player = _model.find_child("AnimationPlayer")
-	for title: String in LOOPS:
-		if _player.has_animation(title):
-			_player.get_animation(title).loop_mode = Animation.LOOP_LINEAR
 	var body: MeshInstance3D = _model.find_children("*", "MeshInstance3D")[0]
 	_skin = ShaderMaterial.new()
 	_skin.shader = SKIN
@@ -113,9 +105,7 @@ func _build_body(look: Dictionary, team: int) -> void:
 	_skin.set_shader_parameter("team", Palette.TEAM[team])
 	_skin.set_shader_parameter("cloth", look.cloth)
 	body.material_override = _skin
-	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	_player.play(look.idle)
-	_player.seek(randf() * 0.8, true)
+	_motion = Motion.new(_model)
 
 
 func _build_tower(team: int, unit: Dictionary) -> void:
@@ -165,11 +155,11 @@ static func _at(y: float, node: Node3D) -> Node3D:
 	return node
 
 
-## Bring everything up to date. `ahead` is where the unit looks, in world units.
-func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, walking: bool, guarded: bool, delta: float) -> void:
+## Bring everything up to date. `ahead` is where the unit looks, in world units. `speed` is how far it
+## walks in a second of real time.
+func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, speed: float, guarded: bool, delta: float) -> void:
 	position = Vector3(spot.x, 0, spot.y)
 	_time += delta
-	_busy -= delta
 	if _hit > 0.0:
 		_hit = maxf(_hit - delta, 0.0)
 		_tint()
@@ -179,11 +169,9 @@ func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, walking: bool, 
 	if unit.kind == "base":
 		_shield.visible = guarded
 		return
-	if _player == null:
+	if _motion == null:
 		return
-	_model.rotation.y = lerp_angle(_model.rotation.y, atan2(ahead.x, ahead.y), 1.0 - exp(-TURN * delta))
-	if _busy <= 0.0:
-		_play(_look.walk if walking else _look.idle, 0.15)
+	_stand_or_run(atan2(ahead.x, ahead.y), speed / _look.size, delta)
 	_move(delta)
 	if unit.kind == "hero":
 		_shield.visible = unit.shield > 0.0
@@ -192,34 +180,56 @@ func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, walking: bool, 
 		_stars.rotation.y += 5.0 * delta
 
 
+## The legs follow the way, the upper body the aim. Whoever shoots at a pursuer runs backwards.
+func _stand_or_run(way: float, pace: float, delta: float) -> void:
+	_aiming -= delta
+	var twist := 0.0
+	if pace == 0.0:
+		_motion.be("cheer" if cheers else "idle")
+		if _aiming > 0.0:
+			way = _aim
+	else:
+		if _aiming > 0.0:
+			twist = angle_difference(way, _aim)
+			if absf(twist) > BEHIND:
+				way += PI
+				pace = -pace
+				twist = angle_difference(way, _aim)
+		_motion.be("run", pace)
+	_model.rotation.y = lerp_angle(_model.rotation.y, way, 1.0 - exp(-TURN * delta))
+	_twist = lerpf(_twist, twist, 1.0 - exp(-TURN * delta))
+
+
 ## Moving the bones of a crowd is much of the work for a picture. Heroes do it in every frame, all
 ## others in every second one, and nobody whom the camera does not see.
 func _move(delta: float) -> void:
 	_wait += delta
 	if _wait >= _calm_step:
 		if seen:
-			_player.advance(_wait)
+			_motion.move(_wait, _twist)
 		_wait = 0.0
 
 
 func hit() -> void:
 	_hit = FLASH
 	_tint()
+	if _motion:
+		_motion.flinch()
 
 
-func attack() -> void:
-	if _player:
-		_act(_look.attack)
+func attack(at: Vector2) -> void:
+	if _motion:
+		_act("attack", at)
 
 
-func cast(ability: int) -> void:
-	if _player and _look.casts.size() >= ability:
-		_act(_look.casts[ability - 1])
+func cast(ability: int, at: Vector2) -> void:
+	if _motion:
+		_act("ability_%d" % ability, at)
 
 
 ## Where its shots leave from, in the world.
 func hand() -> Vector3:
-	return position + (muzzle.rotated(Vector3.UP, _model.rotation.y) if _player else muzzle)
+	return position + (muzzle.rotated(Vector3.UP, _aim) if _motion else muzzle)
 
 
 ## The last thing it does. It removes itself. `hurry` is the speed of the match.
@@ -227,11 +237,10 @@ func fall(hurry: float) -> void:
 	for child in get_children():
 		if child != _model:
 			child.queue_free()
-	if _player == null:
+	if _motion == null:
 		_collapse()
 		return
-	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
-	_play(_look.die, 0.05, clampf(1.3 * hurry, 1.3, 6.0))
+	_motion.die(clampf(1.3 * hurry, 1.3, 6.0))
 	var end := create_tween()
 	end.tween_interval(1.5 / maxf(hurry, 1.0))
 	end.tween_property(self, "position:y", -1.2, 0.8 / maxf(hurry, 1.0))
@@ -248,16 +257,10 @@ func _collapse() -> void:
 	end.tween_callback(_model.queue_free)
 
 
-func _act(what: Array) -> void:
-	_player.stop()
-	_player.play(what[0], 0.05, what[2])
-	_player.seek(what[1])
-	_busy = minf((_player.current_animation_length - what[1]) / what[2], 0.55)
-
-
-func _play(title: String, blend: float, pace := 1.0) -> void:
-	if _player.current_animation != title:
-		_player.play(title, blend, pace)
+func _act(title: String, at: Vector2) -> void:
+	_aim = atan2(at.x, at.y)
+	_aiming = AIMS
+	_motion.act(title, title in _look.get("whole", []))
 
 
 func _tint() -> void:
