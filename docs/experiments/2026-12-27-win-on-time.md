@@ -120,3 +120,19 @@ A league of the six agents from rounds one and four, 200 matches for each pair, 
 - **Equal agents still end on time.** In the league the first agent of each pair won at most 2% of the matches by destroying the base. For the second one it was not counted.
 - **Kills may be paid too well.** Round three showed agents that kill more and win less. The price of a kill is the next suspect.
 - **One agent per seed is a lottery.** Training against agents of other seeds, not only the own past, might help against narrow styles.
+
+## Fifth round: guests
+
+**Question.** Does an agent that also practises against agents of other seeds get stronger against styles it has never met?
+
+**Runs.** `b5-guests101`, `b5-guests102` and `b5-guests103`: like `b1-half10x`, 500 updates with half pay and the usual discount, plus `--guests` with the two `b1-half` agents of the other seeds. They take two of the eight seats for rivals, about an eighth of all matches.
+
+**Opponents for the decision.** The three `b4-far` agents. None of these runs meets them. In the league above, the `b1-half` agents scored 44, 42 and 58% against them, 48% on average.
+
+**Rule, written before the first of these runs.** Guests become part of the recipe if, averaged over the three seeds:
+
+1. In 200 matches against each of the three `b4-far` agents they score at least 58%, a draw counting half.
+2. The share won by destroying the base, measured against the pusher and the own beginner, is not lower than with half pay, 25%.
+3. They win at least 95% against the pusher.
+
+**Result:** not run yet.

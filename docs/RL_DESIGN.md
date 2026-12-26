@@ -108,6 +108,7 @@ The time limit is a rule of the game and the clock is visible, so a timeout is a
 - **Start:** both networks begin with outputs close to zero, so an untrained agent has no favourite action and expects no reward. A critic with large first guesses taught many agents to hide.
 - **Discount:** 0.995 for duels, which looks about 40 seconds ahead. 0.998 on the large map, where matches last longer: 100 seconds.
 - **Wins on time:** `--on-time 0.5` makes a match that ends on time count half, for the winner and the loser. Without it, whoever is ahead has no reason to attack, because time wins as much as a destroyed base. Self-play uses it since 0.11.4: it won [every comparison](experiments/2026-12-27-win-on-time.md).
+- **Guests (experimental):** `--guests RUN RUN` lets the newest agents of other runs play in the seats of past versions, so a learner meets more than its own style. It is [being tested](experiments/2026-12-27-win-on-time.md#fifth-round-guests).
 - **Exploring:** an agent draws every decision from its probabilities, so how much it explores is its own choice. `--explore` adds weight to staying curious at the start of a run and fades it out. Every update logs `explores_moves` and `explores_actions`: the share of decisions that were not the agent's favourite. The rest exploits what it knows.
 - **Speed:** the full loop runs 12,000-15,000 decisions/s on the busy laptop, 70% of it in network updates. 10 million decisions take about 12 minutes.
 

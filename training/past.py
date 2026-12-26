@@ -26,11 +26,11 @@ class Past:
             won, drawn, lost = (results[version, result] for result in ("win", "draw", "loss"))
             self.points[version] = (won + drawn / 2) / (won + drawn + lost)
 
-    def draw(self, newest: int) -> list[int]:
+    def draw(self, newest: int, rivals: int = RIVALS) -> list[int]:
         """The newest version, and others by how dangerous they are. A new one is met soon."""
         weights = np.array([(1 - self.points.get(v, 0.0)) ** 2 + SELDOM for v in range(newest)])
         random = np.random.default_rng((self.seed, newest))
-        size = min(RIVALS - 1, newest)
+        size = min(rivals - 1, newest)
         if size == 0:
             return [newest]
         others = random.choice(newest, size, replace=False, p=weights / weights.sum())

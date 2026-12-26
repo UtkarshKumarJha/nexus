@@ -27,7 +27,7 @@ from agents.checkpoints import RUNS, checkpoint_path, checkpoints, load_policy
 from agents.policy import Policy
 from simulation.config import MAPS
 from training.lane import Lane
-from training.past import Past
+from training.past import RIVALS, Past
 from training.ppo import PPOConfig, Rollout, collect, update
 from training.vector import HELD_OUT, Matches, Player, Rewards
 
@@ -44,6 +44,7 @@ class RunConfig:
     rewards: str = "hints"  # or points, contest, stakes, careful: training/vector.py
     matches: int = 64
     start: str | None = None  # begin with the agent of this run instead of an untrained one
+    guests: tuple[str, ...] = ()  # the newest agents of these runs share the seats of "past"
     lessons: int = 0  # updates in which the pusher gives advice, fading from full weight to none
     home: float = 0.0  # reward for each second at home at the start of the run, fading to none
     home_updates: int = 200
@@ -60,6 +61,8 @@ def make_lane(config: RunConfig) -> Lane:
     """Matches of the learner against each opponent in turn, on both sides equally."""
     if HELD_OUT.name.lower() in config.opponents:
         raise ValueError(f"{HELD_OUT.name.lower()} is only for evaluation")
+    if config.guests and ("past" not in config.opponents or len(config.guests) >= RIVALS):
+        raise ValueError(f"guests need the opponent past, and there is room for {RIVALS - 1}")
     players = []
     for i in range(config.matches):
         name = config.opponents[i // 2 % len(config.opponents)]
@@ -95,6 +98,10 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
     if new:
         save(folder, 0, policy, optimiser, lane, past)
     done = restore(checkpoints(folder)[-1], policy, optimiser, lane, past)
+    guests = {
+        -number: load_actor(checkpoints(folder.parent / run)[-1])
+        for number, run in enumerate(config.guests, 1)
+    }
 
     log = folder / "metrics.jsonl"
     earlier = log.read_text().splitlines(keepends=True) if log.exists() else []
@@ -107,9 +114,9 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
                 lane.against.clear()
                 lane.meet({})
             if "past" in config.opponents and not lane.rivals:  # new ones, or after a resume
-                versions = past.draw((number - 1) // config.save_every)
+                versions = past.draw((number - 1) // config.save_every, RIVALS - len(guests))
                 paths = {v: checkpoint_path(folder, v * config.save_every) for v in versions}
-                lane.meet({version: load_actor(path) for version, path in paths.items()})
+                lane.meet({v: load_actor(path) for v, path in paths.items()} | guests)
             for group in optimiser.param_groups:
                 group["lr"] = config.ppo.learning_rate * (1 - (number - 1) / config.updates)
             lesson = fading(number, config.lessons)
@@ -231,6 +238,7 @@ def read_config(folder: Path) -> RunConfig:
     known = json.loads((folder / "config.json").read_text())
     known.pop("code"), known.pop("torch")
     known["ppo"], known["opponents"] = PPOConfig(**known["ppo"]), tuple(known["opponents"])
+    known["guests"] = tuple(known.get("guests", ()))  # older runs had none
     return RunConfig(**known)
 
 
@@ -250,6 +258,9 @@ def main() -> None:
     bots = [p.name.lower() for p in Player if p not in (Player.LEARNER, HELD_OUT)]
     choices = ["self", *bots]
     parser.add_argument("--opponents", nargs="+", choices=choices, default=RunConfig(0).opponents)
+    parser.add_argument(
+        "--guests", nargs="+", metavar="RUN", default=(), help="agents of other runs among the past"
+    )
     parser.add_argument("--heroes", type=int, default=1, help="in each team")
     parser.add_argument("--map", choices=MAPS, default="lane")
     parser.add_argument("--buildings", type=float, default=1.0, help="share of their hp")
@@ -275,6 +286,7 @@ def main() -> None:
         buildings=given.buildings,
         rewards=given.rewards,
         start=given.start,
+        guests=tuple(given.guests),
         lessons=given.lessons,
         home=given.home,
         home_updates=given.home_updates,

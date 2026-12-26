@@ -85,6 +85,20 @@ def test_a_run_can_begin_with_the_agent_of_an_earlier_one(tmp_path: Path) -> Non
     assert all(torch.equal(one[name], two[name]) for name in one)
 
 
+def test_agents_of_other_runs_play_among_the_past(tmp_path: Path) -> None:
+    train(tmp_path / "other", SMALL, stop_after=1)
+    config = replace(SMALL, opponents=("past",), guests=("other",), matches=8)
+    train(tmp_path / "through", config)
+    train(tmp_path / "stopped", config, stop_after=2)
+    train(tmp_path / "stopped")  # and they come back after a break
+    assert read_config(tmp_path / "stopped") == config
+    assert numbers(tmp_path / "through") == numbers(tmp_path / "stopped")
+    train(tmp_path / "alone", replace(config, guests=()))
+    assert numbers(tmp_path / "through") != numbers(tmp_path / "alone")
+    with pytest.raises(ValueError, match="need the opponent past"):
+        train(tmp_path / "nobody", replace(SMALL, guests=("other",)))
+
+
 def test_a_run_remembers_its_settings_and_is_never_overwritten(tmp_path: Path) -> None:
     folder = tmp_path / "run"
     train(folder, SMALL, stop_after=1)
