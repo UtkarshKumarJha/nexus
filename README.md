@@ -252,6 +252,7 @@ uv run python -m benchmarks.simulation     # speed of the game, about 15 s
 | [EXECUTION_ROADMAP](docs/EXECUTION_ROADMAP.md) | What is done, what is next, and when is it finished? |
 | [DECISIONS](docs/DECISIONS.md) | Why was it done this way, and on what evidence? |
 | [DEVELOPMENT_WORKFLOW](docs/DEVELOPMENT_WORKFLOW.md) | How is work done and committed here? |
+| [LOOKS](LOOKS.md) | What got better on the map, the characters and the design? With pictures |
 | [CHANGELOG](CHANGELOG.md) | What changed, version by version? |
 
 ## Credits

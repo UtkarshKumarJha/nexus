@@ -6,14 +6,16 @@ const BUBBLE := preload("res://shaders/bubble.gdshader")
 
 
 ## A circle on the ground.
-static func ring(radius: float, color: Color, line := 0.08, filling := 0.1, dashes := 0.0) -> MeshInstance3D:
+static func ring(
+	radius: float, color: Color, line := 0.08, filling := 0.1, dashes := 0.0, shade := 0.0
+) -> MeshInstance3D:
 	var material := ShaderMaterial.new()
 	material.shader = RING
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * 2.2 * radius
 	for value: Array in [
 		["color", color], ["radius", radius], ["size", 1.1 * radius], ["line", line],
-		["filling", filling], ["dashes", dashes],
+		["filling", filling], ["dashes", dashes], ["shade", shade],
 	]:
 		material.set_shader_parameter(value[0], value[1])
 	return thing(plane, material)

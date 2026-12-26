@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cp2xu862ip7xs"
-path="res://.godot/imported/building_tower_base_blue.gltf-24fb7158be52c617955152a9f82ffe0c.scn"
+uid="uid://dq2aa0mvj5ioo"
+path="res://.godot/imported/building_barracks_red.gltf-c786f4b6fd22d39830124f3f4ae55281.scn"
 
 [deps]
 
-source_file="res://assets/world/building_tower_base_blue.gltf"
-dest_files=["res://.godot/imported/building_tower_base_blue.gltf-24fb7158be52c617955152a9f82ffe0c.scn"]
+source_file="res://assets/world/building_barracks_red.gltf"
+dest_files=["res://.godot/imported/building_barracks_red.gltf-c786f4b6fd22d39830124f3f4ae55281.scn"]
 
 [params]
 

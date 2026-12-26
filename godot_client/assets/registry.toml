@@ -33,7 +33,7 @@ source = "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0
 version = "84fa4e91af6a"
 licence = "CC0-1.0"
 text = "licences/kaykit-medieval-hexagon.txt"
-changed = "Stronger colours in hexagons_medieval.png, as in shaders/vivid.gdshaderinc"
+changed = "Nothing in the files. The client recolours wood, leaves, grass and rock when it loads them, in arena.gd"
 
 [[work]]
 title = "Ground pattern"

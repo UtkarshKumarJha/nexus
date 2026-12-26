@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dq87tga0h6hql"
-path="res://.godot/imported/building_tower_base_red.gltf-11b497d4590da8e9820df65ddbfe2d71.scn"
+uid="uid://qfl1yee7bqi4"
+path="res://.godot/imported/resource_lumber.gltf-ce228d1fa02fb7886084d0461c47a6d4.scn"
 
 [deps]
 
-source_file="res://assets/world/building_tower_base_red.gltf"
-dest_files=["res://.godot/imported/building_tower_base_red.gltf-11b497d4590da8e9820df65ddbfe2d71.scn"]
+source_file="res://assets/world/resource_lumber.gltf"
+dest_files=["res://.godot/imported/resource_lumber.gltf-ce228d1fa02fb7886084d0461c47a6d4.scn"]
 
 [params]
 

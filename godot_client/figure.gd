@@ -3,6 +3,7 @@ extends Node3D
 ## One unit in the world: its model, what it is doing, and the marks on the ground around it.
 
 const SKIN := preload("res://shaders/figure.gdshader")
+const THINGS := preload("res://shaders/things.tres")
 const TURN := 14.0  ## how fast a figure turns
 const FLASH := 0.14
 const AIMS := 1.1  ## seconds that a character keeps aiming: a little longer than from shot to shot
@@ -41,8 +42,8 @@ const LOOKS := {
 	},
 }
 const TOWERS := [
-	preload("res://assets/world/building_tower_base_blue.gltf"),
-	preload("res://assets/world/building_tower_base_red.gltf"),
+	preload("res://assets/world/building_tower_A_blue.gltf"),
+	preload("res://assets/world/building_tower_A_red.gltf"),
 ]
 const CASTLES := [
 	preload("res://assets/world/building_castle_blue.gltf"),
@@ -82,7 +83,7 @@ func _init(unit: Dictionary) -> void:
 	_calm_step = 0.0 if unit.kind == "hero" else 1.0 / 32.0
 	_wait = randf() * _calm_step  # not all in the same frame
 	if unit.kind == "hero":
-		add_child(_at(0.05, Shapes.ring(0.85, Color(Palette.TEAM[team], 0.95), 0.09, 0.3)))
+		add_child(_at(0.05, Shapes.ring(0.85, Color(Palette.TEAM[team], 0.95), 0.07, 0.25, 0.0, 0.5)))
 		_shield = _at(1.1, Shapes.bubble(1.45, Color(Palette.PALE[team], 0.9)))
 		_power = _at(0.06, Shapes.ring(1.3, Palette.GOLD, 0.12, 0.35, 8.0))
 		_stars = _circle_of_stars()
@@ -106,13 +107,15 @@ func _build_body(look: Dictionary, team: int) -> void:
 	_skin.set_shader_parameter("cloth", look.cloth)
 	body.material_override = _skin
 	_motion = Motion.new(_model)
+	if look.size < 0.9:  # heroes and creatures have a ring of their own
+		add_child(_at(0.04, Shapes.ring(0.62, Color(Palette.TEAM[team], 0.6), 0.04, 0.2, 0.0, 0.5)))
 
 
 func _build_tower(team: int, unit: Dictionary) -> void:
 	_model = TOWERS[team].instantiate()
 	_model.scale = Vector3(2.5, 2.3, 2.5)
 	add_child(_model)
-	_calm(_model)
+	_paint(_model)
 	_crystal = _at(5.9, Shapes.light(Shapes.crystal(1.0), Palette.TEAM[team], 0.55))
 	add_child(_crystal)
 	height = 8.2
@@ -125,7 +128,7 @@ func _build_castle(team: int, unit: Dictionary) -> void:
 	_model.scale = Vector3.ONE * 1.7
 	_model.rotation.y = PI / 2 if team == 0 else -PI / 2
 	add_child(_model)
-	_calm(_model)
+	_paint(_model)
 	height = 7.6
 	muzzle = Vector3(0, 4.0, 0)
 	_shield = _at(2.4, Shapes.bubble(4.2, Color(Palette.TEAM[team], 0.55)))
@@ -133,12 +136,11 @@ func _build_castle(team: int, unit: Dictionary) -> void:
 	add_child(_at(0.05, Shapes.ring(unit.radius + 1.6, Color(Palette.TEAM[team], 0.9), 0.1, 0.2)))
 
 
-## Sun on pale walls is dazzling next to everything else.
-func _calm(building: Node3D) -> void:
+## In the same light as the rest of the world.
+func _paint(building: Node3D) -> void:
 	for part: MeshInstance3D in building.find_children("*", "MeshInstance3D", true, false):
-		var paint: BaseMaterial3D = part.mesh.surface_get_material(0).duplicate()
-		paint.albedo_color = Color("b9b4ac")
-		part.material_override = paint
+		part.mesh = Arena.coloured(part.mesh)
+		part.material_override = THINGS
 
 
 func _circle_of_stars() -> Node3D:

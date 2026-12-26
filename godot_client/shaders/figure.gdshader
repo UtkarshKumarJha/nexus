@@ -1,13 +1,13 @@
 shader_type spatial;
+render_mode ambient_light_disabled, specular_disabled;
 // A character's own colours, except that its cloth takes the colour of the team. What the colours of
 // its vertices mean is in assets/characters.py.
 
-#include "res://shaders/vivid.gdshaderinc"
+#include "res://shaders/daylight.gdshaderinc"
 
 uniform sampler2D skin : source_color, filter_linear_mipmap;
 uniform vec3 team : source_color = vec3(1.0);
 uniform vec2 cloth = vec2(0.4, 0.53); // the hues of the cloth in the original picture
-uniform float shade = 0.84;
 uniform float hit = 0.0; // 1 right after damage
 
 vec3 hsv(vec3 c) {
@@ -17,14 +17,24 @@ vec3 hsv(vec3 c) {
 	return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-5)), d / (q.x + 1e-5), q.x);
 }
 
+varying float height;
+
+void vertex() { height = VERTEX.y; }
+
 void fragment() {
 	vec3 own = texture(skin, UV).rgb;
 	vec3 look = hsv(pow(own, vec3(1.0 / 2.2)));
 	float hue = look.x < cloth.x ? look.x + 1.0 : look.x;
 	float dyed = max(1.0 - COLOR.r, step(0.1, look.y) * step(cloth.x, hue) * step(hue, cloth.y));
-	vec3 color = mix(own, team * (0.10 + 0.95 * look.z), dyed);
-	ALBEDO = mix(shade * vivid(color), vec3(1.0), 0.15 * hit);
-	ROUGHNESS = 0.78;
+	vec3 cloth_color = team * (0.10 + 0.95 * look.z) * mix(0.62, 1.12, smoothstep(0.2, 2.3, height));
+	float leather = smoothstep(0.42, 0.55, look.y) * step(0.02, look.x) * step(look.x, 0.12);
+	vec3 calm = mix(own, own * vec3(0.66, 0.84, 0.82), leather); // orange looks like red's colour
+	vec3 color = vivid(mix(calm, cloth_color, dyed), 1.1);
+	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = edge * mix(vec3(0.2), team, 0.5) * 0.22 + (0.06 + 0.8 * edge) * hit + (1.0 - COLOR.g) * vec3(1.6, 1.1, 0.2);
+	ALBEDO = mix(color, vec3(1.0), 0.15 * hit);
+	ROUGHNESS = 1.0;
+	EMISSION = color * daylight(up, NORMAL) * COLOR.b * mix(0.7, 1.15, smoothstep(0.0, 1.4, height));
+	EMISSION += edge * smoothstep(-0.2, 0.6, dot(up, NORMAL)) * mix(vec3(0.45, 0.5, 0.6), team, 0.35) * 0.55;
+	EMISSION += (0.06 + 0.8 * edge) * hit + (1.0 - COLOR.g) * vec3(1.6, 1.1, 0.2);
 }

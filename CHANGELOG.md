@@ -19,6 +19,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 The plan and what it is based on: [asset pipeline audit](docs/ASSET_PIPELINE_AUDIT.md).
 
+### 0.9.2 - 2026-12-26: a map with two sides
+
+- **The map of the duel is designed now.** Blue's land is cool and red's is in autumn. Each home is a small fort with a camp around it, a bridge of planks crosses the stream, and a mill and a ruin mark the middle.
+- **One light for everything** (D-021). Characters, buildings, trees and ground share it, so they look like parts of one picture. Nothing neutral is orange any more: that was too close to red.
+- Every unit has a soft shadow and a ring in its team's colour. Trees, rocks and walls darken the ground below them.
+- The new list [LOOKS](LOOKS.md) shows what got better on the map, the characters and the design, with pictures.
+- The picture costs the graphics chip no more than before. The map takes about 0.4 s to build at the start instead of 0.1 s.
+
 ### 0.9.1 - 2026-12-26: heroes shoot on the run
 
 - **Legs and arms move on their own.** A hero runs while it shoots, keeps aiming at its target, and backs away from a pursuer instead of shooting over its shoulder. In the duel that was measured, 70% of all hero attacks happen on the move.

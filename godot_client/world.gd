@@ -52,7 +52,7 @@ func _ready() -> void:
 
 func _sun() -> DirectionalLight3D:
 	sun.rotation = Vector3(-0.95, -0.9, 0)
-	sun.light_color = Color("fff0d2")
+	sun.light_color = Color("ffedcb")
 	sun.light_energy = 0.95
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.82
@@ -64,11 +64,9 @@ func _sky() -> WorldEnvironment:
 	var air := Environment.new()
 	air.background_mode = Environment.BG_COLOR
 	air.background_color = Color("16293a")
-	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	air.ambient_light_color = Color("a9c4ee")
-	air.ambient_light_energy = 0.42
+	air.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED  # see shaders/daylight.gdshaderinc
 	# No glow and no adjustments: either costs one more pass over the whole picture.
-	air.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	air.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var node := WorldEnvironment.new()
 	node.environment = air
 	return node

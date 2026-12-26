@@ -160,3 +160,17 @@ Until 0.8.4 the stream was paint: the client drew it, and heroes walked through 
 The curve that the client had drawn was not the same for both sides, which would have broken D-004. The new one is, to the last bit, and uses no sine: the last digits of a sine can differ between computers, and recordings compare all of them.
 
 **Agents** need no new input. They know where they are, and the river never moves. Those trained before 0.8.5 did not learn about it, and some lean against the bank.
+
+## D-020 Animations keep promises, so the client needs no timings
+
+`godot_client/assets/characters.py` builds every clip so that a run carries exactly one unit per second and an attack begins 0.05 s before its blow. `motion.gd` plays them and knows nothing about single characters. `tests/test_assets.py` measures both promises in the finished files.
+
+The other way, markers and a settings file for each character, would have to be kept right by hand for every new model.
+
+## D-021 One light for everything, written in our own shaders
+
+Until 0.9.1 characters, trees and ground each had their own material and roughness, and the picture was darkened by a film curve. Now all of them share `godot_client/shaders/daylight.gdshaderinc`: a soft sun, blue light from above and warm light from below, without shine. The colours of buildings, trees and props are read from the pack's picture once, changed to fit (wood, leaves, rock), and stored in the corners of the shapes.
+
+**Good to know:** the Compatibility renderer works with the colours of the screen. A colour that is made linear by hand comes out too dark.
+
+**Cost:** a new kind of thing in the world needs this include, or it will stand in another light.
