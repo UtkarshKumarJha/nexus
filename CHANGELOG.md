@@ -5,6 +5,7 @@ The project is built in lines, one per milestone, and each line finishes before 
 | Line | About | State |
 |---|---|---|
 | 1.0.0 | The finished game: 5v5, playable by people and AI | Planned |
+| [0.9.x](#09x-looks) | Looks: motion, characters and the map of the duel, as polished as a finished game | **In progress** |
 | [0.7.x](#07x-full-moba) | Full MOBA: teams, three lanes, jungle, more heroes, fog of war | **In progress** |
 | [0.6.x](#06x-playing-it-yourself) | Playing it yourself: human controls, spectator, replays | Finished, `0.6.2` |
 | [0.5.x](#05x-seeing-it) | Seeing it: the Godot client | Finished, `0.5.1` |
@@ -13,6 +14,16 @@ The project is built in lines, one per milestone, and each line finishes before 
 | [0.2.x](#02x-environment) | Environment: what agents see, do and are rewarded for | Finished, `0.2.4` |
 | [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | Finished, `0.1.7` |
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
+
+## 0.9.x: looks
+
+The plan and what it is based on: [asset pipeline audit](docs/ASSET_PIPELINE_AUDIT.md).
+
+### 0.9.0 - 2026-12-26: every model has papers
+
+- `godot_client/assets/registry.toml` says for every model and picture who made it, where it is from, its licence and what was changed. The licence texts are next to it. A file without an entry, or with a licence that does not suit a public repository, fails the tests.
+- Characters are checked as well: one shared skeleton, one mesh, feet on the ground, at most 10,000 triangles.
+- The README credits Kay Lousberg, whose free models the client uses.
 
 ## 0.7.x: full MOBA
 

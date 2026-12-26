@@ -1,0 +1,43 @@
+# Where every file in this folder comes from. tests/test_assets.py fails for a file without an entry.
+#
+# This repository is public, so only these licences may enter it: CC0-1.0, CC-BY-4.0 with a visible
+# credit, and "own" for what was made for NEXUS. Never: non-commercial or no-derivatives licences,
+# raw Mixamo files, or anything taken from another game. For a generated model, `changed` also names
+# the tool, the plan it was made with and the terms on that day.
+
+[[work]]
+title = "KayKit Adventurers 1.0"
+files = ["characters/barbarian*", "characters/knight*", "characters/mage*", "characters/ranger*"]
+author = "Kay Lousberg, www.kaylousberg.com"
+source = "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0"
+version = "672074b73ba2"
+licence = "CC0-1.0"
+text = "licences/kaykit-adventurers.txt"
+changed = "Built by characters.py: one mesh with its weapon, only the bones and clips that are used"
+
+[[work]]
+title = "KayKit Skeletons 1.0"
+files = ["characters/skeleton*"]
+author = "Kay Lousberg, www.kaylousberg.com"
+source = "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0"
+version = "15b62b9bad12"
+licence = "CC0-1.0"
+text = "licences/kaykit-skeletons.txt"
+changed = "Built by characters.py, as above"
+
+[[work]]
+title = "KayKit Medieval Hexagon Pack 1.0"
+files = ["world/*.gltf", "world/*.bin", "world/hexagons_medieval.png"]
+author = "Kay Lousberg, www.kaylousberg.com"
+source = "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0"
+version = "84fa4e91af6a"
+licence = "CC0-1.0"
+text = "licences/kaykit-medieval-hexagon.txt"
+changed = "Stronger colours in hexagons_medieval.png, as in shaders/vivid.gdshaderinc"
+
+[[work]]
+title = "Ground pattern"
+files = ["world/pattern.png"]
+author = "NEXUS"
+licence = "own"
+changed = "Repeats without a seam. Red: distance to the gap between paving stones. Green: a number for each stone. Blue and alpha: noise"

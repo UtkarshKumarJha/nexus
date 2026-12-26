@@ -15,6 +15,7 @@ replays/
 
 # Godot: the program itself, its editor cache and exported builds
 .godot-bin/
+.blender-bin/
 .godot/
 builds/
 

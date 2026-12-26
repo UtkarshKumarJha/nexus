@@ -248,7 +248,12 @@ uv run python -m benchmarks.simulation     # speed of the game, about 15 s
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | How do the parts fit, and what must stay true? |
 | [GAME_DESIGN](docs/GAME_DESIGN.md) | What are the rules and starting numbers? |
 | [RL_DESIGN](docs/RL_DESIGN.md) | What do agents see, do and get rewarded for? How do we know they learned? |
+| [ASSET_PIPELINE_AUDIT](docs/ASSET_PIPELINE_AUDIT.md) | Where do the models come from, what looks wrong, and what is the plan? |
 | [EXECUTION_ROADMAP](docs/EXECUTION_ROADMAP.md) | What is done, what is next, and when is it finished? |
 | [DECISIONS](docs/DECISIONS.md) | Why was it done this way, and on what evidence? |
 | [DEVELOPMENT_WORKFLOW](docs/DEVELOPMENT_WORKFLOW.md) | How is work done and committed here? |
 | [CHANGELOG](CHANGELOG.md) | What changed, version by version? |
+
+## Credits
+
+The characters, buildings, trees and rocks are based on free models by **Kay Lousberg** ([kaylousberg.com](https://www.kaylousberg.com), CC0). The [registry](godot_client/assets/registry.toml) lists every file with its origin and licence.
