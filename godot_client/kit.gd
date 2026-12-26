@@ -124,8 +124,38 @@ static func _sign(on: CanvasItem, name: String, at: Vector2, r: float, color: Co
 			for y: float in [-0.35, 0.35]:
 				var wind := at + Vector2(-1.15, y) * r
 				on.draw_line(wind, wind + Vector2(0.65 * r, 0), Color(color, 0.5 * color.a), r * 0.13, true)
+		"Quake":  # a blow, and the ground below it breaks
+			on.draw_line(at - Vector2(0, 1.2) * r, at - Vector2(0, 0.6) * r, color, r * 0.3, true)
+			on.draw_colored_polygon(_points(at, r, [[-0.5, -0.7], [0.5, -0.7], [0, -0.1]]), color)
+			on.draw_line(at + Vector2(-1.15, 0.05) * r, at + Vector2(1.15, 0.05) * r, color, r * 0.17, true)
+			for crack: Array in [
+				[[0, 0.05], [-0.2, 0.45], [0.12, 0.7], [-0.05, 1.15]], [[-0.55, 0.05], [-0.8, 0.45], [-0.62, 0.85]],
+				[[0.55, 0.05], [0.8, 0.45], [0.62, 0.85]],
+			]:
+				on.draw_polyline(_points(at, r, crack), color, r * 0.17, true)
+		"Bulwark":  # a shield, half of it in the light
+			on.draw_colored_polygon(_points(at, r, [[0, -1.15], [0.9, -0.85], [0.82, 0.25], [0, 1.15]]), Color(color, 0.6 * color.a))
+			on.draw_colored_polygon(_points(at, r, [[0, -1.15], [0, 1.15], [-0.82, 0.25], [-0.9, -0.85]]), color)
+		"Snare":  # a ring of thorns
+			on.draw_arc(at, r * 0.68, 0, TAU, 32, color, r * 0.2, true)
+			for i in 6:
+				var out := Vector2.from_angle(i * TAU / 6 - 0.4)
+				var beside := out.orthogonal() * 0.24
+				var thorn := out * 0.7 - beside
+				on.draw_colored_polygon(
+					PackedVector2Array([at + thorn * r, at + (out * 0.7 + beside) * r, at + (out * 1.25 + beside) * r]), color
+				)
+			on.draw_circle(at, r * 0.2, color, true, -1, true)
+		"Mend":  # a cross with a spark
+			for wide: Vector2 in [Vector2(0.95, 0.32), Vector2(0.32, 0.95)]:
+				on.draw_rect(Rect2(at + (Vector2(-0.12, 0.12) - wide) * r, 2.0 * wide * r), color)
+			on.draw_colored_polygon(_points(at, r, [[0.85, -1.25], [0.97, -0.92], [1.3, -0.8], [0.97, -0.68], [0.85, -0.35], [0.73, -0.68], [0.4, -0.8], [0.73, -0.92]]), color)
 		_:
 			text(on, name.left(2), at + Vector2(0, r * 0.6), int(r * 1.5), color, MIDDLE, 0.0, 0)
+
+
+static func _points(at: Vector2, r: float, spots: Array) -> PackedVector2Array:
+	return PackedVector2Array(spots.map(func(spot: Array) -> Vector2: return at + Vector2(spot[0], spot[1]) * r))
 
 
 ## A small tower, or a castle.

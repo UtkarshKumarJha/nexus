@@ -22,6 +22,10 @@ How it is made: [art](art/README.md). Why: [D-023 and D-024](docs/DECISIONS.md).
 
 ### 0.10.5 - in progress: the large map in full detail
 
+- **Teams get the panels of the duel:** kills, towers and bases on top, a list of portraits at each side with hp, mana, level and countdown, and one large card for the hero in view. They were plain boxes of text.
+- **Quake, Bulwark, Snare and Mend have pictures** on their buttons instead of two letters.
+- **Fog of war is mist now.** It drifts, has soft edges, and lies over the land around the map too. It was a dark diamond. An update takes 0.3 ms instead of 0.8 ms, because only fields near a living unit are looked at (5v5, 999 snapshots, laptop busy with rendering).
+- A new test plays a 3v3 as a player of the blue team sees it. No test had looked at team panels and fog before.
 - **The hearts of the bases live:** molten stone turns in the red one, light in deep water in the blue one. They were flat discs of one colour. `pool.gdshader`.
 - **Crystals look cut:** an uneven shape with a shoulder, and every facet shows another part of the inside.
 - **Who joins late sees ruins** where towers have fallen before. They still stood until now.

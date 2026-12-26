@@ -18,7 +18,7 @@ static func draw(on: CanvasItem, world: Node3D, corner: Vector2) -> void:
 	Kit.panel(on, Rect2(corner, room).grow(6.0))
 	var to_map := _draw_world(on, corner, room)
 	on.draw_set_transform_matrix(to_map)
-	world.fog.draw_tiles(on)
+	world.fog.draw_on(on)
 	on.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 	for unit: Dictionary in world.units.values():

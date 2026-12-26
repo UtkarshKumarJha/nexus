@@ -1,11 +1,9 @@
 extends Control
 ## Names, clock, health of both sides, and who won.
 
-const WIDTH := 268.0
 const MARGIN := 18.0
-const HERO := 52.0  ## height of a hero's part of the panel
 const PAUSE := 100  ## milliseconds between two pictures of the panels: nobody reads faster
-const ABILITIES := 54.0  ## added for the heroes whose abilities and orders are shown
+const ROW := Vector2(198, 50)  ## what a hero gets in the list of its team
 
 var names: Array = ["", ""]
 var time_limit := 0.0
@@ -84,19 +82,20 @@ func _draw() -> void:
 	if status != "":
 		_words(status, size / 2.0, 22, Palette.TEXT)
 		return
-	var duel := names.size() == 2
-	if duel:
-		_score()
-		for id: int in heroes:
+	_score()
+	var watched: int = mine if mine >= 0 else world.follow
+	for id: int in heroes:
+		if names.size() == 2 or id == watched:
 			_card(id)
-	else:
-		_clock(Vector2(size.x / 2.0, 34))
-		_team(0, Vector2(MARGIN, MARGIN))
-		_team(1, size - Vector2(WIDTH, _height(1)) - Vector2(MARGIN, MARGIN))
+	if names.size() > 2:
+		for team in 2:
+			var y := MARGIN + Minimap.height() + 22.0
+			for id: int in _heroes_of(team):
+				_row(id, y, id == watched)
+				y += ROW.y + 7.0
 	_feed.draw(self, Vector2(size.x - MARGIN - 10, MARGIN + 16), time, speed)
 	if not world.whole and world.map:
-		var map := Vector2(Minimap.WIDTH, Minimap.height())
-		Minimap.draw(self, world, Vector2(MARGIN, MARGIN if duel else size.y - MARGIN - map.y))
+		Minimap.draw(self, world, Vector2(MARGIN, MARGIN))
 	if outcome != "ongoing":
 		_result()
 	elif Input.is_key_pressed(KEY_TAB):
@@ -109,7 +108,7 @@ func _draw() -> void:
 		_notice("Right click: walk or attack      Q, W: abilities      S: stop", 14, Palette.MUTED)
 
 
-## Names, kills and buildings of a duel, with the clock in the middle.
+## Names, kills and buildings of both sides, with the clock in the middle.
 func _score() -> void:
 	var middle := Vector2(size.x / 2.0, 34)
 	for team in 2:
@@ -117,11 +116,12 @@ func _score() -> void:
 		var color := Palette.TEAM[team]
 		var wing := Rect2(middle + Vector2(-292 if team == 0 else 40, -22), Vector2(252, 46))
 		Kit.panel(self, wing, Color(color, 0.75), Palette.PANEL.lerp(Color(Palette.DEEP[team], 0.9), 0.55))
-		var hero: Dictionary = heroes.get(team, {})
-		var kills := str(int(hero.get("kills", 0)))
-		Kit.text(self, kills, middle + Vector2(out * 78, 12), 32, Palette.TEXT, Kit.MIDDLE)
+		var kills := 0
+		for id: int in _heroes_of(team):
+			kills += int(heroes[id].kills)
+		Kit.text(self, str(kills), middle + Vector2(out * 78, 12), 32, Palette.TEXT, Kit.MIDDLE)
 		var end := Kit.RIGHT if team == 0 else Kit.LEFT
-		var who := _name_of(hero) if hero else ""
+		var who: String = names[team].get_file() if names.size() == 2 else ["Blue team", "Red team"][team]
 		Kit.text(self, who, middle + Vector2(out * 104, -2), 18, color.lightened(0.25), end, 176.0)
 		for i in 2:
 			var share: float = [towers, bases][i][team]
@@ -139,7 +139,7 @@ func _clock(middle: Vector2) -> void:
 	Kit.text(self, "%d:%02d" % [left / 60, left % 60], middle + Vector2(0, 11), 30, color, Kit.MIDDLE)
 
 
-## Everything about one hero of a duel: blue at the left, red at the right.
+## Everything about one hero: blue at the left, red at the right.
 func _card(id: int) -> void:
 	var hero: Dictionary = heroes[id]
 	var team := id % 2
@@ -186,61 +186,35 @@ func _notice(text: String, points: int, color: Color) -> void:
 	_words(text, Vector2(size.x / 2.0, size.y - 34), points, color)
 
 
-func _team(team: int, corner: Vector2) -> void:
-	var height := _height(team)
-	Kit.panel(self, Rect2(corner, Vector2(WIDTH, height)), Color(Palette.TEAM[team], 0.7))
-	var x := corner.x + 16
-	var y := corner.y
-	for id: int in _heroes_of(team):
-		_hero(id, Vector2(x, y), Palette.TEAM[team])
-		y += HERO + (ABILITIES if _shows_abilities(id) else 0.0)
-	_left("Towers" if lanes > 1 else "Tower", Vector2(x, y + 17), 12, Palette.MUTED)
-	_bar(Vector2(x + 46, y + 8), 66, 8, towers[team], Palette.TEAM[team])
-	_left("Base", Vector2(x + 124, y + 17), 12, Palette.MUTED)
-	_bar(Vector2(x + 158, y + 8), 80, 8, bases[team], Palette.TEAM[team])
-
-
 func _heroes_of(team: int) -> Array:
 	var ids := heroes.keys().filter(func(id: int) -> bool: return id % 2 == team)
 	ids.sort()
 	return ids
 
 
-## Everyone's in a duel. In larger teams only those of the hero in the middle, for calm.
-func _shows_abilities(id: int) -> bool:
-	return heroes.size() <= 2 or id == (mine if mine >= 0 else world.follow)
-
-
-func _height(team: int) -> float:
-	var height := 32.0
-	for id: int in _heroes_of(team):
-		height += HERO + (ABILITIES if _shows_abilities(id) else 0.0)
-	return height
-
-
-func _hero(id: int, corner: Vector2, color: Color) -> void:
+## One hero of a larger team, in short. The one in the middle of the picture has a golden edge.
+func _row(id: int, y: float, watched: bool) -> void:
 	var hero: Dictionary = heroes[id]
-	var who: String = names[id]
-	if names.size() > 2:
-		who = _name_of(hero)
-	_left(who, corner + Vector2(0, 24), 17 if names.size() == 2 else 14, color)
-	var score := "Lv %d    %d / %d" % [hero.level, hero.kills, hero.deaths]
-	var width := WIDTH - 30
-	_right(score, corner + Vector2(width, 24), 14, Palette.TEXT)
-	if not hero.has("hp"):
-		_left("Out of sight", corner + Vector2(0, 46), 14, Palette.MUTED)
-		return
-	if hero.hp <= 0.0:
-		_left("Back in %d s" % ceili(hero.back_in), corner + Vector2(0, 46), 14, Palette.GOLD)
-		return
-	_bar(corner + Vector2(0, 34), width, 9, hero.hp / hero.max_hp, color)
-	_bar(corner + Vector2(0, 46), width, 4, hero.mana / hero.max_mana, Palette.MANA)
-	if _shows_abilities(id):
-		var keys := ["Q  ", "W  "] if id == mine else ["", ""]
-		for i in 2:
-			var ability: Dictionary = hero.abilities[i]
-			_ability(keys[i] + ability.name, ability.wait, corner + Vector2(122 * i, 58), color)
-		_left(_doing(hero), corner + Vector2(0, 98), 12, Palette.MUTED)
+	var team := id % 2
+	var corner := Vector2(MARGIN if team == 0 else size.x - MARGIN - ROW.x, y)
+	var edge := Palette.GOLD if watched else Color(Palette.TEAM[team], 0.55)
+	Kit.panel(self, Rect2(corner, ROW), edge, Color(Palette.PANEL.lerp(Palette.DEEP[team], 0.4), 0.82), 12)
+	var alive: bool = hero.get("hp", 0.0) > 0.0
+	var face := corner + Vector2(28 if team == 0 else ROW.x - 28, ROW.y / 2.0)
+	Kit.portrait(self, face, 19.0, _face(hero), team, alive)
+	var bar := Rect2(corner + Vector2(60 if team == 0 else 10, 26), Vector2(128, 8))
+	Kit.text(self, hero.hero.capitalize(), bar.position - Vector2(0, 9), 14, Palette.TEXT, Kit.LEFT, 0.0, 0)
+	var score := "%d / %d" % [hero.kills, hero.deaths]
+	Kit.text(self, score, bar.position + Vector2(bar.size.x, -9), 13, Palette.MUTED, Kit.RIGHT, 0.0, 0)
+	if alive:
+		Kit.bar(self, bar, hero.hp / hero.max_hp, Palette.TEAM[team], 0.0, hero.shield / hero.max_hp)
+		Kit.bar(self, Rect2(bar.position + Vector2(0, 12), Vector2(bar.size.x, 4)), hero.mana / hero.max_mana, Palette.MANA)
+	elif hero.has("hp"):
+		_small("Back in %d s" % ceili(hero.back_in), bar.position + Vector2(0, 12), 12, Palette.MUTED)
+		Kit.text(self, str(ceili(hero.back_in)), face + Vector2(0, 8), 22, Palette.TEXT, Kit.MIDDLE)
+	else:
+		_small("Out of sight", bar.position + Vector2(0, 12), 12, Palette.MUTED)
+	Kit.badge(self, face + Vector2(18 if team == 0 else -18, 15), 8.5, int(hero.level))
 
 
 ## Everyone plays Kestrel in a duel, so there the player's name says enough.
@@ -258,7 +232,7 @@ func _doing(hero: Dictionary) -> String:
 			return "Attacks"
 		var whom := "a " + str(target.kind)
 		if target.kind == "hero":
-			whom = "the hero" if names.size() == 2 else _name_of(target)
+			whom = "the hero" if names.size() == 2 else target.hero.capitalize()
 		return "Attacks " + whom
 	if hero.doing.action != "none":
 		return "Casts " + hero.doing.action
@@ -268,15 +242,6 @@ func _doing(hero: Dictionary) -> String:
 func _scores(top: float) -> void:
 	var corner := Vector2((size.x - Scoreboard.WIDTH) / 2.0, top)
 	Scoreboard.draw(self, corner, heroes, stats, _name_of)
-
-
-func _ability(label: String, wait: float, corner: Vector2, color: Color) -> void:
-	var ready := wait <= 0.0
-	var box := Rect2(corner, Vector2(116, 24))
-	draw_rect(box, Color(color, 0.22) if ready else Color(1, 1, 1, 0.05))
-	draw_rect(box, Color(color, 0.8) if ready else Color(1, 1, 1, 0.12), false, 1.0)
-	var text := label if ready else "%s  %d" % [label, ceili(wait)]
-	_left(text, corner + Vector2(9, 17), 13, Palette.TEXT if ready else Palette.MUTED)
 
 
 func _result() -> void:
@@ -296,18 +261,6 @@ func _result() -> void:
 	if names.size() == 2:
 		how = "%s, %s" % [names[team], how]
 	_words(how, middle + Vector2(0, 42), 19, Palette.TEXT)
-
-
-func _bar(corner: Vector2, width: float, height: float, share: float, color: Color) -> void:
-	Kit.bar(self, Rect2(corner, Vector2(width, height)), share, color)
-
-
-func _left(text: String, at: Vector2, points: int, color: Color) -> void:
-	Kit.text(self, text, at, points, color, Kit.LEFT, 0.0, 0)
-
-
-func _right(text: String, at: Vector2, points: int, color: Color) -> void:
-	Kit.text(self, text, at, points, color, Kit.RIGHT, 0.0, 0)
 
 
 ## In the plain font, which is easier to read when it is small.

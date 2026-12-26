@@ -6,6 +6,11 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 ## 0.10.5 - in progress: the large map in full detail
 
+**Design**
+- **The 3v3 has the same panels as the 1v1 now:** the score on top, a portrait for everybody at the sides, and a large card with ability buttons for the hero you watch.
+- **Quake, Bulwark, Snare and Mend have their own icons:** broken ground, a shield, a ring of thorns, a cross with a spark.
+- **Fog of war looks like mist** that drifts and fades at its edges, instead of a black diamond.
+
 **Map**
 - **The hearts of the bases move now.** Glowing molten stone turns in the red base, and a whirl of light in the blue one. Before, both were flat discs of one colour.
 - **The crystals look like cut glass,** each facet a little different.

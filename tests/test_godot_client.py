@@ -16,11 +16,12 @@ import pytest
 import uvicorn
 
 from backend.app import create_app
-from backend.arena import Arena, contest
+from backend.arena import Arena, contest, lineup
 from backend.live import LiveMatch
 from backend.players import controller
-from backend.protocol import PROTOCOL, snapshot, welcome
+from backend.protocol import PROTOCOL, Message, snapshot, welcome
 from simulation import MatchConfig, Outcome
+from simulation.config import three_lanes
 
 ROOT = Path(__file__).parent.parent
 CLIENT = ROOT / "godot_client"
@@ -56,14 +57,32 @@ def test_the_client_shows_a_whole_match_without_errors(tmp_path: Path) -> None:
         messages.append(snapshot(shown))
     happened = {event["kind"] for message in messages[1:] for event in message["events"]}
     assert {"damage", "death", "cast", "level_up"} <= happened
-    recording = tmp_path / "messages.jsonl"
+    replay(messages, tmp_path)
+
+
+def replay(messages: list[Message], folder: Path, *wishes: str) -> None:
+    recording = folder / "messages.jsonl"
     recording.write_text("\n".join(map(json.dumps, messages)))
     output = run_godot(
         *("--fixed-fps", "60"),  # as fast as possible
-        *("-s", "res://tests/replay.gd", "--", f"--messages={recording}"),
+        *("-s", "res://tests/replay.gd", "--", f"--messages={recording}", *wishes),
     )
     units = len(messages[-1]["units"])
     assert f"shown {len(messages)} messages, {units} units at the end" in output
+
+
+@needs_godot
+def test_a_player_in_a_team_sees_the_panels_and_the_fog(tmp_path: Path) -> None:
+    names = lineup("hunter", "hunter", 3)
+    shown = LiveMatch(names, [controller(name) for name in names], seed=5, config=three_lanes(3))
+    messages = [welcome(shown)]
+    for _ in range(900):
+        shown.tick()
+        messages.append(snapshot(shown, team=0))
+    assert any(message["hidden"] for message in messages[1:])
+    dead = [u for m in messages[1:] for u in m["units"] if u["kind"] == "hero" and u["hp"] <= 0]
+    assert dead
+    replay(messages, tmp_path, "--mine=0")
 
 
 @needs_godot
