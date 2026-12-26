@@ -11,8 +11,8 @@ Every visible improvement of the map, the characters and the design, newest firs
 - **Every swing of a blade is in front of the one who swings it.** The arc was drawn in the same direction for everybody, often behind them.
 - **Willow throws green light from the staff,** with leaves around whoever it hits, instead of the arrow of an archer. It leaves from where the staff really is, and so does the light of all spells.
 - **Kestrel's rain of lances** falls as shining crystals that draw light behind them, and some stay in the ground for a moment. They looked like nails.
-- **Thorns that hold somebody** are twice as big, solid and have spikes.
-- **Dust** is thin and soft and hides nobody's feet. Stones that fly are stones, not grey squares, and they fly around Bastion, not over the cape.
+- **Thorns that hold somebody** are almost half as tall again, solid and have spikes.
+- **Dust** is thin and soft and hides less of the fighters. Stones that fly are stones, not grey squares, and they fly around Bastion, not over the cape.
 - When a lance or another spell lands, no arrow follows it any more.
 
 ![Bastion's blow, Willow's attack, the rain of lances and the thorns, before above and now below](docs/images/looks/0.11.16.webp)
