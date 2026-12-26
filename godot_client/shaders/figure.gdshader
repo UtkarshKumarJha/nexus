@@ -32,9 +32,10 @@ void fragment() {
 	vec3 color = vivid(mix(calm, cloth_color, dyed), 1.1);
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = mix(color, vec3(1.0), 0.15 * hit);
+	float open = smoothstep(0.15, 0.95, COLOR.b); // how much daylight gets here
+	ALBEDO = mix(color, vec3(1.0), 0.15 * hit) * mix(0.62, 1.0, open);
 	ROUGHNESS = 1.0;
-	EMISSION = color * daylight(up, NORMAL) * COLOR.b * mix(0.7, 1.15, smoothstep(0.0, 1.4, height));
+	EMISSION = color * daylight(up, NORMAL) * mix(0.35, 1.05, open) * mix(0.7, 1.15, smoothstep(0.0, 1.4, height));
 	EMISSION += edge * smoothstep(-0.2, 0.6, dot(up, NORMAL)) * mix(vec3(0.45, 0.5, 0.6), team, 0.35) * 0.55;
 	EMISSION += (0.06 + 0.8 * edge) * hit + (1.0 - COLOR.g) * vec3(1.6, 1.1, 0.2);
 }

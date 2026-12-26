@@ -97,16 +97,16 @@ One frozen fight at 1920x1200, 7 figures, Intel Iris Xe. Each part was switched 
 
 ## 4. Target design
 
-### Pipeline: Blender in front, `characters.py` stays
+### Pipeline: Blender for new parts, `characters.py` stays
+
+As built in 0.9.6. The originals never pass through Blender:
 
 ```text
-KayKit original ─┐
-                 ├─> Blender (.blend, only for changed or new shapes) ─> .glb ─┐
-own shapes ──────┘                                                            ├─> characters.py ─> Godot
-KayKit original, unchanged ───────────────────────────────────────────────────┘
+own parts: parts.py in Blender ─> parts.npz ─┐
+KayKit original, unchanged ──────────────────┴─> characters.py ─> Godot
 ```
 
-`characters.py` already does the last step well: it is exact, fast and needs no extra program. Blender feeds it and does not replace it. A character that needs no new shape never passes through Blender.
+`characters.py` already does the last step well: it is exact and needs no extra program. It also works out the shading of folds, which takes one to two minutes for all seven characters on one core.
 
 **Contract for every character**, checked by a test:
 
@@ -196,8 +196,8 @@ Each step is one version with its own test, tag and pictures before and after. T
 | **2. Motion** | Built, 0.9.1, see below | Own clip names, `Running_C` for minions, pace from speed, `CharacterLook`, `CharacterAnimator` with layers, held aim, `hit`, `stunned`, impact | Feet within 10% of the ground speed. Legs move in every attack on the move. Blows within 60 ms of the damage. Processor within budget |
 | **3. Colours that tell the truth** | Built, 0.9.2, see below | Buildings and flags in team colours, neutral wood brown, softer hit flash, calmer trees, one roughness for all | Nothing neutral within 25 degrees of hue of a team. Fewer than 15% nearly white pixels around a unit that was hit |
 | **4. Standing on the ground** | Built, 0.9.2, see below | A soft dark spot below each unit, a calmer stone floor, light tuned on the contact sheet | Chip within budget, checked at all three quality levels |
-| **5. Blender** | Planned | Install it. Send one unchanged character through and back, then bake the folds for all | The round trip gives the same bones, triangles and picture, and points within 0.001 units |
-| **6. Own shapes** | Planned | A new head for the shooting minion, then one distinctive part for each hero | Each unit is recognisable as a black outline at 100 pixels |
+| **5. Blender** | Built, 0.9.6, see below | Install it. Shade the folds of all characters | Folds are dark and open places are not, checked by a test |
+| **6. Own shapes** | Built, 0.9.6, see below | A new head for the shooting minion, then one distinctive part for each hero | Each unit is recognisable as a black outline at 100 pixels |
 
 **Step 2 became simpler than planned.** The build itself makes every clip keep its promises: a run carries one unit per second, and an attack begins 0.05 s before its blow. The client therefore needs no markers and no timings, `LOOKS` shrank to model, size and cloth, and a separate resource for each unit would hold nothing more. The controller is `motion.gd`. `stunned` is not built, because nothing in a duel of two Kestrels stuns. It costs 0.15 ms of the processor for a picture (2.80 before, 2.95 after, mean of two runs each), a little over the budget.
 
@@ -205,7 +205,9 @@ Each step is one version with its own test, tag and pictures before and after. T
 
 The price, 0.9.0 against 0.9.2 in turns, the same frozen fight at 1920x1200 with a second client open: the chip needs 7.8 to 9.4 ms before and 7.0 to 7.8 ms after (two and three rounds; one round before was disturbed and left out), the processor 2.76 and 2.82 ms (one round each). Triangles went from 139,000 to 185,000, video memory from 74 to 79 MB. Building the map at the start takes about 0.4 s instead of 0.1 s.
 
-New heroes, effects and a new display come after this. Until step 6 is judged, **no new character pack is added**.
+**Steps 5 and 6 became one.** The plan was to send whole characters through Blender and to prove that nothing gets lost on the way. Now nothing makes that way: Blender only models the new parts, by script, and `characters.py` hangs each on one bone (D-022). So the round trip and its test were dropped. All five units of a duel's map were drawn as black outlines of about 100 pixels from three sides: each can be told apart, Kestrel least well from behind. That was judged by eye, by the one who made them.
+
+New effects (0.9.3) and a new display (0.9.4) came in between, because they show in every second of a match. **No new character pack was added.**
 
 ## 6. What stays as it is
 
@@ -213,7 +215,7 @@ The seven models, `characters.py` as the last step, the joined map meshes, the C
 
 ## 7. Not checked
 
-- Blender is not installed, so nothing about it was tried here. Its manual describes the glTF exporter for 5.1. Exact script options are to be confirmed in step 5.
+- The time that the graphics chip needs for 0.9.3 to 0.9.6: another match was running each time.
 - One match and one laptop. The share of attacks on the move belongs to these two agents.
 - The furthest point of the hand stands in for the moment of impact. Step 2 checks it by eye.
 - The large map, its two creatures and matches faster than 1x were not measured.

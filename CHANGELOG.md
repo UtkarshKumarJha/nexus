@@ -19,6 +19,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 The plan and what it is based on: [asset pipeline audit](docs/ASSET_PIPELINE_AUDIT.md).
 
+### 0.9.6 - 2026-12-26: characters of our own
+
+- **Every hero has a shape of its own.** Kestrel is a falcon, with beak, eyes, crest, a cape of feathers and a quiver. Bastion is a walking castle, with battlements, a plume and a golden tower on cape and shield. Willow is a willow tree, with leaves hanging from her hat, a wreath with flowers and a cape of leaves.
+- **Minions can be told apart at a glance.** The mage no longer wears Willow's hat: crystals grow from its skull. The ones with swords have a helmet with a crest in the colour of their team.
+- **Folds and corners are darker,** on every character. How much daylight reaches each spot is worked out once, when the characters are built.
+- `assets/parts.py` models all of this in Blender 5.1.2 without a window, and `characters.py` puts it on the original characters. Blender is needed only to change a shape. Bones, clips and one draw call for each character stay as they were.
+- **Cost,** 0.9.5 and 0.9.6 in turn in the same fight: 183,000 and 203,000 triangles, 4.1 ms of the processor for a picture both times. Another match was running on this laptop meanwhile, so the times of the graphics chip said nothing and are left out.
+
 ### 0.9.5 - 2026-12-26: a nexus that defends itself
 
 - **The base shoots.** It had no weapon, so a hero could take it apart alone once the tower was gone. Now it reaches as far as a tower, further than any hero, and deals 120 every 2 s. A hero alone dies after 10 s and would need 27 s. Its reach is drawn on the ground.

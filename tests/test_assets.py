@@ -67,6 +67,20 @@ def test_characters_share_one_skeleton_and_are_drawn_in_one_go(path: Path) -> No
 
 
 @pytest.mark.parametrize("path", CHARACTERS, ids=lambda path: path.stem)
+def test_characters_wear_what_was_modelled_for_them_and_have_shaded_folds(path: Path) -> None:
+    model = BUILD["Model"](path)
+    piece = model.json["meshes"][0]["primitives"][0]["attributes"]
+    points, notes = model.read(piece["POSITION"]), model.read(piece["COLOR_0"])
+    known = {tuple(point) for point in points.round(3).tolist()}
+    parts = BUILD["own_parts"](path.stem)
+    assert parts or path.stem in ("barbarian", "skeleton_warrior")  # not in duels
+    for _, rows, _ in parts:
+        assert {tuple(point) for point in rows[:, :3].round(3).tolist()} <= known
+    light = notes[:, 2]
+    assert light.min() < 0.4 < 0.9 < light.max(), "folds are dark and open places are not"
+
+
+@pytest.mark.parametrize("path", CHARACTERS, ids=lambda path: path.stem)
 def test_clips_keep_the_promises_that_the_client_relies_on(path: Path) -> None:
     model = BUILD["Model"](path)
     clips = {film["name"]: BUILD["Film"](model, film["name"]) for film in model.json["animations"]}

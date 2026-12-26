@@ -2,7 +2,22 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the shapes of the heroes and minions themselves.
+**Next:** more life in the animations and on the map, and new pictures for the README.
+
+## 0.9.6 - 26 December 2026: characters of our own
+
+![Heroes and minions before and after](docs/images/looks/0.9.6.webp)
+
+**Characters**
+- **Kestrel** is a falcon: beak, golden eyes, a crest, a cape of feathers with a white hem, golden shoulder plates and a quiver.
+- **Bastion** is a walking castle: battlements around the helmet and on the shoulders, a plume, and a golden tower on cape and shield.
+- **Willow** is a willow tree: leaves hang from the hat, with a wreath, flowers and a twig, and the cape ends in green leaves.
+- **The mage minion** has crystals on its skull instead of Willow's hat.
+- **The sword minions** have a helmet with a crest in their team's colour.
+- Folds, armpits and the inside of hoods are darker, so bodies look round instead of flat.
+
+**Design**
+- The faces on the hero cards changed with the models, because they are photos of them.
 
 ## 0.9.5 - 26 December 2026: a nexus that defends itself
 

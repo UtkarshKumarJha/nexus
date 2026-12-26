@@ -1,4 +1,4 @@
-"""Builds the files in characters/ from the original packs: python characters.py PACKS
+"""Builds the files in characters/ from the original packs: python characters.py PACKS [NAMES]
 
 PACKS is a folder with the two KayKit character packs named in README.md. A character comes there in
 9 to 15 parts and with up to 95 animations. Here it becomes one mesh with its weapon in its hand,
@@ -12,7 +12,8 @@ attack, ability_1, _2  begin just before the blow lands, because the server tell
 hit                    only how the pose changes, to be added to whatever the character is doing
 
 The colour of each vertex is a note for figure.gdshader. Red: 1 minus the share of team colour that
-this part gets, whatever its own colour. Green: 0 for eyes that glow.
+this part gets, whatever its own colour. Green: 0 for eyes that glow. Blue: how much daylight gets
+to this spot, which is less in folds and below a hood.
 """
 
 import json
@@ -104,7 +105,7 @@ CHARACTERS = {
         UNDEAD | {"attack": ("2H_Melee_Attack_Slice", 1.2)},
     ),
 }
-DROP = ("1H_Sword_Offhand", "Barbarian_Round_Shield")
+DROP = ("1H_Sword_Offhand", "Barbarian_Round_Shield", "Skeleton_Mage_Hat")
 TYPES = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
@@ -252,6 +253,44 @@ def matrix(node: dict) -> np.ndarray:
     return made
 
 
+def daylight(points: np.ndarray, normals: np.ndarray, corners: np.ndarray) -> np.ndarray:
+    """For each point, how much of the light from all around gets there past the parts near it."""
+    many, reach = 96, 0.45
+    y = 1 - 2 * (np.arange(many) + 0.5) / many
+    turns, flat = np.arange(many) * 2.399963, np.sqrt(1 - y * y)
+    rays = np.stack([flat * np.cos(turns), y, flat * np.sin(turns)], axis=1)
+    a, b, c = (points[corners[:, i]] for i in range(3))
+    middle = (a + b + c) / 3
+    size = np.max([np.linalg.norm(corner - middle, axis=1) for corner in (a, b, c)], axis=0)
+    free = np.ones(len(points))
+    for i, (point, normal) in enumerate(zip(points, normals, strict=True)):
+        start = point + normal * 0.004
+        facing = rays @ normal
+        ways, facing = rays[facing > 0.05], facing[facing > 0.05]
+        near = np.linalg.norm(middle - start, axis=1) < reach + size
+        e1, e2, s = b[near] - a[near], c[near] - a[near], start - a[near]
+        # Where each ray meets the plane of each triangle, and whether that is inside of it.
+        p = np.cross(ways[:, None], e2[None])
+        det = (p * e1).sum(2)
+        det[np.abs(det) < 1e-9] = np.inf
+        q = np.cross(s, e1)
+        u, v, far = (p * s).sum(2) / det, ways @ q.T / det, (q * e2).sum(1) / det
+        met = (u >= 0) & (v >= 0) & (u + v <= 1) & (far > 1e-4) & (far < reach)
+        first = np.where(met, far, reach).min(axis=1, initial=reach)
+        free[i] = facing @ (first / reach) / facing.sum()
+    return free
+
+
+def own_parts(who: str) -> list[tuple[str, np.ndarray, np.ndarray]]:
+    """What parts.py modelled for this character: a bone, its corners, and its triangles."""
+    with np.load(Path(__file__).parent / "parts.npz") as store:
+        many = len({name.split("/")[1] for name in store if name.startswith(f"{who}/")})
+        return [
+            (str(store[f"{who}/{i}/bone"]), store[f"{who}/{i}/rows"], store[f"{who}/{i}/faces"])
+            for i in range(many)
+        ]
+
+
 def build(packs: Path, target: Path) -> str:
     pack, name, keep, weapons, dye, clips = CHARACTERS[target.stem]
     model = Model(packs / pack / "Characters/gltf" / f"{name}.glb")
@@ -300,6 +339,16 @@ def build(packs: Path, target: Path) -> str:
         if "skin" not in node:
             hand = joints.index(nodes[parent[i]]["name"]), matrix(node)
         add(model, node["mesh"], hand, dye.get(title, 0.0))
+    for bone, rows, corners in own_parts(target.stem):
+        note = np.tile([1.0, 1.0, 1.0, 1.0], (len(rows), 1))
+        note[:, 0] = rows[:, 8]
+        joint, weight = np.zeros((len(rows), 4), int), np.zeros((len(rows), 4))
+        joint[:, 0], weight[:, 0] = joints.index(bone), 1.0
+        fields = (rows[:, :3], rows[:, 3:6], rows[:, 6:8], joint, weight, note)
+        for key, values in zip(parts, fields, strict=True):
+            parts[key].append(values)
+        faces.append(corners + used)
+        used += len(rows)
     for bone, weapon in weapons.items():
         add(
             Model(packs / pack / "Assets/gltf" / f"{weapon}.gltf"),
@@ -309,6 +358,8 @@ def build(packs: Path, target: Path) -> str:
         )
 
     whole = {key: np.concatenate(values) for key, values in parts.items()}
+    corners = np.concatenate(faces)
+    whole["note"][:, 2] = daylight(whole["position"], whole["normal"], corners.reshape(-1, 3))
     # Many bones only helped the animators. Those that move nothing here would cost time in every
     # frame, so only bones with weight stay, and the ones they hang on. Hands stay for later items.
     bones = {skin["joints"][j] for j in np.unique(whole["joint"][whole["weight"] > 0])}
@@ -367,7 +418,6 @@ def build(packs: Path, target: Path) -> str:
         "WEIGHTS_0": accessor(whole["weight"].astype(f32), "VEC4", False, 34962),
         "COLOR_0": accessor(whole["note"].astype(f32), "VEC4", False, 34962),
     }
-    corners = np.concatenate(faces)
     piece = {
         "attributes": attributes,
         "material": 0,
@@ -445,5 +495,5 @@ def build(packs: Path, target: Path) -> str:
 
 
 if __name__ == "__main__":
-    for who in CHARACTERS:
+    for who in sys.argv[2:] or CHARACTERS:
         print(build(Path(sys.argv[1]), Path(__file__).parent / "characters" / f"{who}.glb"))

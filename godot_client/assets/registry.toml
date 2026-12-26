@@ -13,7 +13,7 @@ source = "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures
 version = "672074b73ba2"
 licence = "CC0-1.0"
 text = "licences/kaykit-adventurers.txt"
-changed = "Built by characters.py: one mesh with its weapon, only the bones and clips that are used"
+changed = "Built by characters.py: one mesh with its weapon, only the bones and clips that are used. With parts of our own (parts.npz) and shaded folds"
 
 [[work]]
 title = "KayKit Skeletons 1.0"
@@ -34,6 +34,13 @@ version = "84fa4e91af6a"
 licence = "CC0-1.0"
 text = "licences/kaykit-medieval-hexagon.txt"
 changed = "Nothing in the files. The client recolours wood, leaves, grass and rock when it loads them, in arena.gd"
+
+[[work]]
+title = "Parts of the characters"
+files = ["parts.npz"]
+author = "NEXUS"
+licence = "own"
+changed = "Modelled by parts.py in Blender 5.1.2: Kestrel's beak, crest and feathers, Bastion's battlements and towers, Willow's leaves and flowers, crystals and helmets of minions"
 
 [[work]]
 title = "Ground pattern"

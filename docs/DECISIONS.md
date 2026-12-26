@@ -174,3 +174,13 @@ Until 0.9.1 characters, trees and ground each had their own material and roughne
 **Good to know:** the Compatibility renderer works with the colours of the screen. A colour that is made linear by hand comes out too dark.
 
 **Cost:** a new kind of thing in the world needs this include, or it will stand in another light.
+
+## D-022 Own parts are modelled by a script and hang on one bone each
+
+Since 0.9.6, `godot_client/assets/parts.py` builds the beak of Kestrel, the battlements of Bastion, the leaves of Willow and the rest in Blender, without a window, from a few functions: feather, tube, box, crystal. It writes `parts.npz`, and `characters.py` puts the parts on the original characters.
+
+**Why not `.blend` files and exported models?** A script can be read, compared and changed in a commit, and it finds places on the clothes by itself. The originals stay exactly as their author made them, with all bones and clips.
+
+**Each part follows one bone.** That is right for hats, armour and feathers on a stiff cape. Cloth that bends over several bones needs weights, which this cannot do yet.
+
+**Cost:** changing a shape needs Blender 5.1. Building the game does not.
