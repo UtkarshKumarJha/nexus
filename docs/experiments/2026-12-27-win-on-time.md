@@ -117,6 +117,6 @@ A league of the six agents from rounds one and four, 200 matches for each pair, 
 
 ## What this leaves open
 
-- **Equal agents still end on time.** In no pairing did more than a few matches end with a destroyed base.
+- **Equal agents still end on time.** In the league the first agent of each pair won at most 2% of the matches by destroying the base. For the second one it was not counted.
 - **Kills may be paid too well.** Round three showed agents that kill more and win less. The price of a kill is the next suspect.
 - **One agent per seed is a lottery.** Training against agents of other seeds, not only the own past, might help against narrow styles.
