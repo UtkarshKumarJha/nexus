@@ -3,7 +3,7 @@ extends Control
 
 const MARGIN := 18.0
 const PAUSE := 100  ## milliseconds between two pictures of the panels: nobody reads faster
-const ROW := Vector2(198, 50)  ## what a hero gets in the list of its team
+const ROW := Vector2(276, 50)  ## what a hero gets in the list of its team
 
 var names: Array = ["", ""]
 var time_limit := 0.0
@@ -23,6 +23,11 @@ var _feed := Feed.new()
 var _faces := {}  ## [hero, team] -> its portrait
 var _waits := {}  ## [hero, ability] -> how long the wait was when it began
 var _drawn := 0  ## when, in milliseconds
+var _pieces := {}  ## name -> Piece
+
+
+func _ready() -> void:
+	resized.connect(_refresh)
 
 
 func start(welcome: Dictionary) -> void:
@@ -36,7 +41,7 @@ func start(welcome: Dictionary) -> void:
 
 func show_stats(counted: Array) -> void:
 	stats = counted
-	queue_redraw()
+	_refresh()
 
 
 func tell(event: Dictionary, source: Dictionary, target: Dictionary) -> void:
@@ -59,22 +64,83 @@ func show_snapshot(snapshot: Dictionary) -> void:
 	for hero: Dictionary in snapshot.hidden:
 		heroes[int(hero.id)] = hero
 	if news or Time.get_ticks_msec() - _drawn >= PAUSE:
-		queue_redraw()
+		_refresh()
 
 
 func show_seats(seats: Array) -> void:
 	open_seats = seats
-	queue_redraw()
+	_refresh()
 
 
 func show_mine(hero: int) -> void:
 	mine = hero
-	queue_redraw()
+	_refresh()
 
 
 func show_status(text: String) -> void:
 	status = text
+	_refresh()
+
+
+func _refresh() -> void:
 	queue_redraw()
+	var gone := _pieces.duplicate()
+	if status == "":
+		_show_pieces(gone)
+	for piece: Piece in gone.values():
+		piece.hide()
+
+
+## Takes those that are shown out of `gone`. To hide and show one again would have it painted anew.
+func _show_pieces(gone: Dictionary) -> void:
+	var health := (towers + bases).map(func(share: float) -> int: return roundi(58 * share))
+	_piece(gone, "score", _score, [size, names, _left(), _kills(0), _kills(1), health])
+	var watched: int = mine if mine >= 0 else world.follow
+	for team in 2:
+		var y := MARGIN + Minimap.height() + 22.0
+		for id: int in _heroes_of(team):
+			var state := _state_of(heroes[id])
+			if names.size() == 2 or id == watched:
+				_piece(gone, "card %d" % id, _card.bind(id), state + _doings(heroes[id]))
+			if names.size() > 2:
+				_piece(gone, "row %d" % id, _row.bind(id, y, id == watched), state + _waiting(heroes[id], 0.5) + [y, id == watched])
+				y += ROW.y + 7.0
+
+
+func _piece(gone: Dictionary, title: String, paint: Callable, now: Array) -> void:
+	gone.erase(title)
+	if not _pieces.has(title):
+		_pieces[title] = Piece.new()
+		add_child(_pieces[title])
+	_pieces[title].show_state(paint, now)
+
+
+## All that the panels tell about a hero, as exactly as they show it.
+func _state_of(hero: Dictionary) -> Array:
+	var state := [size, hero.level, hero.kills, hero.deaths]
+	if hero.has("hp"):
+		var mana := roundi(204 * hero.mana / hero.max_mana)
+		state.append_array([ceili(hero.hp), hero.max_hp, mana, ceili(hero.shield), ceili(hero.get("back_in", 0.0))])
+	return state
+
+
+## And what only the large card tells.
+func _doings(hero: Dictionary) -> Array:
+	return [int(hero.id) == mine, _doing(hero)] + _waiting(hero, 0.05) if hero.has("hp") else []
+
+
+## How long each ability still waits, in steps of so many seconds: a small clock needs few.
+func _waiting(hero: Dictionary, step: float) -> Array:
+	return hero.get("abilities", []).map(func(one: Dictionary) -> float: return snappedf(one.wait, step))
+
+
+func _kills(team: int) -> int:
+	return _heroes_of(team).reduce(func(sum: int, id: int) -> int: return sum + int(heroes[id].kills), 0)
+
+
+## Seconds until the end.
+func _left() -> int:
+	return maxi(ceili(time_limit - time), 0)
 
 
 func _draw() -> void:
@@ -82,17 +148,6 @@ func _draw() -> void:
 	if status != "":
 		_words(status, size / 2.0, 22, Palette.TEXT)
 		return
-	_score()
-	var watched: int = mine if mine >= 0 else world.follow
-	for id: int in heroes:
-		if names.size() == 2 or id == watched:
-			_card(id)
-	if names.size() > 2:
-		for team in 2:
-			var y := MARGIN + Minimap.height() + 22.0
-			for id: int in _heroes_of(team):
-				_row(id, y, id == watched)
-				y += ROW.y + 7.0
 	_feed.draw(self, Vector2(size.x - MARGIN - 10, MARGIN + 16), time, speed)
 	if not world.whole and world.map:
 		Minimap.draw(self, world, Vector2(MARGIN, MARGIN))
@@ -109,69 +164,72 @@ func _draw() -> void:
 
 
 ## Names, kills and buildings of both sides, with the clock in the middle.
-func _score() -> void:
+func _score(on: CanvasItem) -> void:
 	var middle := Vector2(size.x / 2.0, 34)
 	for team in 2:
 		var out := -1.0 if team == 0 else 1.0
 		var color := Palette.TEAM[team]
 		var wing := Rect2(middle + Vector2(-292 if team == 0 else 40, -22), Vector2(252, 46))
-		Kit.panel(self, wing, Color(color, 0.75), Palette.PANEL.lerp(Color(Palette.DEEP[team], 0.9), 0.55))
-		var kills := 0
-		for id: int in _heroes_of(team):
-			kills += int(heroes[id].kills)
-		Kit.text(self, str(kills), middle + Vector2(out * 78, 12), 32, Palette.TEXT, Kit.MIDDLE)
+		Kit.panel(on, wing, Color(color, 0.75), Palette.PANEL.lerp(Color(Palette.DEEP[team], 0.9), 0.55))
+		Kit.text(on, str(_kills(team)), middle + Vector2(out * 78, 12), 32, Palette.TEXT, Kit.MIDDLE)
 		var end := Kit.RIGHT if team == 0 else Kit.LEFT
 		var who: String = names[team].get_file() if names.size() == 2 else ["Blue team", "Red team"][team]
-		Kit.text(self, who, middle + Vector2(out * 104, -2), 18, color.lightened(0.25), end, 176.0)
+		Kit.text(on, who, middle + Vector2(out * 104, -2), 18, color.lightened(0.25), end, 176.0)
 		for i in 2:
 			var share: float = [towers, bases][i][team]
 			var start := middle.x + out * (112 + 88 * i)
-			Kit.building(self, Vector2(start, 48), i == 1, color if share > 0.0 else Color("59616b"))
+			Kit.building(on, Vector2(start, 48), i == 1, color if share > 0.0 else Color("59616b"))
 			var left := start + 12 if team == 1 else start - 12 - 58
-			Kit.bar(self, Rect2(left, 44, 58, 6), share, color)
-	_clock(middle)
+			Kit.bar(on, Rect2(left, 44, 58, 6), share, color)
+	_clock(on, middle)
 
 
-func _clock(middle: Vector2) -> void:
-	var left := maxi(ceili(time_limit - time), 0)
-	Kit.panel(self, Rect2(middle - Vector2(54, 26), Vector2(108, 54)), Color(Palette.GOLD, 0.75))
+func _clock(on: CanvasItem, middle: Vector2) -> void:
+	var left := _left()
+	Kit.panel(on, Rect2(middle - Vector2(54, 26), Vector2(108, 54)), Color(Palette.GOLD, 0.75))
 	var color := Palette.GOLD if left <= 30 else Palette.TEXT
-	Kit.text(self, "%d:%02d" % [left / 60, left % 60], middle + Vector2(0, 11), 30, color, Kit.MIDDLE)
+	Kit.text(on, "%d:%02d" % [left / 60, left % 60], middle + Vector2(0, 11), 30, color, Kit.MIDDLE)
 
 
 ## Everything about one hero: blue at the left, red at the right.
-func _card(id: int) -> void:
+func _card(on: CanvasItem, id: int) -> void:
 	var hero: Dictionary = heroes[id]
 	var team := id % 2
 	var color := Palette.TEAM[team]
 	var room := Vector2(330, 104)
 	var corner := Vector2(MARGIN if team == 0 else size.x - MARGIN - room.x, size.y - MARGIN - room.y)
-	Kit.panel(self, Rect2(corner, room), Color(color, 0.7), Palette.PANEL.lerp(Color(Palette.DEEP[team], 0.9), 0.4), 14)
+	Kit.panel(on, Rect2(corner, room), Color(color, 0.7), Palette.PANEL.lerp(Color(Palette.DEEP[team], 0.9), 0.4), 14)
 	var alive: bool = hero.get("hp", 0.0) > 0.0
 	var face := corner + Vector2(54 if team == 0 else room.x - 54, 52)
-	Kit.portrait(self, face, 41.0, _face(hero), team, alive or not hero.has("hp"))
-	Kit.badge(self, face + Vector2(34 if team == 0 else -34, 32), 13.0, int(hero.level))
+	Kit.portrait(on, face, 41.0, _face(hero), alive or not hero.has("hp"))
+	Kit.badge(on, face + Vector2(34 if team == 0 else -34, 32), 13.0, int(hero.level))
 	var x := corner.x + (112 if team == 0 else 14)
 	if not hero.has("hp"):
-		Kit.text(self, "Out of sight", Vector2(x, corner.y + 58), 20, Palette.MUTED)
+		Kit.text(on, "Out of sight", Vector2(x, corner.y + 58), 20, Palette.MUTED)
 		return
 	if not alive:
-		Kit.text(self, str(ceili(hero.back_in)), face + Vector2(0, 15), 40, Palette.TEXT, Kit.MIDDLE)
-		Kit.text(self, "Defeated", Vector2(x, corner.y + 50), 22, Palette.TEXT)
-		Kit.text(self, "Back in %d s" % ceili(hero.back_in), Vector2(x, corner.y + 74), 16, Palette.MUTED)
+		Kit.text(on, str(ceili(hero.back_in)), face + Vector2(0, 15), 40, Palette.TEXT, Kit.MIDDLE)
+		Kit.text(on, "Defeated", Vector2(x, corner.y + 50), 22, Palette.TEXT)
+		Kit.text(on, "Back in %d s" % ceili(hero.back_in), Vector2(x, corner.y + 74), 16, Palette.MUTED)
 		return
 	var bar := Rect2(x, corner.y + 14, 204, 18)
-	Kit.bar(self, bar, hero.hp / hero.max_hp, color, 0.0, hero.shield / hero.max_hp)
+	Kit.bar(on, bar, hero.hp / hero.max_hp, color, 0.0, hero.shield / hero.max_hp)
 	var health := "%d / %d" % [ceili(hero.hp), hero.max_hp]
-	Kit.text(self, health, bar.get_center() + Vector2(0, 5), 14, Palette.TEXT, Kit.MIDDLE, 0.0, 4)
-	Kit.bar(self, Rect2(x, corner.y + 37, 204, 7), hero.mana / hero.max_mana, Palette.MANA)
-	for i in 2:
+	Kit.text(on, health, bar.get_center() + Vector2(0, 5), 14, Palette.TEXT, Kit.MIDDLE, 0.0, 4)
+	Kit.bar(on, Rect2(x, corner.y + 37, 204, 7), hero.mana / hero.max_mana, Palette.MANA)
+	_abilities(on, hero, Vector2(x, corner.y + 53), 40.0, 46.0)
+	_small(on, _doing(hero), Vector2(x + 98, corner.y + 78), 13, Palette.MUTED)
+
+
+## Side by side, each a square of this size and so far from the one before.
+func _abilities(on: CanvasItem, hero: Dictionary, corner: Vector2, wide: float, apart: float) -> void:
+	for i in hero.abilities.size():
 		var ability: Dictionary = hero.abilities[i]
-		var key := [id, i]
+		var key := [int(hero.id), i]
 		_waits[key] = maxf(_waits.get(key, 0.0), ability.wait) if ability.wait > 0.0 else 0.0
-		var box := Rect2(x + 46 * i, corner.y + 53, 40, 40)
-		Kit.ability(self, box, ability.name, ability.wait, _waits[key], team, ["Q", "W"][i] if id == mine else "")
-	_small(_doing(hero), Vector2(x + 98, corner.y + 78), 13, Palette.MUTED)
+		var box := Rect2(corner + Vector2(apart * i, 0), Vector2(wide, wide))
+		var button: String = ["Q", "W"][i] if int(hero.id) == mine and wide >= 40.0 else ""
+		Kit.ability(on, box, ability.name, ability.wait, _waits[key], int(hero.team), button)
 
 
 func _face(hero: Dictionary) -> Texture2D:
@@ -193,28 +251,29 @@ func _heroes_of(team: int) -> Array:
 
 
 ## One hero of a larger team, in short. The one in the middle of the picture has a golden edge.
-func _row(id: int, y: float, watched: bool) -> void:
+func _row(on: CanvasItem, id: int, y: float, watched: bool) -> void:
 	var hero: Dictionary = heroes[id]
 	var team := id % 2
 	var corner := Vector2(MARGIN if team == 0 else size.x - MARGIN - ROW.x, y)
 	var edge := Palette.GOLD if watched else Color(Palette.TEAM[team], 0.55)
-	Kit.panel(self, Rect2(corner, ROW), edge, Color(Palette.PANEL.lerp(Palette.DEEP[team], 0.4), 0.82), 12)
+	Kit.panel(on, Rect2(corner, ROW), edge, Color(Palette.PANEL.lerp(Palette.DEEP[team], 0.4), 0.82), 12)
 	var alive: bool = hero.get("hp", 0.0) > 0.0
 	var face := corner + Vector2(28 if team == 0 else ROW.x - 28, ROW.y / 2.0)
-	Kit.portrait(self, face, 19.0, _face(hero), team, alive)
-	var bar := Rect2(corner + Vector2(60 if team == 0 else 10, 26), Vector2(128, 8))
-	Kit.text(self, hero.hero.capitalize(), bar.position - Vector2(0, 9), 14, Palette.TEXT, Kit.LEFT, 0.0, 0)
+	Kit.portrait(on, face, 19.0, _face(hero), alive)
+	var bar := Rect2(corner + Vector2(60 if team == 0 else 88, 26), Vector2(128, 8))
+	Kit.text(on, hero.hero.capitalize(), bar.position - Vector2(0, 9), 14, Palette.TEXT, Kit.LEFT, 0.0, 0)
 	var score := "%d / %d" % [hero.kills, hero.deaths]
-	Kit.text(self, score, bar.position + Vector2(bar.size.x, -9), 13, Palette.MUTED, Kit.RIGHT, 0.0, 0)
+	Kit.text(on, score, bar.position + Vector2(bar.size.x, -9), 13, Palette.MUTED, Kit.RIGHT, 0.0, 0)
 	if alive:
-		Kit.bar(self, bar, hero.hp / hero.max_hp, Palette.TEAM[team], 0.0, hero.shield / hero.max_hp)
-		Kit.bar(self, Rect2(bar.position + Vector2(0, 12), Vector2(bar.size.x, 4)), hero.mana / hero.max_mana, Palette.MANA)
+		Kit.bar(on, bar, hero.hp / hero.max_hp, Palette.TEAM[team], 0.0, hero.shield / hero.max_hp)
+		Kit.bar(on, Rect2(bar.position + Vector2(0, 12), Vector2(bar.size.x, 4)), hero.mana / hero.max_mana, Palette.MANA)
+		_abilities(on, hero, corner + Vector2(200 if team == 0 else 8, 9), 32.0, 36.0)
 	elif hero.has("hp"):
-		_small("Back in %d s" % ceili(hero.back_in), bar.position + Vector2(0, 12), 12, Palette.MUTED)
-		Kit.text(self, str(ceili(hero.back_in)), face + Vector2(0, 8), 22, Palette.TEXT, Kit.MIDDLE)
+		_small(on, "Back in %d s" % ceili(hero.back_in), bar.position + Vector2(0, 12), 12, Palette.MUTED)
+		Kit.text(on, str(ceili(hero.back_in)), face + Vector2(0, 8), 22, Palette.TEXT, Kit.MIDDLE)
 	else:
-		_small("Out of sight", bar.position + Vector2(0, 12), 12, Palette.MUTED)
-	Kit.badge(self, face + Vector2(18 if team == 0 else -18, 15), 8.5, int(hero.level))
+		_small(on, "Out of sight", bar.position + Vector2(0, 12), 12, Palette.MUTED)
+	Kit.badge(on, face + Vector2(18 if team == 0 else -18, 15), 8.5, int(hero.level))
 
 
 ## Everyone plays Kestrel in a duel, so there the player's name says enough.
@@ -264,8 +323,8 @@ func _result() -> void:
 
 
 ## In the plain font, which is easier to read when it is small.
-func _small(text: String, at: Vector2, points: int, color: Color) -> void:
-	draw_string(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, 112, points, color)
+func _small(on: CanvasItem, text: String, at: Vector2, points: int, color: Color) -> void:
+	on.draw_string(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, 112, points, color)
 
 
 func _words(text: String, middle: Vector2, points: int, color: Color) -> void:

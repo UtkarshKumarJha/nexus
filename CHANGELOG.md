@@ -20,10 +20,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 How it is made: [art](art/README.md). Why: [D-023 and D-024](docs/DECISIONS.md).
 
-### 0.10.5 - in progress: the large map in full detail
+### 0.10.5 - 2026-12-26: the large map in full detail
 
-- **The 3v3 map is painted sharply,** at 6000 x 4400 pixels instead of a draft of 1440 x 1056: 48 pieces, joined by `art/finish.py`. The ruins of its buildings are still from the draft. The client needs 10 MB more memory for it.
+- **The 3v3 map is painted sharply,** at 6000 x 4400 pixels instead of a draft of 1440 x 1056: 48 pieces, joined by `art/finish.py`. So are the ruins of its buildings. The client needs 10 MB more memory for it.
 - **Teams get the panels of the duel:** kills, towers and bases on top, a list of portraits at each side with hp, mana, level and countdown, and one large card for the hero in view. They were plain boxes of text.
+- **Every hero in the list shows its abilities,** with a clock while they wait. Only the hero in view did.
+- **Panels are only painted again when something in them has changed,** and portraits and badges are one picture each. The script of the display takes 3.4 ms for a repaint instead of 6.0 ms in 3v3, 4.0 instead of 8.5 ms in 5v5, and 2.9 instead of 3.3 ms in a duel (measured before portraits became one picture, laptop busy). `piece.gd`, `portrait.gd`.
 - **Quake, Bulwark, Snare and Mend have pictures** on their buttons instead of two letters.
 - **Fog of war is mist now.** It drifts, has soft edges, and lies over the land around the map too. It was a dark diamond. An update takes 0.3 ms instead of 0.8 ms, because only fields near a living unit are looked at (5v5, 999 snapshots, laptop busy with rendering).
 - A new test plays a 3v3 as a player of the blue team sees it. No test had looked at team panels and fog before.

@@ -2,12 +2,12 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** sharp ruins for the 3v3 map.
+**Next:** ultimates, heals and the way home, each with its own animation and effect.
 
-## 0.10.5 - in progress: the large map in full detail
+## 0.10.5 - 26 December 2026: the large map in full detail
 
 **Map**
-- **The 3v3 map is sharp now,** like the 1v1: single stones, blades of grass, flowers, glowing mushrooms, and the rune stones in the river.
+- **The 3v3 map is sharp now,** like the 1v1: single stones, blades of grass, flowers, glowing mushrooms, and the rune stones in the river. The ruins of its towers and bases too.
 
 ![The whole large map with ten heroes](docs/images/three-lanes.webp)
 
@@ -17,8 +17,11 @@ A fight on the middle bridge, with all effects:
 
 **Design**
 - **The 3v3 has the same panels as the 1v1 now:** the score on top, a portrait for everybody at the sides, and a large card with ability buttons for the hero you watch.
+- **You see the abilities of every hero** in the lists at the sides, and how many seconds each still waits.
 - **Quake, Bulwark, Snare and Mend have their own icons:** broken ground, a shield, a ring of thorns, a cross with a spark.
 - **Fog of war looks like mist** that drifts and fades at its edges, instead of a black diamond.
+
+![The heroes of both teams with their abilities](docs/images/looks/0.10.5-abilities.webp)
 
 **Buildings**
 - **The hearts of the bases move now.** Glowing molten stone turns in the red base, and a whirl of light in the blue one. Before, both were flat discs of one colour.

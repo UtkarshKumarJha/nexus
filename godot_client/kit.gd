@@ -7,6 +7,7 @@ const EDGE := Color(0.02, 0.03, 0.05, 0.85)
 enum { LEFT, MIDDLE, RIGHT }  ## which end of a text is at its spot
 
 static var _boxes := {}
+static var _round: GradientTexture2D
 
 
 static func panel(
@@ -57,27 +58,31 @@ static func text(
 
 
 static func badge(on: CanvasItem, middle: Vector2, radius: float, number: int) -> void:
-	on.draw_circle(middle, radius + 1.0, DARK, true, -1, true)
-	on.draw_circle(middle, radius, Palette.GOLD, false, 2.0, true)
+	var half := Vector2.ONE * (radius + 1.5)
+	on.draw_texture_rect(_disc(), Rect2(middle - half, 2.0 * half), false)
 	text(on, str(number), middle + Vector2(0, radius * 0.5), int(radius * 1.35), Palette.TEXT, MIDDLE, 0.0, 0)
 
 
-## The face of a hero in a ring. `face` may be missing, as in a test without pictures.
-static func portrait(
-	on: CanvasItem, middle: Vector2, radius: float, face: Texture2D, team: int, alive: bool
-) -> void:
-	on.draw_circle(middle + Vector2(0, 2), radius + 5.0, Color(0, 0, 0, 0.3), true, -1, true)
-	on.draw_circle(middle, radius + 3.0, DARK, true, -1, true)
-	on.draw_circle(middle, radius, Palette.DEEP[team].lerp(Palette.TEAM[team], 0.25))
-	if face:
-		var edge := PackedVector2Array()
-		var spots := PackedVector2Array()
-		for i in 40:
-			var way := Vector2.from_angle(i * TAU / 40)
-			edge.append(middle + way * radius)
-			spots.append(Vector2(0.5, 0.5) + way * 0.5)
-		on.draw_colored_polygon(edge, Color.WHITE if alive else Color(0.32, 0.34, 0.4), spots, face)
-	on.draw_circle(middle, radius, Palette.TEAM[team] if alive else Color("59616b"), false, 3.5, true)
+## A dark disc in a golden ring. One picture for all: drawn circles are much more work.
+static func _disc() -> Texture2D:
+	if _round == null:
+		_round = GradientTexture2D.new()
+		_round.width = 64
+		_round.height = 64
+		_round.fill = GradientTexture2D.FILL_RADIAL
+		_round.fill_from = Vector2(0.5, 0.5)
+		_round.fill_to = Vector2(1.0, 0.5)
+		_round.gradient = Gradient.new()
+		_round.gradient.offsets = PackedFloat32Array([0.0, 0.74, 0.80, 0.92, 1.0])
+		var gold := Palette.GOLD
+		_round.gradient.colors = PackedColorArray([DARK, DARK, gold, gold, Color(gold, 0.0)])
+	return _round
+
+
+## The face of a hero, which comes with its ring. See portrait.gd.
+static func portrait(on: CanvasItem, middle: Vector2, radius: float, face: Texture2D, alive: bool) -> void:
+	var half := Vector2.ONE * radius * Portrait.ROOM
+	on.draw_texture_rect(face, Rect2(middle - half, 2.0 * half), false, Color.WHITE if alive else Color(0.36, 0.38, 0.44))
 
 
 ## A square with the picture of an ability. While it waits, a shade runs around it like a clock.
