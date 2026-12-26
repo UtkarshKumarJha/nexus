@@ -2,7 +2,20 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** what heroes, soldiers and creatures do when they strike, seen from as close.
+**Next:** the map from as close as the heroes, and how they move between two strikes.
+
+## 0.11.16 - 27 December 2026: strikes and spells from close up
+
+**Characters**
+- **Bastion strikes with the hammer.** An arrow flew out of it at every blow. Now an arc of light follows the hammer over whoever it hits.
+- **Every swing of a blade is in front of the one who swings it.** The arc was drawn in the same direction for everybody, often behind them.
+- **Willow throws green light from the staff,** with leaves around whoever it hits, instead of the arrow of an archer. It leaves from where the staff really is, and so does the light of all spells.
+- **Kestrel's rain of lances** falls as shining crystals that draw light behind them, and some stay in the ground for a moment. They looked like nails.
+- **Thorns that hold somebody** are twice as big, solid and have spikes.
+- **Dust** is thin and soft and hides nobody's feet. Stones that fly are stones, not grey squares, and they fly around Bastion, not over the cape.
+- When a lance or another spell lands, no arrow follows it any more.
+
+![Bastion's blow, Willow's attack, the rain of lances and the thorns, before above and now below](docs/images/looks/0.11.16.webp)
 
 ## 0.11.15 - 27 December 2026: armour without holes
 

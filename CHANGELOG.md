@@ -21,6 +21,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.16 - 2026-12-27: strikes and spells from close up
+
+- All 17 attacks and abilities were looked at one by one from close up. That showed three mistakes: heroes with a reach above 1 shot arrows, Bastion as well; the arc of a swing did not turn with who swings; every ability that landed shot an arrow.
+- `Effects.strikes` tells an attack from an ability that lands. A new test checks who shoots.
+- Light leaves from where the staff is at that moment (`Motion.place`), not from a fixed spot.
+- New shapes `stone` and `spear`, new thorns, and a new picture of dust (`art/effects.py`).
+- A picture of a 3v3 fight takes the graphics chip 7.0 ms and the processor 4.2 ms, as before.
+
 ### 0.11.15 - 2026-12-27: armour without holes
 
 - **All nine characters are built again after four mistakes in how they are made:** the cut edges of all boxes faced inwards, large faces were taken away when only their middle was covered, covered metal was painted black, and scratches lay everywhere.

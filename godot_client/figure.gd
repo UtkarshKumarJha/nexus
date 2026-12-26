@@ -39,7 +39,7 @@ const LOOKS := {
 	"willow": {
 		"model": "res://assets/characters/willow.glb", "size": 1.16, "face": 2.16,
 		"skin": "res://assets/characters/willow.webp", "whole": ["ability_1", "ability_2", "ultimate"],
-		"muzzle": Vector3(0, 2.2, 1.5),  # the light in her staff
+		"light": Vector3(0.45, 0.46, 0.75),  # in her staff, seen from the hand that holds it
 	},
 	"guard": {
 		"model": "res://assets/characters/guard.glb", "size": 0.76, "face": 2.16,
@@ -409,6 +409,8 @@ func cast(ability: int, at: Vector2) -> void:
 
 ## Where its shots leave from, in the world.
 func hand() -> Vector3:
+	if _look.has("light"):
+		return _motion.place("handslot.r", _look.light)
 	return position + (muzzle.rotated(Vector3.UP, _aim) if _motion else muzzle)
 
 

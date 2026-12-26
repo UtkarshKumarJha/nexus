@@ -39,8 +39,9 @@ void fragment() {
 	if (shape == 0) {
 		light = color.rgb * 0.8 * exp(-9.0 * d * d) + core.rgb * exp(-60.0 * d * d);
 	} else if (shape == 1) {
-		float now = age * 15.0;
-		vec4 cloud = mix(moment(floor(now), UV), moment(min(floor(now) + 1.0, 15.0), UV), fract(now));
+		float now = pow(age, 0.65) * 15.0; // dense for a moment only
+		vec2 at = seed > 3.14159 ? vec2(1.0 - UV.x, UV.y) : UV; // not all alike
+		vec4 cloud = mix(moment(floor(now), at), moment(min(floor(now) + 1.0, 15.0), at), fract(now));
 		cover = cloud.a * color.a;
 		light = cloud.rgb * color.rgb * cover;
 	} else if (shape == 2) {

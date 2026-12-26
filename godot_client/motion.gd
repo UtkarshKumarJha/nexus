@@ -137,5 +137,10 @@ func _turn(bone: int, angle: float) -> void:
 		_skeleton.set_bone_pose_rotation(bone, Quaternion(up, angle) * _skeleton.get_bone_pose_rotation(bone))
 
 
+## Where something in the hand of a bone is now, in the world.
+func place(bone: String, spot: Vector3) -> Vector3:
+	return _skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone(bone)) * spot
+
+
 func _ask(layer: String, what: AnimationNodeOneShot.OneShotRequest) -> void:
 	self["parameters/%s/request" % layer] = what

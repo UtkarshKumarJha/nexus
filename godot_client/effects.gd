@@ -4,6 +4,7 @@ extends Node3D
 
 const MOST := 70  ## at high speed, more would only be noise
 const HEAVY := 0.12  ## of all health: about every tenth blow in a match
+const NEAR := 2.0  ## whoever reaches further shoots, the others strike
 const SPARK := preload("res://shaders/spark.gdshader")
 const TRAIL := preload("res://shaders/trail.gdshader")
 const BEAM := preload("res://shaders/beam.gdshader")
@@ -16,7 +17,7 @@ const THINGS := preload("res://shaders/things.tres")
 const NOISE := preload("res://assets/world/pattern.png")
 const CLOUD := preload("res://assets/effects/dust.webp")
 const BROKEN := preload("res://assets/effects/crater.webp")
-const DUST := Color("c4b294")
+const DUST := Color("d6cab2")
 const LEAF := Color("5d9c34")
 const LIFE := Color("9dff8a")  ## the light of healing
 const ROCK := Color("8b857d")
@@ -61,15 +62,17 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 			var rains := _is_in_place(int(event.source), target)
 			if rains:
 				_burst(chest, Palette.TEAM[int(source.team)], 1.1)
-			elif from and source.get("reach", 0.0) > 1.0:
-				_shot(from.hand(), chest, int(source.team), source.kind)
+			elif from and not strikes(source):  # an ability lands, and has long been on its way
+				_burst(chest, Palette.TEAM[int(source.team)], 1.4)
+			elif from and source.get("reach", 0.0) > NEAR:
+				_shot(from.hand(), chest, int(source.team), source.get("hero", source.kind))
 			else:
 				_burst(chest, Color("ffb45a"), 1.0)
 				_glints(chest, Color("ffc070"), 4, 3.5)
 				if from:
 					_slash(from, chest, Palette.TEAM[int(source.team)])
 			if event.amount > HEAVY * target.max_hp and target.kind not in ["tower", "base"]:
-				_dust(_spot(target, 0.3), 5, 1.1, 2.0)
+				_dust(_spot(target, 0.3), 4, 0.9, 2.0, 0.7)
 				_glints(chest, Color("fff0d0"), 7, 5.5)
 			if target.kind != "minion":
 				var mine: bool = int(event.source) >= 0
@@ -123,11 +126,15 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				["kestrel", 4]:
 					for i in 3:  # they will come down again elsewhere
 						var up := Vector3(randf_range(-0.8, 0.8), 9.0, randf_range(-0.8, 0.8))
-						_shot(from.hand(), from.hand() + up, team, "hero")
+						_shot(from.hand(), from.hand() + up, team, "kestrel")
 					_wave(_spot(source, 0.06), 2.4, Palette.TEAM[team])
 				["bastion", 4]:
 					_dust(_spot(source, 0.3), 8, 1.7, 2.6)
-					_stones(_spot(source, 0.2), 6, 0.2)
+					_stones(_spot(source, 0.2), 6, 0.2, 0.8)
+				["willow", 2], ["willow", 3]:
+					_wave(_spot(source, 0.06), 2.0, LIFE)
+					_burst(from.hand(), LIFE, 1.8)
+					_whirl(_spot(source, 0.3), 9)
 				["willow", 4]:
 					_wave(_spot(source, 0.06), sizes.willow.radius + 0.5, LIFE)
 					_dust(_spot(source, 0.2), 8, 1.2, 2.0, 1.0, 0.6 * sizes.willow.radius)
@@ -141,6 +148,12 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				_:
 					_wave(_spot(source, 0.06), 2.0, Palette.TEAM[team])
 					_burst(from.hand(), Palette.TEAM[team], 1.8)
+
+
+## Whether a hit of this unit is an ordinary attack. Nobody tells what the other team is doing.
+static func strikes(source: Dictionary) -> bool:
+	var doing: Variant = source.get("doing")
+	return doing == null or doing.action == "attack"
 
 
 func click(at: Vector2, color: Color) -> void:
@@ -213,25 +226,23 @@ func _place(one: Dictionary) -> Node3D:
 	whole.add_child(ring)
 	match one.hero:
 		"kestrel":  # lances rain, and break where they hit the ground
-			var spear := CylinderMesh.new()
-			spear.top_radius = 0.0
-			spear.bottom_radius = 0.17
-			spear.height = 2.6
-			spear.radial_segments = 5
-			spear.rings = 1
-			var rain := steady(_cloud(BURST, color, 18, 0.32, 1.0), radius)
-			rain.mesh = spear
-			rain.material_override = Shapes.paint(CRYSTAL, {"color": color.lerp(Color.WHITE, 0.25), "pattern": Figure.PATTERN})
-			rain.particle_flag_align_y = true
-			rain.angle_min = 0.0
-			rain.angle_max = 0.0
-			rain.direction = Vector3(-0.2, -1, 0.1)
-			rain.spread = 0.0
-			rain.initial_velocity_min = 25.0
-			rain.initial_velocity_max = 25.0
-			rain.scale_amount_min = 0.8
-			rain.position = Vector3(1.6, 8.0, -0.8)
-			whole.add_child(rain)
+			var paint := Shapes.paint(CRYSTAL, {"color": Palette.PALE[int(one.team)], "pattern": Figure.PATTERN})
+			for falls: bool in [true, false]:  # and some stay in the ground for a moment
+				var rain := steady(_cloud(BURST, color, 16 if falls else 12, 0.32 if falls else 0.6, 1.0), radius)
+				rain.mesh = Shapes.spear(color if falls else Color.BLACK)
+				rain.mesh.surface_set_material(0, paint)
+				rain.particle_flag_align_y = true
+				rain.angle_min = 0.0
+				rain.angle_max = 0.0
+				rain.direction = Vector3(-0.2, -1, 0.1)
+				rain.spread = 0.0
+				rain.initial_velocity_min = 25.0 if falls else 0.4
+				rain.initial_velocity_max = rain.initial_velocity_min
+				rain.scale_amount_min = 0.8
+				rain.position = Vector3(1.6, 8.0, -0.8) if falls else Vector3(0.1, 0.75, 0)
+				if not falls:
+					rain.scale_amount_curve = SHRINKING
+				whole.add_child(rain)
 			var hits := steady(_cloud(BURST, color, 12, 0.4, 1.9), radius)
 			hits.position.y = 0.25
 			whole.add_child(hits)
@@ -330,7 +341,7 @@ func _quake(hero: Dictionary, team: int) -> void:
 	_let_go(_sheet(_ground, CRATER, {"color": Palette.TEAM[team], "picture": BROKEN}, 2.6), _spot(hero, 0.02))
 	_wave(_spot(hero, 0.06), 4.2, Palette.TEAM[team])
 	_dust(_spot(hero, 0.3), 12, 1.9, 3.0, 1.3, 2.4)  # around the hero, not in front
-	_stones(_spot(hero, 0.2), 14, 0.26)
+	_stones(_spot(hero, 0.2), 16, 0.30, 1.5)
 	_glints(_spot(hero, 0.3), Color("ffb060"), 14, 7.0)
 	shaking = 1.0
 
@@ -339,7 +350,15 @@ func _quake(hero: Dictionary, team: int) -> void:
 func _mend(from: Figure, target: Dictionary) -> void:
 	if from and Vector2(from.position.x - target.x, from.position.z - target.y).length() > 0.5:
 		_fly(from.hand(), _spot(target, 1.0), LIFE, 0.9, 0.22)
-	var leaves := _cloud(FOLIAGE, LEAF, 12, 1.1, 0.40)
+	_whirl(_spot(target, 0.3), 12)
+	_beam(_spot(target, 0.0), Color("4fb84a"))
+	_wave(_spot(target, 0.06), 1.9, LIFE)
+	_rise(_spot(target, 0.2), LIFE, 12)
+
+
+## Leaves that turn around somebody.
+func _whirl(at: Vector3, amount: int) -> void:
+	var leaves := _cloud(FOLIAGE, LEAF, amount, 1.1, 0.40)
 	leaves.explosiveness = 0.6
 	leaves.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	leaves.emission_ring_axis = Vector3.UP
@@ -351,10 +370,7 @@ func _mend(from: Figure, target: Dictionary) -> void:
 	leaves.radial_accel_min = -5.0
 	leaves.radial_accel_max = -3.0
 	leaves.gravity = Vector3(0, 2.4, 0)
-	_let_go(leaves, _spot(target, 0.3))
-	_beam(_spot(target, 0.0), Color("4fb84a"))
-	_wave(_spot(target, 0.06), 1.9, LIFE)
-	_rise(_spot(target, 0.2), LIFE, 12)
+	_let_go(leaves, at)
 
 
 func _shot(from: Vector3, to: Vector3, team: int, kind: String) -> void:
@@ -363,6 +379,9 @@ func _shot(from: Vector3, to: Vector3, team: int, kind: String) -> void:
 	match kind:
 		"tower", "base": _fly(from, to, Palette.TEAM[team], 2.6, 0.2)
 		"minion": _fly(from, to, Palette.TEAM[team], 0.9, 0.13)
+		"willow":
+			_fly(from, to, LIFE, 1.2, 0.15)
+			_whirl(to - Vector3(0, 0.4, 0), 5)
 		_:
 			var arrow := Shapes.thing(_arrows[team], THINGS)
 			arrow.scale = Vector3.ONE * 1.3
@@ -430,21 +449,26 @@ func _collapse(building: Dictionary, team: int) -> void:
 		_rise(_spot(building, 0.5), Palette.TEAM[team], 40)
 
 
-func _stones(at: Vector3, amount: int, size: float) -> void:
+func _stones(at: Vector3, amount: int, size: float, around := 0.0) -> void:
 	var stones := _cloud(GLINT, Color.WHITE, amount, 1.0, size)
-	stones.mesh = BoxMesh.new()
-	stones.mesh.size = Vector3(1.0, 0.7, 0.8) * size
-	stones.mesh.material = THINGS
+	stones.mesh = Shapes.stone(size)
+	stones.mesh.surface_set_material(0, THINGS)
 	stones.color = ROCK
 	stones.initial_velocity_min = 4.0
 	stones.initial_velocity_max = 9.0
 	stones.gravity = Vector3(0, -16.0, 0)
 	stones.particle_flag_rotate_y = true
+	if around > 0.0:  # beside whoever stands in the middle
+		steady(stones, around)
+		stones.emission_ring_inner_radius = 0.7 * around
+		stones.explosiveness = 1.0
+		stones.one_shot = true
 	_let_go(stones, at)
 
 
 func _slash(from: Figure, at: Vector3, color: Color) -> void:
 	var arc := _sheet(_plane(1.7 * from.height), SLASH, {"color": color, "core": Color.WHITE, "picture": NOISE}, 0.26)
+	arc.local_coords = true  # so that it turns with its node
 	_let_go(arc, from.position + Vector3(0, 0.45 * from.height, 0))
 	arc.look_at(Vector3(at.x, arc.position.y, at.z))
 	arc.rotate_object_local(Vector3.FORWARD, randf_range(-0.7, 0.7))

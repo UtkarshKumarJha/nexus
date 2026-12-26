@@ -96,6 +96,58 @@ static func crystal(size: float) -> ArrayMesh:
 	return made.commit()
 
 
+## A stone with flat sides, for those that fly.
+static func stone(size: float) -> ArrayMesh:
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	made.set_smooth_group(-1)
+	var chance := RandomNumberGenerator.new()
+	chance.seed = 4
+	var ring: Array[Vector3] = []
+	for i in 10:
+		var out := Vector3.RIGHT.rotated(Vector3.UP, -i * TAU / 5 - (0.6 if i > 4 else 0.0)) * chance.randf_range(0.42, 0.58)
+		ring.append((out + Vector3(0, 0.24 if i > 4 else -0.2, 0)) * size)
+	for i in 5:
+		var next := (i + 1) % 5
+		made.set_color(Color.WHITE.darkened(chance.randf_range(0.0, 0.25)))
+		for corner: Vector3 in [
+			ring[i], ring[next], ring[i + 5], ring[next], ring[next + 5], ring[i + 5],
+			ring[i + 5], ring[next + 5], Vector3(0.05, 0.42, 0) * size, ring[next], ring[i], Vector3(0, -0.4, 0) * size,
+		]:
+			made.add_vertex(corner)
+	made.generate_normals()
+	return made.commit()
+
+
+## A lance that flies along y, and the light that it draws behind it, if that is not black.
+static func spear(light: Color) -> ArrayMesh:
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	made.set_smooth_group(-1)
+	for i in 5:
+		var a := Vector3.RIGHT.rotated(Vector3.UP, -i * TAU / 5) * 0.15 + Vector3(0, 0.35, 0)
+		var b := Vector3.RIGHT.rotated(Vector3.UP, -(i + 1) * TAU / 5) * 0.15 + Vector3(0, 0.35, 0)
+		for corner: Vector3 in [a, b, Vector3(0, 1.1, 0), b, a, Vector3(0, -1.1, 0)]:
+			made.add_vertex(corner)
+	made.generate_normals()
+	var mesh := made.commit()
+	if light == Color.BLACK:
+		return mesh
+	made.clear()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for aside: Vector3 in [Vector3(0.16, 0, 0), Vector3(0, 0, 0.16)]:
+		for corner: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, 1)]:
+			made.set_color(light if corner.y == 0.0 else Color.BLACK)
+			made.add_vertex(aside * corner.x + Vector3(0, 0.3 - 4.5 * corner.y, 0))
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glow.vertex_color_use_as_albedo = true
+	made.set_material(glow)
+	return made.commit(mesh)
+
+
 ## Thorns that grow out of the ground around somebody and hold them.
 static func thorns() -> ArrayMesh:
 	const SIDES := 5
@@ -106,24 +158,33 @@ static func thorns() -> ArrayMesh:
 	chance.seed = 3
 	for i in 11:
 		var way := Vector3.RIGHT.rotated(Vector3.UP, (i + chance.randf_range(-0.3, 0.3)) * TAU / 11)
-		var high := chance.randf_range(0.7, 1.35)
+		var high := chance.randf_range(1.0, 1.9)
 		var lean := chance.randf_range(-0.5, 0.5)
 		var rings: Array[PackedVector3Array] = []
 		for k in STEPS + 1:
 			var share := k / float(STEPS)
-			var middle := way.rotated(Vector3.UP, lean * share) * (0.85 - 0.60 * share * share) + Vector3.UP * high * sin(share * 1.8)
+			var middle := way.rotated(Vector3.UP, lean * share) * (1.05 - 0.55 * share * share) + Vector3.UP * high * sin(share * 1.8)
 			var ring := PackedVector3Array()
 			for s in SIDES:
 				var out := way * cos(s * TAU / SIDES) + way.cross(Vector3.UP) * sin(s * TAU / SIDES)
-				ring.append(middle + out * 0.10 * (1.0 - share) * high)
+				ring.append(middle + out * (0.03 + 0.12 * (1.0 - share)))
 			rings.append(ring)
 		for k in STEPS:
-			var color := Color("5a452e").lerp(Color("9cc45a"), k / float(STEPS))
+			var color := Color("4a3a26").lerp(Color("86b04a"), k / float(STEPS))
 			for s in SIDES:
 				var next := (s + 1) % SIDES
 				made.set_color(color)
-				for corner: Vector3 in [rings[k][s], rings[k + 1][s], rings[k][next], rings[k][next], rings[k + 1][s], rings[k + 1][next]]:
+				for corner: Vector3 in [rings[k][s], rings[k][next], rings[k + 1][s], rings[k][next], rings[k + 1][next], rings[k + 1][s]]:
 					made.add_vertex(corner)
+			if k == 0:
+				continue
+			var side := k * 2 % SIDES  # and a thorn at each step, on another side
+			var foot := [rings[k][side], rings[k + 1][side], rings[k][(side + 1) % SIDES]]
+			var middle: Vector3 = (rings[k][(side + 2) % SIDES] + rings[k][(side + 4) % SIDES]) / 2.0
+			var tip: Vector3 = foot[0] + (foot[0] - middle).normalized() * 0.26 + Vector3(0, 0.1, 0)
+			made.set_color(Color("d8c79a"))
+			for corner: Vector3 in [foot[0], tip, foot[1], foot[2], tip, foot[0], foot[1], tip, foot[2]]:
+				made.add_vertex(corner)
 	made.generate_normals()
 	return made.commit()
 

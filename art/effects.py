@@ -42,12 +42,12 @@ def dust(target: Path) -> None:
         q = [v / (0.32 + 0.45 * age**0.5) * 1.25 for v in (across, up, near)]
         lumps = sum(
             0.5**i * np.abs(noise(*[2.05**i * v + 9.1 * i for v in q], seed=40 + i))
-            for i in range(4)
+            for i in range(5)
         )
         thin = fbm(*[1.7 * v + 4.0 for v in q], octaves=3, seed=77)
-        full = smooth(0.0, 0.10 + 0.25 * age, size * (0.55 + 0.62 * lumps) - far * (1 - 0.25 * age))
+        full = smooth(0.0, 0.26 + 0.30 * age, size * (0.62 + 0.66 * lumps) - far * (1 - 0.25 * age))
         full *= smooth(-0.45, 0.1, thin + 0.75 - 1.35 * age)
-        dense = full * (26 * (1 - age) ** 1.3 + 1.2)
+        dense = full * (11 * (1 - age) ** 1.5 + 0.8)
         light = np.ones_like(dense)  # what is left of the sun: from above, the left and the front
         gone = np.zeros((SIDE, deep), np.float32)
         for row in range(SIDE):
