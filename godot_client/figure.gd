@@ -5,6 +5,7 @@ extends Node3D
 const PERSON := preload("res://shaders/person.gdshader")
 const CONTOUR := preload("res://shaders/contour.gdshader")
 const SHADOW := preload("res://shaders/shadow.gdshader")
+const THINGS := preload("res://shaders/things.tres")
 const CRYSTAL := preload("res://shaders/crystal.gdshader")
 const HALO := preload("res://shaders/halo.gdshader")
 const TURN := 14.0  ## how fast a figure turns
@@ -66,7 +67,7 @@ var _time := 0.0
 var _crystal: Node3D
 var _shield: Node3D
 var _power: Node3D
-var _stars: Node3D
+var _thorns: Node3D
 
 
 func _init(unit: Dictionary) -> void:
@@ -80,11 +81,11 @@ func _init(unit: Dictionary) -> void:
 	_calm_step = 0.0 if unit.kind == "hero" else 1.0 / 32.0
 	_wait = randf() * _calm_step  # not all in the same frame
 	if unit.kind == "hero":
-		add_child(_at(0.05, Shapes.ring(0.85, Color(Palette.TEAM[team], 0.9), 0.045, 0.2)))
+		add_child(_at(0.05, Shapes.ring(0.85, Color(Palette.TEAM[team], 0.9), 0.022, 0.7)))
 		_shield = _at(1.1, Shapes.bubble(1.45, Color(Palette.PALE[team], 0.9)))
-		_power = _at(0.06, Shapes.ring(1.3, Palette.GOLD, 0.12, 0.35, 8.0))
-		_stars = _circle_of_stars()
-		for extra: Node3D in [_shield, _power, _stars]:
+		_power = _at(0.06, Shapes.ring(1.3, Palette.GOLD, 0.05, 0.8, 8.0))
+		_thorns = Shapes.thing(Shapes.thorns(), THINGS)
+		for extra: Node3D in [_shield, _power, _thorns]:
 			extra.hide()
 			add_child(extra)
 
@@ -112,7 +113,7 @@ func _build_body(look: Dictionary, team: int) -> void:
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_motion = Motion.new(_model)
 	if look.size < 0.9:  # heroes and creatures have a ring of their own
-		add_child(_at(0.04, Shapes.ring(0.62, Color(Palette.TEAM[team], 0.6), 0.04, 0.2, 0.0, 0.5)))
+		add_child(_at(0.04, Shapes.ring(0.62, Color(Palette.TEAM[team], 0.7), 0.018, 0.6, 0.0, 0.5)))
 
 
 func _add_pass(shader: Shader) -> ShaderMaterial:
@@ -159,15 +160,6 @@ func _build_castle(team: int, unit: Dictionary) -> void:
 	add_child(_shield)
 
 
-func _circle_of_stars() -> Node3D:
-	var circle := Node3D.new()
-	for i in 5:
-		var star := Shapes.light(Shapes.ball(0.12), Palette.GOLD, 3.0)
-		star.position = Vector3(cos(i * TAU / 5), 0, sin(i * TAU / 5)) * 0.65
-		circle.add_child(star)
-	return _at(2.5, circle)
-
-
 static func _at(y: float, node: Node3D) -> Node3D:
 	node.position.y = y
 	return node
@@ -192,10 +184,18 @@ func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, speed: float, g
 	_stand_or_run(atan2(ahead.x, ahead.y), speed / _look.size, delta)
 	_move(delta)
 	if unit.kind == "hero":
-		_shield.visible = unit.shield > 0.0
+		_grow(_shield, unit.shield > 0.0, Vector3.ONE, 9.0 * delta)
+		_grow(_thorns, unit.held > 0.0, Vector3(0, 1, 0), 9.0 * delta)
 		_power.visible = unit.strong > 0.0
-		_stars.visible = unit.held > 0.0
-		_stars.rotation.y += 5.0 * delta
+
+
+## Something appears or goes within a tenth of a second. `ways` are the directions it grows in.
+static func _grow(what: Node3D, wanted: bool, ways: Vector3, step: float) -> void:
+	if wanted == what.visible and (not wanted or what.scale.y == 1.0):
+		return
+	var size := move_toward(what.scale.y if what.visible else 0.0, 1.0 if wanted else 0.0, step)
+	what.visible = size > 0.01
+	what.scale = Vector3.ONE - ways * (1.0 - maxf(size, 0.01))
 
 
 ## The legs follow the way, the upper body the aim. Whoever shoots at a pursuer runs backwards.

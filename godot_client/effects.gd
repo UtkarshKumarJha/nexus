@@ -7,15 +7,26 @@ const SPARK := preload("res://shaders/spark.gdshader")
 const TRAIL := preload("res://shaders/trail.gdshader")
 const BEAM := preload("res://shaders/beam.gdshader")
 const SLASH := preload("res://shaders/slash.gdshader")
+const HALO := preload("res://shaders/halo.gdshader")
+const CRYSTAL := preload("res://shaders/crystal.gdshader")
+const WAVE := preload("res://shaders/wave.gdshader")
+const CRATER := preload("res://shaders/crater.gdshader")
 const THINGS := preload("res://shaders/things.tres")
-const DUST := Color("a89a80")
-enum { GLINT, PUFF, BURST, ORB }  ## shapes of spark.gdshader
+const NOISE := preload("res://assets/world/pattern.png")
+const CLOUD := preload("res://assets/effects/dust.webp")
+const BROKEN := preload("res://assets/effects/crater.webp")
+const DUST := Color("c4b294")
+const LEAF := Color("5d9c34")
+const LIFE := Color("9dff8a")  ## the light of healing
+const ROCK := Color("8b857d")
+enum { GLINT, PUFF, BURST, ORB, FOLIAGE, FEATHER }  ## shapes of spark.gdshader
 
 static var SHRINKING := _curve(1.0, 0.0)
-static var GROWING := _curve(0.45, 1.0)
+static var _ground: ArrayMesh  ## the place of crater.webp, as art/effects.py saw it
 
 var words: Array[Dictionary] = []  ## numbers and names that float up; the bars draw them
 var missiles := {}  ## id of the owner -> node
+var shaking := 0.0  ## how much the ground trembles, 0 to 1
 var _arrows := [Shapes.arrow(Palette.TEAM[0]), Shapes.arrow(Palette.TEAM[1]), Shapes.arrow(Palette.TEAM[2])]
 
 
@@ -27,6 +38,7 @@ func clear() -> void:
 
 
 func _process(delta: float) -> void:
+	shaking = maxf(shaking - 3.5 * delta, 0.0)
 	for word in words:
 		word.age += delta
 	words = words.filter(func(word: Dictionary) -> bool: return word.age < word.life)
@@ -45,7 +57,8 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 			if from and (source.get("reach", 0.0) > 1.0):
 				_shot(from.hand(), chest, int(source.team), source.kind)
 			else:
-				_burst(chest, Color("ffd98a"), 0.75)
+				_burst(chest, Color("ffb45a"), 1.0)
+				_glints(chest, Color("ffc070"), 4, 3.5)
 				if from:
 					_slash(from, chest, Palette.TEAM[int(source.team)])
 			if target.kind != "minion":
@@ -61,14 +74,14 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				_collapse(target, team)
 			else:
 				var big: bool = target.kind != "minion"
-				_dust(_spot(target, 0.5), DUST, 9 if big else 4, 1.7 if big else 1.0, 1.6)
-				_rise(_spot(target, 0.4), Palette.TEAM[team], 14 if big else 5)
+				_dust(_spot(target, 0.3), 6 if big else 3, 2.0 if big else 1.2, 1.4)
+				_rise(_spot(target, 0.4), Palette.TEAM[team], 18 if big else 6)
 				if big:
-					_burst(_spot(target, 1.0), Palette.TEAM[team], 2.2)
+					_burst(_spot(target, 1.0), Palette.TEAM[team], 3.0)
 		"heal":
 			if not target.is_empty():
 				_say("+%d" % event.amount, _spot(target, 2.4), Color("8ff0a0"), 17)
-				_rise(_spot(target, 0.2), Color("5fe08a"), 12)
+				_mend(from, target)
 		"respawn":
 			if not target.is_empty():
 				_beam(_spot(target, 0.0), Palette.TEAM[int(target.team)])
@@ -83,14 +96,14 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 			if source.is_empty() or from == null:
 				return
 			var team := int(source.team)
-			if source.get("hero") == "bastion" and int(event.amount) == 2:
-				_wave(_spot(source, 0.1), 3.6, Palette.PALE[team])
-				_dust(_spot(source, 0.2), DUST, 16, 1.5, 5.0)
-			elif source.get("hero") == "kestrel" and int(event.amount) == 3:
-				_dash(from, Palette.TEAM[team])
-			else:
-				_wave(_spot(source, 0.1), 1.7, Palette.TEAM[team])
-				_burst(from.hand(), Palette.TEAM[team], 1.3)
+			match [source.get("hero"), int(event.amount)]:
+				["bastion", 2]:
+					_quake(source, team)
+				["kestrel", 3]:
+					_dash(from, Palette.TEAM[team])
+				_:
+					_wave(_spot(source, 0.06), 2.0, Palette.TEAM[team])
+					_burst(from.hand(), Palette.TEAM[team], 1.8)
 
 
 func click(at: Vector2, color: Color) -> void:
@@ -109,68 +122,142 @@ func show_missiles(lances: Array, age: float) -> void:
 		var id := int(lance.id)
 		seen[id] = true
 		if not missiles.has(id):
-			missiles[id] = _missile(int(lance.team))
+			missiles[id] = _seed() if lance.hero == "willow" else _missile(int(lance.team))
 			add_child(missiles[id])
 		var ahead := Vector3(lance.aim_x, 0, lance.aim_y)
 		missiles[id].position = Vector3(lance.x, 1.0, lance.y) + ahead * age * lance.speed
 		missiles[id].look_at(missiles[id].position + ahead)
 	for id: int in missiles.keys():
 		if not seen.has(id):
+			_burst(missiles[id].position, missiles[id].get_meta("color"), 2.2)
 			missiles[id].queue_free()
 			missiles.erase(id)
 
 
+## Lance: a splinter of light, and its glow on the ground.
 func _missile(team: int) -> Node3D:
 	var whole := Node3D.new()
-	var tip := Shapes.light(Shapes.crystal(0.42), Palette.PALE[team], 0.6)
-	tip.scale = Vector3(0.9, 2.1, 0.9)
+	whole.set_meta("color", Palette.TEAM[team])
+	var tip := Shapes.thing(Shapes.crystal(0.34), Shapes.paint(CRYSTAL, {"color": Palette.PALE[team]}))
+	tip.scale = Vector3(0.7, 2.6, 0.7)
 	tip.rotation.x = -PI / 2
 	whole.add_child(tip)
-	whole.add_child(_trail(Palette.TEAM[team], 1.3, 4.6))
-	var glints := _cloud(GLINT, Palette.TEAM[team], 14, 0.45, 0.32)
-	glints.one_shot = false
-	glints.explosiveness = 0.0
-	glints.emission_sphere_radius = 0.3
-	glints.local_coords = false
-	whole.add_child(glints)
+	whole.add_child(Shapes.thing(_quad(2.0), _spark(ORB, Palette.TEAM[team])))
+	whole.add_child(_trail(Palette.TEAM[team], 1.5, 5.0))
+	whole.add_child(_trail(Palette.PALE[team], 0.45, 3.4))
+	whole.add_child(_glow_below(Palette.TEAM[team]))
+	whole.add_child(_wake(GLINT, Palette.TEAM[team], 18, 0.30))
 	return whole
+
+
+## Snare: a seed that drags leaves along.
+func _seed() -> Node3D:
+	var whole := Node3D.new()
+	whole.set_meta("color", LIFE)
+	whole.add_child(Shapes.thing(_quad(1.7), _spark(ORB, LIFE)))
+	whole.add_child(_trail(LEAF, 1.1, 2.8))
+	whole.add_child(_glow_below(LIFE))
+	whole.add_child(_wake(FOLIAGE, LEAF, 16, 0.42))
+	return whole
+
+
+func _glow_below(color: Color) -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * 4.0
+	var spot := Shapes.thing(plane, Shapes.paint(HALO, {"color": color.darkened(0.45)}))
+	spot.position.y = -0.95
+	return spot
+
+
+## What stays behind something that flies.
+func _wake(shape: int, color: Color, amount: int, size: float) -> CPUParticles3D:
+	var cloud := _cloud(shape, color, amount, 0.55, size)
+	cloud.one_shot = false
+	cloud.explosiveness = 0.0
+	cloud.emission_sphere_radius = 0.3
+	cloud.initial_velocity_max = 0.8
+	cloud.local_coords = false
+	return cloud
+
+
+## Quake: the ground breaks open where the hammer comes down.
+func _quake(hero: Dictionary, team: int) -> void:
+	if _ground == null:
+		_ground = _seen_flat(Vector2(7.5, 6.5), 0.15)
+	_let_go(_sheet(_ground, CRATER, {"color": Palette.TEAM[team], "picture": BROKEN}, 2.6), _spot(hero, 0.02))
+	_wave(_spot(hero, 0.06), 4.2, Palette.TEAM[team])
+	_dust(_spot(hero, 0.3), 12, 1.9, 3.0, 1.3, 2.4)  # around the hero, not in front
+	_stones(_spot(hero, 0.2), 14, 0.26)
+	_glints(_spot(hero, 0.3), Color("ffb060"), 14, 7.0)
+	shaking = 1.0
+
+
+## Mend: light flows from the staff, and leaves whirl around whoever gets it.
+func _mend(from: Figure, target: Dictionary) -> void:
+	if from and Vector2(from.position.x - target.x, from.position.z - target.y).length() > 0.5:
+		_fly(from.hand(), _spot(target, 1.0), LIFE, 0.9, 0.22)
+	var leaves := _cloud(FOLIAGE, LEAF, 12, 1.1, 0.40)
+	leaves.explosiveness = 0.6
+	leaves.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	leaves.emission_ring_axis = Vector3.UP
+	leaves.emission_ring_radius = 0.85
+	leaves.emission_ring_inner_radius = 0.6
+	leaves.emission_ring_height = 0.3
+	leaves.tangential_accel_min = 5.0
+	leaves.tangential_accel_max = 8.0
+	leaves.radial_accel_min = -5.0
+	leaves.radial_accel_max = -3.0
+	leaves.gravity = Vector3(0, 2.4, 0)
+	_let_go(leaves, _spot(target, 0.3))
+	_beam(_spot(target, 0.0), Color("4fb84a"))
+	_wave(_spot(target, 0.06), 1.9, LIFE)
+	_rise(_spot(target, 0.2), LIFE, 12)
 
 
 func _shot(from: Vector3, to: Vector3, team: int, kind: String) -> void:
 	if from.is_equal_approx(to):
 		return
-	var heavy := kind in ["tower", "base"]
+	match kind:
+		"tower", "base": _fly(from, to, Palette.TEAM[team], 2.6, 0.2)
+		"minion": _fly(from, to, Palette.TEAM[team], 0.9, 0.13)
+		_:
+			var arrow := Shapes.thing(_arrows[team], THINGS)
+			arrow.scale = Vector3.ONE * 1.3
+			_fly(from, to, Palette.TEAM[team], 0.7, 0.13, arrow)
+
+
+## Something flies there within `takes` seconds and bursts: a ball of light, unless it is an arrow.
+func _fly(from: Vector3, to: Vector3, color: Color, size: float, takes: float, what: Node3D = null) -> void:
 	var bolt := Node3D.new()
-	if heavy:
-		bolt.add_child(Shapes.thing(_quad(1.5), _spark(ORB, Palette.TEAM[team])))
-	elif kind == "minion":
-		bolt.add_child(Shapes.thing(_quad(0.55), _spark(ORB, Palette.TEAM[team])))
-	else:
-		var arrow := Shapes.thing(_arrows[team], THINGS)
-		arrow.scale = Vector3.ONE * 1.3
-		bolt.add_child(arrow)
-	var trail := _trail(Palette.TEAM[team], 0.8 if heavy else 0.3, 0.1)
+	bolt.add_child(what if what else Shapes.thing(_quad(size), _spark(ORB, color)))
+	var trail := _trail(color, 0.45 * size, 0.1)
 	bolt.add_child(trail)
 	add_child(bolt)
 	bolt.look_at_from_position(from, to)
-	var takes := 0.2 if heavy else 0.13
 	var end := create_tween().set_parallel()
 	end.tween_property(bolt, "position", to, takes)
 	end.tween_property(trail, "scale:z", minf(from.distance_to(to) * 0.7, 3.4), takes * 0.6)
-	end.chain().tween_callback(_burst.bind(to, Palette.TEAM[team], 2.4 if heavy else 0.9))
+	end.chain().tween_callback(_burst.bind(to, color, 1.3 * size + 0.3))
 	end.tween_callback(bolt.queue_free)
-	if heavy:
-		end.tween_callback(_glints.bind(to, Palette.TEAM[team], 12, 6.0))
+	if size > 2.0:
+		end.tween_callback(_glints.bind(to, color, 12, 6.0))
 
 
 ## A hero that slips away leaves a stripe and dust where it was.
 func _dash(hero: Figure, color: Color) -> void:
 	var start := hero.position + Vector3(0, 0.8, 0)
-	var stripe := _trail(color, 1.5, 0.1)
+	var stripe := _trail(color, 2.0, 0.1)
 	stripe.material_override = stripe.material_override.duplicate()  # it fades by itself
 	add_child(stripe)
 	stripe.position = start
-	_dust(hero.position + Vector3(0, 0.3, 0), DUST, 7, 1.1, 1.6)
+	_dust(hero.position + Vector3(0, 0.3, 0), 5, 1.4, 1.6)
+	var feathers := _cloud(FEATHER, color, 9, 1.3, 0.45)
+	feathers.explosiveness = 0.8
+	feathers.emission_sphere_radius = 0.5
+	feathers.initial_velocity_max = 2.0
+	feathers.damping_max = 2.0
+	feathers.gravity = Vector3(0, -1.2, 0)
+	_let_go(feathers, start)
 	var follow := func(_done: float) -> void:
 		if is_instance_valid(hero):
 			var here := hero.position + Vector3(0, 0.8, 0)
@@ -184,63 +271,73 @@ func _dash(hero: Figure, color: Color) -> void:
 
 
 func _collapse(building: Dictionary, team: int) -> void:
-	for i in 3:
-		_dust(_spot(building, 0.6 + i * 1.7), DUST, 12, 3.0 - 0.5 * i, 4.5)
-	_burst(_spot(building, 2.5), Palette.TEAM[team], 5.0)
-	_wave(_spot(building, 0.1), 6.0, Palette.TEAM[team])
+	for i in 4:
+		_dust(_spot(building, 0.6 + i * 1.5), 7, 4.2 - 0.6 * i, 3.5, 2.4)
+	_burst(_spot(building, 2.5), Palette.TEAM[team], 7.0)
+	_wave(_spot(building, 0.06), 7.0, Palette.TEAM[team])
 	_glints(_spot(building, 3.0), Palette.TEAM[team], 26, 9.0)
-	var stones := _cloud(GLINT, Color.WHITE, 16, 1.0, 0.45)
+	_stones(_spot(building, 2.0), 18, 0.45)
+	shaking = 1.0
+
+
+func _stones(at: Vector3, amount: int, size: float) -> void:
+	var stones := _cloud(GLINT, Color.WHITE, amount, 1.0, size)
 	stones.mesh = BoxMesh.new()
-	stones.mesh.size = Vector3(1.0, 0.7, 0.8)
+	stones.mesh.size = Vector3(1.0, 0.7, 0.8) * size
 	stones.mesh.material = THINGS
-	stones.color = Color("8b857d")
+	stones.color = ROCK
 	stones.initial_velocity_min = 4.0
 	stones.initial_velocity_max = 9.0
 	stones.gravity = Vector3(0, -16.0, 0)
 	stones.particle_flag_rotate_y = true
-	_let_go(stones, _spot(building, 2.0))
+	_let_go(stones, at)
 
 
 func _slash(from: Figure, at: Vector3, color: Color) -> void:
-	var arc := _cloud(GLINT, color, 1, 0.24, 1.0)
-	var square := PlaneMesh.new()
-	square.size = Vector2.ONE * 1.5 * from.height
-	square.material = Shapes.paint(SLASH, {"color": color, "core": Color.WHITE})
-	arc.mesh = square
-	arc.angle_min = 0.0
-	arc.angle_max = 0.0
-	arc.scale_amount_curve = null
+	var arc := _sheet(_plane(1.7 * from.height), SLASH, {"color": color, "core": Color.WHITE, "picture": NOISE}, 0.26)
 	_let_go(arc, from.position + Vector3(0, 0.45 * from.height, 0))
 	arc.look_at(Vector3(at.x, arc.position.y, at.z))
 	arc.rotate_object_local(Vector3.FORWARD, randf_range(-0.7, 0.7))
 
 
 func _burst(at: Vector3, color: Color, size: float) -> void:
-	_let_go(_cloud(BURST, color, 1, 0.3, size), at)
+	_let_go(_cloud(BURST, color, 1, 0.35, size), at)
 
 
 func _glints(at: Vector3, color: Color, amount: int, speed: float) -> void:
-	var cloud := _cloud(GLINT, color, amount, 0.5, 0.5)
+	var cloud := _cloud(GLINT, color, amount, 0.6, 0.45)
 	cloud.initial_velocity_min = 0.4 * speed
 	cloud.initial_velocity_max = speed
 	cloud.gravity = Vector3(0, -9.0, 0)
 	_let_go(cloud, at)
 
 
-func _dust(at: Vector3, color: Color, amount: int, size: float, speed: float) -> void:
-	var cloud := _cloud(PUFF, color, amount, 0.75, size)
-	cloud.spread = 85.0
+func _dust(at: Vector3, amount: int, size: float, speed: float, life := 1.2, around := 0.0) -> void:
+	var cloud := _cloud(PUFF, Color(DUST, 0.7), amount, life, 1.6 * size)
+	cloud.spread = 180.0  # to all sides, along the ground
+	cloud.flatness = 0.9
+	cloud.angle_min = -35.0  # the light in it comes from above
+	cloud.angle_max = 35.0
 	cloud.initial_velocity_min = 0.3 * speed
 	cloud.initial_velocity_max = speed
 	cloud.damping_min = speed
-	cloud.damping_max = speed
+	cloud.damping_max = 1.5 * speed
 	cloud.emission_sphere_radius = 0.3 * size
-	cloud.scale_amount_curve = GROWING
+	if around > 0.0:
+		cloud.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		cloud.emission_ring_axis = Vector3.UP
+		cloud.emission_ring_radius = around
+		cloud.emission_ring_inner_radius = 0.8 * around
+		cloud.emission_ring_height = 0.1
+		cloud.spread = 30.0
+		cloud.radial_accel_min = speed
+		cloud.radial_accel_max = 2.0 * speed
+	cloud.gravity = Vector3(0, 0.5, 0)
 	_let_go(cloud, at)
 
 
 func _rise(at: Vector3, color: Color, amount: int) -> void:
-	var cloud := _cloud(GLINT, color, amount, 1.0, 0.42)
+	var cloud := _cloud(GLINT, color, amount, 1.1, 0.42)
 	cloud.explosiveness = 0.5
 	cloud.emission_sphere_radius = 0.7
 	cloud.gravity = Vector3(0, 3.2, 0)
@@ -278,8 +375,10 @@ func _let_go(cloud: CPUParticles3D, at: Vector3) -> void:
 
 
 static func _spark(shape: int, color: Color) -> ShaderMaterial:
-	var core := color.lerp(Color.WHITE, 0.3 if shape == PUFF else 0.8)
-	return Shapes.paint(SPARK, {"shape": shape, "color": color, "core": core})
+	var core := color.lerp(Color.WHITE, 0.3 if shape >= FOLIAGE else 0.8)
+	var made := Shapes.paint(SPARK, {"shape": shape, "color": color, "core": core, "picture": CLOUD if shape == PUFF else NOISE})
+	made.render_priority = 1  # above the soft outlines of whoever stands behind it
+	return made
 
 
 static func _quad(size: float) -> QuadMesh:
@@ -288,9 +387,38 @@ static func _quad(size: float) -> QuadMesh:
 	return quad
 
 
+static func _plane(size: float) -> PlaneMesh:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * size
+	return plane
+
+
+## The part of the ground that fills this much of the picture, when the camera looks at it.
+static func _seen_flat(size: Vector2, up: float) -> ArrayMesh:
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+		var spot := (corner - Vector2(0.5, 0.5)) * size
+		made.set_uv(corner)
+		made.add_vertex(World.FACING.x * spot.x + World.LOOKING * (up - spot.y) / sin(World.PITCH))
+	return made.commit()
+
+
+## One picture that lasts for `life` seconds. Its shader knows how old it is.
+static func _sheet(shape: Mesh, shader: Shader, look: Dictionary, life: float) -> CPUParticles3D:
+	var sheet := _cloud(GLINT, Color.WHITE, 1, life, 1.0)
+	sheet.mesh = shape
+	sheet.material_override = Shapes.paint(shader, look)
+	sheet.material_override.render_priority = 0 if shader == SLASH else -1  # it lies on the ground
+	sheet.angle_min = 0.0
+	sheet.angle_max = 0.0
+	sheet.scale_amount_curve = null
+	return sheet
+
+
 ## `length` runs behind the node it is added to.
 func _trail(color: Color, width: float, length: float) -> MeshInstance3D:
-	var look := {"color": color, "core": color.lerp(Color.WHITE, 0.75), "width": width, "left": 1.0}
+	var look := {"color": color, "core": color.lerp(Color.WHITE, 0.75), "width": width, "left": 1.0, "picture": NOISE}
 	var stripe := Shapes.thing(_quad(1.0), Shapes.paint(TRAIL, look))
 	stripe.custom_aabb = AABB(Vector3(-1, -1, -0.1), Vector3(2, 2, 1.2))
 	stripe.scale.z = length
@@ -299,21 +427,14 @@ func _trail(color: Color, width: float, length: float) -> MeshInstance3D:
 
 static func _curve(from: float, to: float) -> Curve:
 	var curve := Curve.new()
-	curve.add_point(Vector2(0, from), 0.0, 2.0 * (to - from) if to > from else 0.0)
+	curve.add_point(Vector2(0, from))
 	curve.add_point(Vector2(1, to))
 	return curve
 
 
-## A ring that runs outwards over the ground.
+## Light that runs outwards over the ground.
 func _wave(at: Vector3, radius: float, color: Color) -> void:
-	var ring := Shapes.ring(radius, color, radius * 0.06, 0.35)
-	ring.position = at
-	ring.scale = Vector3.ONE * 0.15
-	add_child(ring)
-	var end := create_tween().set_parallel()
-	end.tween_property(ring, "scale", Vector3.ONE, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	end.tween_property(ring.material_override, "shader_parameter/color", Color(color, 0.0), 0.55)
-	end.chain().tween_callback(ring.queue_free)
+	_let_go(_sheet(_plane(2.2 * radius), WAVE, {"color": color, "picture": NOISE}, 0.6), at)
 
 
 func _beam(at: Vector3, color: Color) -> void:
@@ -323,7 +444,7 @@ func _beam(at: Vector3, color: Color) -> void:
 	tube.height = 5.0
 	tube.cap_top = false
 	tube.cap_bottom = false
-	var light := Shapes.thing(tube, Shapes.paint(BEAM, {"color": color, "left": 1.0}).duplicate())
+	var light := Shapes.thing(tube, Shapes.paint(BEAM, {"color": color, "left": 1.0, "picture": NOISE}).duplicate())
 	light.position = at + Vector3(0, 2.5, 0)
 	add_child(light)
 	var end := create_tween().set_parallel()

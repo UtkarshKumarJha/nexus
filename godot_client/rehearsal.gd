@@ -45,6 +45,7 @@ func _play(effects: Effects, cast: Array[Dictionary], figures: Dictionary) -> vo
 			for amount: int in [2, 3] if kind == "cast" else [1]:
 				var event := {"kind": kind, "source": i, "target": other, "amount": amount}
 				effects.add(event, cast[i], cast[other], figures)
-	effects.show_missiles([{"id": 0, "team": 0, "x": 0.0, "y": 0.0, "aim_x": 1.0, "aim_y": 0.0, "speed": 0.0}], 0.0)
+	var flying := {"team": 0, "x": 0.0, "y": 0.0, "aim_x": 1.0, "aim_y": 0.0, "speed": 0.0}
+	effects.show_missiles([flying.merged({"id": 0, "hero": "kestrel"}), flying.merged({"id": 1, "hero": "willow"})], 0.0)
 	await get_tree().create_timer(LASTS).timeout
 	queue_free()

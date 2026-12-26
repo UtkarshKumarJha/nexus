@@ -43,26 +43,11 @@ static func bubble(radius: float, color: Color) -> MeshInstance3D:
 	var material := ShaderMaterial.new()
 	material.shader = BUBBLE
 	material.set_shader_parameter("color", color)
+	material.set_shader_parameter("picture", preload("res://assets/world/pattern.png"))
 	var sphere := SphereMesh.new()
 	sphere.radius = radius
 	sphere.height = 2.0 * radius
 	return thing(sphere, material)
-
-
-## Something that shines by itself.
-static func light(mesh: Mesh, color: Color, strength := 2.0) -> MeshInstance3D:
-	return thing(mesh, glow(color, strength))
-
-
-static func glow(color: Color, strength := 2.0) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.emission_enabled = true
-	material.emission = color
-	material.emission_energy_multiplier = strength
-	if color.a < 1.0:
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	return material
 
 
 static var _painted := {}  ## effects come by the hundred, and most look like one before
@@ -88,15 +73,6 @@ static func thing(mesh: Mesh, material: Material) -> MeshInstance3D:
 	return made
 
 
-static func ball(radius: float) -> SphereMesh:
-	var mesh := SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = 2.0 * radius
-	mesh.radial_segments = 12
-	mesh.rings = 6
-	return mesh
-
-
 ## A long crystal: two pyramids with six sides, one on the other's base.
 static func crystal(size: float) -> ArrayMesh:
 	var made := SurfaceTool.new()
@@ -107,6 +83,38 @@ static func crystal(size: float) -> ArrayMesh:
 		var b := Vector3(cos((i + 1) * TAU / 6) * 0.5, 0.15, sin((i + 1) * TAU / 6) * 0.5) * size
 		for corner: Vector3 in [a, b, Vector3(0, 1.5, 0) * size, b, a, Vector3(0, -1.0, 0) * size]:
 			made.add_vertex(corner)
+	made.generate_normals()
+	return made.commit()
+
+
+## Thorns that grow out of the ground around somebody and hold them.
+static func thorns() -> ArrayMesh:
+	const SIDES := 5
+	const STEPS := 6
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var chance := RandomNumberGenerator.new()
+	chance.seed = 3
+	for i in 11:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, (i + chance.randf_range(-0.3, 0.3)) * TAU / 11)
+		var high := chance.randf_range(0.7, 1.35)
+		var lean := chance.randf_range(-0.5, 0.5)
+		var rings: Array[PackedVector3Array] = []
+		for k in STEPS + 1:
+			var share := k / float(STEPS)
+			var middle := way.rotated(Vector3.UP, lean * share) * (0.85 - 0.60 * share * share) + Vector3.UP * high * sin(share * 1.8)
+			var ring := PackedVector3Array()
+			for s in SIDES:
+				var out := way * cos(s * TAU / SIDES) + way.cross(Vector3.UP) * sin(s * TAU / SIDES)
+				ring.append(middle + out * 0.10 * (1.0 - share) * high)
+			rings.append(ring)
+		for k in STEPS:
+			var color := Color("5a452e").lerp(Color("9cc45a"), k / float(STEPS))
+			for s in SIDES:
+				var next := (s + 1) % SIDES
+				made.set_color(color)
+				for corner: Vector3 in [rings[k][s], rings[k + 1][s], rings[k][next], rings[k][next], rings[k + 1][s], rings[k + 1][next]]:
+					made.add_vertex(corner)
 	made.generate_normals()
 	return made.commit()
 

@@ -20,9 +20,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 How it is made: [art](art/README.md). Why: [D-023 and D-024](docs/DECISIONS.md).
 
-### 0.10.4 - in progress: the large map
+### 0.10.4 - 2026-12-26: abilities with weight
 
-- **The 3v3 map is painted** in the same way as the duel: three lanes, three bridges, towers on round squares, camps with stone rings, two rune stones in the river. `art/place.py` reads from the map of the simulation where everything stands, and `tests/test_art.py` compares both maps with the rules. **Still a rough painting:** the sharp one is being rendered.
+- **All effects are new:** light, dust, leaves and feathers instead of flat shapes with hard edges. `spark`, `trail`, `slash`, `beam`, `bubble` and `ring` are rewritten; `wave` and `crater` are new.
+- **Dust and broken ground are painted ahead of time,** like the world. `art/effects.py` follows the light through a growing cloud, 16 moments of it, and lets Blender break stone once. 185 kB for both.
+- **Quake** breaks the ground open, and the picture trembles for a third of a second. The same when a building falls.
+- **Snare looks different from Lance** now. The client knows from the hero who threw it.
+- **Whoever is held** stands between thorns that grow out of the ground, instead of below a circle of stars.
+- **The 3v3 map is painted** in the same way as the duel: three lanes, three bridges, towers on round squares, camps with stone rings, two rune stones in the river. `art/place.py` reads from the map of the simulation where everything stands, and `tests/test_art.py` compares both maps with the rules. **Still a rough painting:** the sharp one follows.
 - **The two creatures are our own,** made by `art/creatures.py`: Mossback in the camps, 10,861 triangles, and the Warden in the river, 11,128. At rest they look at the camera.
 - **All models from the KayKit packs are gone,** and with them `arena.gd`, `iso.gd`, `characters.py`, three shaders and the second way to draw the world.
 - The minimap shows the painted world on both maps.

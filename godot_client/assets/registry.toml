@@ -13,6 +13,13 @@ licence = "own"
 changed = "Made from numbers by art/world.py and painted by Blender 5.1.2: no model, picture or texture of anybody else is in it"
 
 [[work]]
+title = "Dust and broken ground"
+files = ["effects/*"]
+author = "NEXUS"
+licence = "own"
+changed = "Made from numbers by art/effects.py: light that falls through a cloud, and stone that Blender 5.1.2 breaks and paints"
+
+[[work]]
 title = "Characters with real proportions"
 files = [
     "characters/kestrel.*", "characters/bastion.*", "characters/willow.*",

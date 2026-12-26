@@ -142,6 +142,8 @@ func _turn_to(snapshot: Dictionary) -> void:
 	for unit: Dictionary in snapshot.units:
 		units[int(unit.id)] = unit
 	lances = snapshot.lances
+	for lance: Dictionary in lances:
+		lance.hero = known(int(lance.id)).get("hero", "kestrel")
 	_winner = {"blue_win": 0, "red_win": 1}.get(snapshot.outcome, -1)
 	if snapshot.time > _shown_at:
 		_gap = snapshot.time - _shown_at
@@ -338,6 +340,8 @@ func _move_camera(delta: float) -> void:
 	_distance = lerpf(_distance, distance, glide)
 	camera.size = 2.0 * slope * _distance
 	camera.position = _inside(_focus, picture.x / picture.y) + FACING.z * FAR
+	if effects.shaking > 0.0:
+		camera.position += FACING.y * 0.12 * effects.shaking * sin(70.0 * _clock)
 
 
 ## The world has an edge. The camera stops before it.

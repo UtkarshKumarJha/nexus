@@ -2,9 +2,21 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the sharp painting of the 3v3 map, then effects of the abilities and new pictures for the README.
+**Next:** the sharp painting of the 3v3 map, then new pictures for the README.
 
-## 0.10.4 - in progress: the large map
+## 0.10.4 - 26 December 2026: abilities with weight, and the large map
+
+One Quake, from the blow until the dust settles. Below it the fall of a tower:
+
+![Quake breaks the ground, and a tower falls in a cloud of dust](docs/images/looks/0.10.4.webp)
+
+**Effects**
+- **Quake** breaks the ground: slabs burst up, light glows in the cracks and cools down, dust rolls away on all sides, and the picture trembles for a moment.
+- **Lance** is a splinter of light that lights the ground below it. **Slipstep** leaves feathers behind.
+- **Snare** is a glowing seed that drags leaves along. Whoever it holds stands between thorns.
+- **Mend** flows from the staff to the wounded hero, and leaves whirl around them. **Bulwark** is a bubble whose cells light up here and there.
+- **Falling towers** disappear in a real cloud of dust. Swords leave an arc of light, shots of towers are balls of fire in the colour of the team.
+- The rings below everybody are finer.
 
 **Map**
 - **The 3v3 map is painted now, like the 1v1:** three paved lanes, three bridges over the gorge, both castles, waterfalls, and round squares below the towers. Between the lanes grow ferns and glowing mushrooms. This is still a rough painting, so it is blurry from near. The sharp one is being painted.
