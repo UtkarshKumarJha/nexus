@@ -21,6 +21,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.11 - 2026-12-27: lighter soldiers
+
+- **Soldiers and creatures have 40 to 60% fewer triangles,** taken out where nobody sees them from the height of the camera. Side by side with the old ones, enlarged, no difference could be seen. Heroes keep everything.
+- **The graphics chip needs a tenth less in a 3v3 fight:** 6.7 instead of 7.4 ms for each picture, and 4.5 instead of 4.7 in a duel. The processor and the memory need as much as before.
+- New tool `art/slim.py`.
+
 ### 0.11.10 - 2026-12-27: the match has a voice
 
 - **Kills, streaks, fallen towers and Wardens are called out** in a banner with the faces of the heroes. No more drawing time could be measured for it in a recorded fight with one kill.

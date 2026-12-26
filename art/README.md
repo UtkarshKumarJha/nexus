@@ -21,6 +21,7 @@ Scripts that build NEXUS in [Blender](https://www.blender.org) 5.1 without a win
 | `people.py` | Who there is, how they are built, and which movements they have |
 | `effects.py` | Dust and broken ground for the effects of abilities |
 | `figure.py` | Bakes a character's light and colours, and writes its model |
+| `slim.py`, `slim.gd` | Take out triangles that nobody sees, for bodies that are many and small |
 
 A rough view of the whole map takes about a minute on a laptop:
 
@@ -53,3 +54,9 @@ blender -b --factory-startup --python art/people.py -- BODY CLIPS make godot_cli
 ```
 
 Minions (`guard`, `acolyte`) are small in the picture, so 512 is enough for them.
+
+Soldiers and creatures then lose a third or more of their triangles. Godot does the work, Blender is not needed. Run it once on a new model, never on its own result:
+
+```bash
+uv run python art/slim.py .godot-bin/godot godot_client/assets/characters/guard.glb
+```
