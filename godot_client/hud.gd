@@ -5,6 +5,7 @@ const MARGIN := 18.0
 const PAUSE := 100  ## milliseconds between two pictures of the panels: nobody reads faster
 const ROW := Vector2(276, 50)  ## what a hero gets in the list of its team
 const CARD := Vector2(396, 104)
+const SPECTACLE := 3.2  ## seconds in which a nexus bursts and nothing covers it
 const WIDE := 270.0  ## what is beside the face in a card
 const KEYS := ["Q", "W", "R", "D", "F", "B"]  ## of the abilities, see orders.gd
 
@@ -16,6 +17,7 @@ var time := 0.0
 var speed := 1.0  ## of the match: 2 is twice as fast
 var outcome := "ongoing"
 var status := "Connecting ..."
+var _ended := false  ## and it is time for the result
 var heroes := {}  ## id -> newest state
 var lanes := 1  ## and so many towers in each team
 var towers := [0.0, 0.0]  ## share of hp left, of all of them together
@@ -59,6 +61,8 @@ func show_snapshot(snapshot: Dictionary) -> void:
 	time = snapshot.time
 	var news: bool = outcome != snapshot.outcome
 	outcome = snapshot.outcome
+	if news:
+		_ended = false
 	towers = [0.0, 0.0]
 	bases = [0.0, 0.0]
 	heroes = {}
@@ -70,8 +74,17 @@ func show_snapshot(snapshot: Dictionary) -> void:
 			"base": bases[team] = unit.hp / unit.max_hp
 	for hero: Dictionary in snapshot.hidden:
 		heroes[int(hero.id)] = hero
+	if news and outcome != "ongoing":
+		_end_after(SPECTACLE / clampf(speed, 1.0, 3.0) if bases.min() <= 0.0 else 0.0)
 	if news or Time.get_ticks_msec() - _drawn >= PAUSE:
 		_refresh()
+
+
+func _end_after(seconds: float) -> void:
+	if seconds > 0.0:
+		await get_tree().create_timer(seconds).timeout
+	_ended = true
+	_refresh()
 
 
 func show_seats(seats: Array) -> void:
@@ -160,7 +173,8 @@ func _draw() -> void:
 	if not world.whole and world.map:
 		Minimap.draw(self, world, Vector2(MARGIN, MARGIN))
 	if outcome != "ongoing":
-		_result()
+		if _ended:
+			_result()
 	elif Input.is_key_pressed(KEY_TAB):
 		_scores(size.y / 2.0 - Scoreboard.height(heroes.size()) / 2.0)
 	elif open_seats and mine < 0:
@@ -332,7 +346,10 @@ func _result() -> void:
 	if outcome == "draw":
 		_words("DRAW", middle, 64, color)
 		return
-	_words("%s WINS" % ["BLUE", "RED"][team], middle - Vector2(0, 18), 68, color.lightened(0.15))
+	var title := "%s WINS" % ["BLUE", "RED"][team]
+	if mine >= 0:
+		title = "VICTORY" if team == mine % 2 else "DEFEAT"
+	_words(title, middle - Vector2(0, 18), 68, color.lightened(0.15))
 	var how := "destroyed the base" if bases[1 - team] <= 0.0 else "healthier buildings when time ran out"
 	if names.size() == 2:
 		how = "%s, %s" % [names[team], how]

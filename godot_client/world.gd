@@ -24,6 +24,7 @@ const LEAP := 3.4  ## the highest point of an Avalanche
 const SCENE := 9.0  ## heroes this close to each other are in the same scene
 const WATCHERS := ["hero", "camp", "warden"]
 const WATCHES := 11.0  ## how far away a hero draws the eyes of others
+const FLIGHT := 1.0  ## seconds that the camera has to reach a nexus before it bursts
 const STAYS := 4.0  ## seconds that the camera stays with a scene at least
 const JUMP := 60.0  ## units per second: whoever moved faster did not walk
 
@@ -51,6 +52,7 @@ var _coming: Array[Dictionary] = []  ## snapshots whose time has not come yet
 var _newest := 0.0  ## time of the match in the last of them
 var _since := 0.0  ## seconds of the match since it arrived
 var _winner := -1  ## the team, once the match is over
+var _lost := Vector2.INF  ## where the nexus stood whose fall ended the match
 var _shown_at := 0.0  ## time of the match in `units`
 var _gap := 0.05  ## seconds of the match from `before` to `units`
 var _star := -1  ## the hero whose scene the camera shows
@@ -101,6 +103,7 @@ func start(welcome: Dictionary) -> void:
 		_distance = 0.0
 	_shown_at = 0.0
 	_clock = 0.0
+	_lost = Vector2.INF
 	_coming = []
 	_gap = welcome.tick_seconds
 	Figure.recall_time = welcome.recall_time
@@ -177,6 +180,10 @@ func _react(event: Dictionary) -> void:
 	var target := known(int(event.target))
 	var actor: Figure = figures.get(int(event.source))
 	var victim: Figure = figures.get(int(event.target))
+	if event.kind == "death" and target.get("kind") == "base" and victim:
+		happened.emit(event, source, target)
+		_end(event, source, target, victim)
+		return
 	effects.add(event, source, target, figures)
 	match event.kind:
 		"damage":
@@ -202,6 +209,19 @@ func _react(event: Dictionary) -> void:
 					_arena.ruin(Vector2(target.x, target.y), 0.7 / maxf(speed, 1.0))
 				victim.fall(speed)
 	happened.emit(event, source, target)
+
+
+## Everybody shall see the last nexus burst, so it waits until the camera is there.
+func _end(event: Dictionary, source: Dictionary, target: Dictionary, nexus: Figure) -> void:
+	var hurry := clampf(speed, 1.0, 3.0)
+	_lost = Vector2(target.x, target.y)
+	figures.erase(int(event.target))
+	nexus.reparent(_ruins)
+	await get_tree().create_timer(FLIGHT / hurry).timeout
+	if is_instance_valid(nexus):  # else the next match has begun
+		effects.add(event, source, target, figures)
+		_arena.ruin(_lost, 0.9 / hurry)
+		nexus.fall(speed)
 
 
 ## Where a hero aims an ability: along its missile or to the place of its ultimate, or else ahead.
@@ -343,7 +363,10 @@ func _move_camera(delta: float) -> void:
 	var corners: Array[Vector2] = []
 	var room := 1.5  # around what must be in the picture
 	var nearest := 0.0
-	if units.has(follow) and not whole:
+	if _lost != Vector2.INF and not whole:
+		corners = [_lost]
+		nearest = NEAREST
+	elif units.has(follow) and not whole:
 		corners = [_position_of(units[follow])]
 		nearest = CLOSE_UP
 	elif not whole:
@@ -368,7 +391,7 @@ func _move_camera(delta: float) -> void:
 	var distance := maxf(need.x * picture.y / picture.x, need.y * sin(PITCH)) / slope
 	distance = maxf(distance, nearest) * _zoom
 	var focus := side * middle.x + LOOKING * middle.y
-	var glide := 1.0 - exp(-(5.0 if follow >= 0 else 2.2) * delta)
+	var glide := 1.0 - exp(-(3.5 if _lost != Vector2.INF else 5.0 if follow >= 0 else 2.2) * delta)
 	if _distance == 0.0:
 		glide = 1.0
 	_focus = _focus.lerp(focus, glide)
@@ -376,7 +399,7 @@ func _move_camera(delta: float) -> void:
 	camera.size = 2.0 * slope * _distance
 	camera.position = _inside(_focus, picture.x / picture.y) + FACING.z * FAR
 	if effects.shaking > 0.0:
-		camera.position += FACING.y * 0.12 * effects.shaking * sin(70.0 * _clock)
+		camera.position += FACING.y * 0.12 * effects.shaking * sin(0.07 * Time.get_ticks_msec())
 
 
 ## The way to the nearest hero of another team, if one is close. Creatures and heroes keep an eye on it.

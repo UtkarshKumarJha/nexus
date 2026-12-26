@@ -1,0 +1,30 @@
+extends SceneTree
+## A nexus falls: the camera goes there, it bursts, and only then the result covers the picture.
+
+
+func _initialize() -> void:
+	var main: Node = load("res://main.tscn").instantiate()
+	main.get_node("Connection").set_script(load("res://tests/silent_connection.gd"))
+	root.add_child(main)
+	await process_frame
+	var lines := FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]).split("\n", false)
+	for line in lines:
+		main.receive(JSON.parse_string(line))
+		for i in 3:
+			await process_frame
+	var world: Node3D = main.world
+	var steps := []
+	for i in 60 * 5:  # at 60 pictures a second
+		if world._lost != Vector2.INF and not steps:
+			steps.append("gone")
+		if world._arena._falls.any(func(one: ShaderMaterial) -> bool: return one.get_shader_parameter("fallen") > 0.5) and steps.size() == 1:
+			var off: Vector2 = world.camera.unproject_position(Vector3(world._lost.x, 0, world._lost.y)) - root.get_visible_rect().size / 2.0
+			steps.append("covered" if main.hud._ended else "burst in the middle" if off.length() < 0.2 * root.get_visible_rect().size.y else "burst at %s" % off)
+		if main.hud._ended and steps.size() == 2:
+			steps.append("result")
+		await process_frame
+	if steps != ["gone", "burst in the middle", "result"]:
+		printerr("the end went like this: %s" % [steps])
+		return quit(1)
+	print("the end works")
+	quit()

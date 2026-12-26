@@ -4,6 +4,14 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** a second and third kind of armour for the soldiers, which needs new models.
 
+## 0.11.12 - 27 December 2026: an ending to remember
+
+**Design**
+- **When a nexus falls, everybody sees it.** The camera flies there while it burns, it bursts with a pillar of light and a shock wave, and only then the result appears. Before, the result covered the picture in the same moment.
+- Whoever plays reads VICTORY or DEFEAT instead of the colour that won.
+
+![The nexus burns, it bursts, and then comes the result](docs/images/looks/0.11.12.webp)
+
 ## 0.11.10 - 27 December 2026: the match has a voice
 
 **Design**

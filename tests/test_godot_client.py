@@ -10,6 +10,7 @@ import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -123,6 +124,22 @@ def test_kills_and_streaks_are_called_out() -> None:
 @needs_godot
 def test_the_camera_goes_to_the_largest_fight() -> None:
     assert "director works" in run_godot("-s", "res://tests/director.gd")
+
+
+@needs_godot
+def test_a_nexus_bursts_in_the_picture_before_the_result_covers_it(tmp_path: Path) -> None:
+    config = MatchConfig()
+    tower, base = replace(config.tower, max_hp=50.0), replace(config.base, max_hp=50.0)
+    config = replace(config, tower=tower, base=base)
+    shown = LiveMatch(("a", "b"), (controller("pusher"), controller("idle")), 0, config)
+    messages = [welcome(shown)]
+    while shown.match.outcome is Outcome.ONGOING:
+        shown.tick()
+        messages.append(snapshot(shown, None))
+    recording = tmp_path / "messages.jsonl"
+    recording.write_text("\n".join(map(json.dumps, [messages[0], *messages[-40:]])))
+    script = ("-s", "res://tests/ending.gd", "--", str(recording))
+    assert "the end works" in run_godot("--fixed-fps", "60", *script)
 
 
 @needs_godot

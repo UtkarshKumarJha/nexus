@@ -421,6 +421,13 @@ func _collapse(building: Dictionary, team: int) -> void:
 	_glints(_spot(building, 3.0), Palette.TEAM[team], 26, 9.0)
 	_stones(_spot(building, 2.0), 18, 0.45)
 	shaking = 1.0
+	if building.kind == "base":  # what was in the crystal goes up into the sky
+		shaking = 2.0
+		_beam(_spot(building, 0.0), Palette.TEAM[team].lightened(0.3), 2.6)
+		_burst(_spot(building, 2.0), Color.WHITE, 12.0)
+		_wave(_spot(building, 0.08), 11.0, Palette.TEAM[team])
+		_stones(_spot(building, 2.5), 26, 0.7)
+		_rise(_spot(building, 0.5), Palette.TEAM[team], 40)
 
 
 func _stones(at: Vector3, amount: int, size: float) -> void:
@@ -580,15 +587,15 @@ func _wave(at: Vector3, radius: float, color: Color) -> void:
 	_let_go(_sheet(_plane(2.2 * radius), WAVE, {"color": color, "picture": NOISE}, 0.6), at)
 
 
-func _beam(at: Vector3, color: Color) -> void:
+func _beam(at: Vector3, color: Color, size := 1.0) -> void:
 	var tube := CylinderMesh.new()
-	tube.top_radius = 0.95
-	tube.bottom_radius = 0.75
-	tube.height = 5.0
+	tube.top_radius = 0.95 * size
+	tube.bottom_radius = 0.75 * size
+	tube.height = 5.0 * size
 	tube.cap_top = false
 	tube.cap_bottom = false
 	var light := Shapes.thing(tube, Shapes.paint(BEAM, {"color": color, "left": 1.0, "picture": NOISE}).duplicate())
-	light.position = at + Vector3(0, 2.5, 0)
+	light.position = at + Vector3(0, 2.5 * size, 0)
 	add_child(light)
 	var end := create_tween().set_parallel()
 	end.tween_property(light, "scale", Vector3(0.5, 1.2, 0.5), 0.9).set_ease(Tween.EASE_IN)

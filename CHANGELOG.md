@@ -21,6 +21,11 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.12 - 2026-12-27: an ending to remember
+
+- **The fall of the last nexus is shown before the result:** the camera goes there, it bursts, and three seconds later the result appears. The next match starts after 9 seconds instead of 6.
+- **7 to 9% less work for the processor:** Godot mixed sound for a game that has none. A picture of a 3v3 fight takes 4.1 instead of 4.4 ms, one of a duel 2.4 instead of 2.6.
+
 ### 0.11.11 - 2026-12-27: lighter soldiers
 
 - **Soldiers and creatures have 40 to 60% fewer triangles,** taken out where nobody sees them from the height of the camera. Side by side with the old ones, enlarged, no difference could be seen. Heroes keep everything.

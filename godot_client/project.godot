@@ -24,3 +24,8 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 mesh_lod/lod_change/threshold_pixels=2.0
 environment/defaults/default_clear_color=Color(0.055, 0.075, 0.095, 1)
+
+[audio]
+
+; There is no sound yet. Mixing silence took 0.2 ms of the processor for each picture.
+driver/driver="Dummy"
