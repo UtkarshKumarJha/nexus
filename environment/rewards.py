@@ -20,18 +20,19 @@ import numpy.typing as npt
 from numba import njit
 
 from simulation.combat import gap, is_building
-from simulation.config import to_ticks
-from simulation.contracts import NEUTRAL, EventKind, Hero, Kind, Outcome, Records, Team
+from simulation.config import DT, to_ticks
+from simulation.contracts import NEUTRAL, Action, EventKind, Hero, Kind, Outcome, Records, Team
 from simulation.levels import progress
 from simulation.movement import at_home
 
 type Parts = npt.NDArray[np.float64]
 
 HINTS = ("base", "tower", "hero_hp", "deaths", "levels")
-PARTS = ("win", *HINTS)
+PARTS = ("win", *HINTS, "abilities")
 WEIGHTS = (0.30, 0.20, 0.05, 0.02, 0.02)  # of the hints; a win is worth 1
 
-ACHIEVEMENTS = ("base", "tower", "hero_damage", "kills", "minions")  # instead of the hints
+# Instead of the hints.
+ACHIEVEMENTS = ("base", "tower", "hero_damage", "kills", "minions", "abilities")
 PRICES = (20.0, 10.0, 5.0, 5.0, 1.0)  # in points; damage: for the full hp of a hero
 DEATH = 5.0  # points a hero loses by dying, whoever killed it, when losses count
 TOGETHER = 2.0  # points for everyone who is there when teammates kill a hero
@@ -44,6 +45,14 @@ RECOVERY = 2.0  # points for its full hp of healing at home, while it is low
 LOW = 0.4  # share of hp
 FOLLOW_UP = 0.5  # points for a Lance that hits a hero right after a Slipstep. A miss earns nothing
 RIGHT_AFTER = to_ticks(1.5)  # between the two casts
+# What abilities do besides damage, which is paid like any other. In points for the full hp of a
+# hero, and always less than the 5 for hurting one: getting hurt in order to heal never pays.
+RENEW = 1.6  # below half of its hp, and twice that below 30%
+WASTED = 0.4  # points lost for a Renew that heals nothing. Part of it, if part is wasted
+SHARED_SELF = 0.8  # by Wellspring, Mend and Wildbloom for the caster, in the same two steps
+SHARED = 1.5  # for a teammate, twice that below half of its hp, and three times below 30%
+ABSORBED = 4.0  # by a Bulwark. The enemy is paid for this damage although it did nothing
+HELD = 0.4  # points for each second in which an enemy hero can do nothing. Half, if it can fight
 CLOSE = 8.0  # between two bodies: about as far as a hero can strike
 
 
@@ -129,6 +138,81 @@ def points(entities: Records, events: Records, used: int, losses: bool, earned: 
 
 
 @njit(cache=True)
+def need(share: float) -> int:
+    """How badly a hero with this share of its hp needs healing: 0, 1 or 2."""
+    return int(share < 0.5) + int(share < 0.3)
+
+
+@njit(cache=True)
+def abilities(
+    entities: Records,
+    events: Records,
+    used: int,
+    rules: np.void,
+    tick: int,
+    shields: Parts,
+    earned: Parts,
+) -> None:
+    """Pay for what abilities did in one tick besides damage, for `careful` rewards.
+
+    Only effects count, never the cast itself, or agents would cast for the sake of it. `shields`
+    are those of the heroes before the tick. Used before `compete`: what one team gains here costs
+    the other as much, so they cannot prolong a fight together to be paid for the healing.
+    """
+    heroes = len(earned)
+    casting = np.zeros(heroes, np.int64)
+    for event in events[:used]:
+        source, target = event["source"], event["target"]
+        if not 0 <= source < heroes:
+            continue
+        if event["kind"] == EventKind.CAST:
+            casting[source] = int(event["amount"])
+        if not 0 <= target < heroes:
+            continue
+        unit, paid = entities[target], 0.0
+        if event["kind"] == EventKind.HEAL:
+            healed = event["amount"] / unit["max_hp"]
+            before = need(unit["hp"] / unit["max_hp"] - healed)
+            if casting[source] == Action.SELF_HEAL:
+                wasted = 1.0 - healed / rules["renew_share"]
+                paid = RENEW * healed * before - WASTED * wasted
+            elif source == target:
+                paid = SHARED_SELF * healed * before
+            else:
+                paid = SHARED * healed * (1 + before)
+        elif event["kind"] == EventKind.DAMAGE and unit["hp"] > 0.0:
+            paid = HELD * held_for(entities[source]["hero"], unit, event["amount"], rules, tick)
+        earned[source, 5] += POINT * paid
+    for hero in range(heroes):
+        absorbed = shields[hero] - entities[hero]["shield"]
+        if absorbed > 0.0:
+            earned[hero, 5] += POINT * ABSORBED * absorbed / entities[hero]["max_hp"]
+
+
+@njit(cache=True)
+def held_for(hero: int, victim: np.void, damage: float, rules: np.void, tick: int) -> float:
+    """Seconds for which this blow of a hero holds its victim, counting half if it can fight.
+
+    A blow that holds is told from an attack in the same tick by its damage: no attack is as strong.
+    """
+    if hero == Hero.BASTION:
+        for stun, least in (
+            (rules["quake_stun"], rules["quake_damage"]),
+            (rules["avalanche_stun"], rules["avalanche_damage"]),
+        ):
+            if victim["stunned_until"] == tick + 1 + stun and damage >= least:
+                return float(stun * DT)
+    elif hero == Hero.WILLOW:
+        for root, least in (
+            (rules["snare_root"], rules["snare_damage"]),
+            (rules["wildbloom_root"], rules["wildbloom_damage"]),
+        ):
+            if victim["rooted_until"] == tick + 1 + root and damage >= least:
+                return float(root * DT / 2)
+    return 0.0
+
+
+@njit(cache=True)
 def compete(entities: Records, earned: Parts) -> None:
     """Take from each hero what the average enemy earned, so that both teams add up to zero."""
     totals = np.zeros((2, earned.shape[1]))
@@ -187,7 +271,7 @@ def following_up(
         thrown = hero["ability_1_ready"] - rules["lance_cooldown"]
         dashed = hero["ability_2_ready"] - rules["slipstep_cooldown"]
         if hero["ability_2_ready"] > 0 and 0 <= thrown - dashed <= RIGHT_AFTER:
-            earned[event["source"], 2] += POINT * FOLLOW_UP
+            earned[event["source"], 5] += POINT * FOLLOW_UP
 
 
 @njit(cache=True)

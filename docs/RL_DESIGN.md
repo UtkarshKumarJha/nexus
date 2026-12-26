@@ -63,7 +63,41 @@ The result and the buildings count for the whole team, the last three hints for 
 
 Buildings have the hp of a duel once for each hero in a team, and the hints grow with it. The same damage to a building is therefore worth the same to a hero in every team. With fractions of the full hp instead, averaged over three towers, it was worth a ninth in a team of three, while losing own hp cost as much as ever. Beginners then learned to stay at home.
 
-Each part is reported separately, so it can be tested and logged on its own. Ability use and damage per mana are **measured but not rewarded**: paying for casting teaches casting, not winning. The `careful` rewards, on trial, pay 0.5 points when a Lance hits a hero within 1.5 s after a Slipstep. The dash alone, and a miss, earn nothing.
+Each part is reported separately, so it can be tested and logged on its own. Ability use and damage per mana are **measured but not rewarded**: paying for casting teaches casting, not winning. The one exception are the `careful` rewards, which pay for what an ability achieved.
+
+### The `careful` rewards
+
+The best agent so far was trained with these, without the bold lines. Fixed prices in points; 50 points are worth as much as a win. `environment/rewards.py`
+
+| What | Points | Enemy pays |
+|---|---|---|
+| Base destroyed, tower destroyed, for the whole team | 20, 10 | yes |
+| All hp of a building in damage | 20 | no |
+| Kill, and 2 more with a teammate close by, who gets 2 as well | 5 | yes |
+| All hp of a hero in damage, by attacks and by every ability | 5 | yes |
+| Minion killed | 1 | yes |
+| Death by a tower or minion | -5 | no |
+| All own hp in damage by towers and bases | -2.5 | no |
+| All own hp healed at home, while below 40% | 2 | no |
+| **Renew below 50% hp, below 30% hp** | 0.4, 0.8 | yes |
+| **Renew that is wasted,** in part or almost whole | up to -0.4 | yes |
+| **Wellspring for oneself below 50% hp, below 30% hp** | 0.12, 0.24 | yes |
+| **Wellspring for a teammate: above 50% hp, below, below 30%** | 0.23, 0.45, 0.68 | yes |
+| **Mend and Wildbloom:** the same prices per hp as Wellspring | | yes |
+| **Holding a hero:** Quake, Avalanche, Snare, Wildbloom | 0.30, 0.40, 0.25, 0.25 | yes |
+| **All own hp in damage absorbed by a Bulwark** | 4 | yes |
+| Lance that hits a hero within 1.5 s after a Slipstep | 0.5 | no |
+
+**Bold** lines are new in 0.11.1 and have not been trained with yet. How each could be cheated, and why it should not pay:
+
+- **Casting for the sake of it** earns nothing: only effects count. That is also why Lancefall has no line of its own. Its damage is paid like any damage, up to 2.7 points for a hero who stays in it.
+- **Getting hurt in order to heal** costs more than healing brings: 5 points for a hero's full hp in damage, at most 4.5 for healing it. Damage by minions costs nothing, which leaves a gap, but Renew and Wellspring wait 30 and 45 seconds.
+- **Both teams healing each other for ever** brings nothing, because one team's gain is the other's loss.
+- **Healing minions** is not paid. They pay by themselves when they take a tower.
+- **Recall** has no line. What it is for, healing at home and coming back alive, is paid already.
+- **At full health** the game refuses Renew, so there is nothing to punish. The penalty starts where part of the heal is wasted.
+
+Until 0.11.1 a hero was paid for damage that a Bulwark had absorbed, and Bastion got nothing for it.
 
 The time limit is a rule of the game and the clock is visible, so a timeout is a real ending (`terminated`), not an interrupted episode (`truncated`).
 
@@ -73,6 +107,7 @@ The time limit is a rule of the game and the clock is visible, so a timeout is a
 - **Implementation:** a small one of our own in PyTorch. We need masks that depend on the chosen action, plus opponents drawn from a pool, and both fight the design of ready-made libraries (D-010).
 - **Start:** both networks begin with outputs close to zero, so an untrained agent has no favourite action and expects no reward. A critic with large first guesses taught many agents to hide.
 - **Discount:** 0.995 for duels, which looks about 40 seconds ahead. 0.998 on the large map, where matches last longer: 100 seconds.
+- **Exploring:** an agent draws every decision from its probabilities, so how much it explores is its own choice. `--explore` adds weight to staying curious at the start of a run and fades it out. Every update logs `explores_moves` and `explores_actions`: the share of decisions that were not the agent's favourite. The rest exploits what it knows.
 - **Speed:** the full loop runs 12,000-15,000 decisions/s on the busy laptop, 70% of it in network updates. 10 million decisions take about 12 minutes.
 
 | Stage | Opponent |
@@ -109,6 +144,7 @@ Watched in every evaluation:
 | Kill farming | Kills after the enemy tower has fallen, and match length |
 | Hiding | Draw rate, share of time in the fountain |
 | Ability spam | Lance hit rate, casts per minute |
+| Wasted heals | Share of Renews below half hp, share of recalls that worked |
 | Everyone for themselves | Share of kills with a teammate close by, share of time together, Wardens defeated |
 
 The held-out bot is the *hunter*, which chases the enemy hero instead of pushing. `training/run.py` refuses to train against it.

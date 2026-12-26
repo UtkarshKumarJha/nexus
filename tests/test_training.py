@@ -25,7 +25,7 @@ from training.lane import Lane
 from training.past import RIVALS, Past
 from training.ppo import PPOConfig
 from training.run import RunConfig, fading, read_config, train
-from training.telemetry import STATS
+from training.telemetry import STATS, record
 from training.vector import Matches, Player
 
 torch.set_num_threads(1)
@@ -153,6 +153,19 @@ def test_stats_agree_with_the_events_of_the_same_match() -> None:
     assert (matches.stats == 0.0).all()  # the next match starts from zero
 
 
+@pytest.mark.parametrize(("share", "low"), [(0.1, 1.0), (0.45, 1.0), (0.55, 0.0), (0.9, 0.0)])
+def test_heals_in_need_are_counted_apart(share: float, low: float) -> None:
+    match, stats = new_match(MatchConfig(), 0), np.zeros((2, len(STATS)))
+    commands = np.zeros(2, COMMAND)
+    match.entities["x"][0], match.entities["hp"][0] = -8.0, share * 600.0
+    commands["action"][0] = Action.SELF_HEAL
+    for _ in range(10):  # held for longer than it takes
+        step(match, commands)
+        record(match.entities, commands, match.events, len(match.events), match.rules, stats)
+    counted = dict(zip(STATS, stats[0].tolist(), strict=True))
+    assert (counted["self_heals"], counted["self_heals_when_low"]) == (1.0, low)
+
+
 def test_versions_that_still_win_come_back_and_beaten_ones_hardly_ever() -> None:
     past = Past(seed=0)
     assert past.draw(0) == [0]
@@ -197,3 +210,11 @@ def test_an_untrained_agent_gets_out_of_its_base() -> None:
     recalls = lane.matches.stats[:, 0, STATS.index("recalls")]
     assert away > 10.0
     assert recalls.mean() < 2.0
+
+
+def test_exploration_fades_and_is_reported(tmp_path: Path) -> None:
+    config = replace(SMALL, explore=0.05, explore_updates=1)
+    train(tmp_path / "run", config)
+    first = json.loads((tmp_path / "run" / "metrics.jsonl").read_text().splitlines()[0])
+    assert 0.5 < first["explores_moves"] < 1.0  # untrained: nine directions, equally likely
+    assert 0.0 < first["explores_actions"] < 1.0

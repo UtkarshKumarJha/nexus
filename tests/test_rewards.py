@@ -234,7 +234,7 @@ def test_in_a_contest_the_enemies_points_count_against_you() -> None:
 
 @pytest.mark.parametrize("building", [RED_TOWER, RED_BASE])
 def test_hitting_a_building_pays_more_than_its_fire_costs(lane: MatchState, building: int) -> None:
-    units, earned = lane.entities, np.zeros((2, 5))
+    units, earned = lane.entities, np.zeros((2, len(ACHIEVEMENTS)))
     second = [  # of a hero and a building that attack each other
         (EventKind.DAMAGE, BLUE_HERO, building, units["attack_damage"][BLUE_HERO]),
         (EventKind.DAMAGE, building, BLUE_HERO, units["attack_damage"][building]),
@@ -264,7 +264,7 @@ def test_pushing_pays_for_tower_damage_and_costs_what_the_tower_does(lane: Match
 def test_a_slipstep_pays_only_when_the_lance_after_it_hits_a_hero(match: MatchState) -> None:
     def fight(*blue: Order) -> float:
         """Points for a few orders, held for half a second each, 6 units from the enemy."""
-        fresh, earned = new_match(match.config, seed=0), np.zeros((2, 5))
+        fresh, earned = new_match(match.config, seed=0), np.zeros((2, len(ACHIEVEMENTS)))
         place(fresh, BLUE_HERO, -3.0, 0.0)
         place(fresh, RED_HERO, 3.0, 0.0)
         for one in blue:

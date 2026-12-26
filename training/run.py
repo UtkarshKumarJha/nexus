@@ -28,7 +28,7 @@ from agents.policy import Policy
 from simulation.config import MAPS
 from training.lane import Lane
 from training.past import Past
-from training.ppo import PPOConfig, collect, update
+from training.ppo import PPOConfig, Rollout, collect, update
 from training.vector import HELD_OUT, Matches, Player, Rewards
 
 THREADS = 1  # more hardly help and mostly wait for each other: docs/DECISIONS.md D-018
@@ -47,6 +47,8 @@ class RunConfig:
     lessons: int = 0  # updates in which the pusher gives advice, fading from full weight to none
     home: float = 0.0  # reward for each second at home at the start of the run, fading to none
     home_updates: int = 200
+    explore: float = 0.0  # more weight for entropy at the start of the run, fading to none
+    explore_updates: int = 200
     updates: int = 1000
     save_every: int = 50
     hidden: int = 256
@@ -111,7 +113,9 @@ def train(folder: Path, config: RunConfig | None = None, stop_after: int | None 
                 group["lr"] = config.ppo.learning_rate * (1 - (number - 1) / config.updates)
             lesson = fading(number, config.lessons)
             lane.matches.home = config.home * fading(number, config.home_updates)
-            row = {"update": number} | improve(policy, optimiser, lane, config.ppo, lesson)
+            entropy = config.ppo.entropy + config.explore * fading(number, config.explore_updates)
+            ppo = replace(config.ppo, entropy=entropy)
+            row = {"update": number} | improve(policy, optimiser, lane, ppo, lesson)
             row["decisions"] = number * config.ppo.steps * int(lane.seats.sum())
             if number % 10 == 0:  # matches last longer than one update
                 row |= win_rates(lane)
@@ -142,13 +146,27 @@ def improve(
     start = time.perf_counter()
     rollout = collect(policy, lane, config, lesson > 0.0)
     played = time.perf_counter()
+    explored = explores(policy, rollout)
     row = update(policy, optimiser, rollout, config, lesson)
     learned = time.perf_counter()
-    return row | {
-        "return": rollout.returns.mean().item(),
-        "decisions_per_second": len(rollout.decisions) / (learned - start),
-        "share_of_time_playing": (played - start) / (learned - start),
-    }
+    return (
+        row
+        | explored
+        | {
+            "return": rollout.returns.mean().item(),
+            "decisions_per_second": len(rollout.decisions) / (learned - start),
+            "share_of_time_playing": (played - start) / (learned - start),
+        }
+    )
+
+
+@torch.no_grad()
+def explores(policy: Policy, rollout: Rollout, most: int = 4096) -> dict[str, float]:
+    """How often the agent tried something else than what it thinks best. The rest it exploits."""
+    rows = torch.randperm(len(rollout.decisions))[:most]
+    favourite, _ = policy.act(rollout.views.pick(rows), greedy=True)
+    other = (favourite != rollout.decisions[rows]).float().mean(0)
+    return {"explores_moves": other[0].item(), "explores_actions": other[1].item()}
 
 
 def win_rates(lane: Lane) -> dict[str, float]:
@@ -237,6 +255,8 @@ def main() -> None:
     parser.add_argument("--lessons", type=int, default=0, help="updates with a bot's advice")
     parser.add_argument("--home", type=float, default=0.0, help="reward per second at home")
     parser.add_argument("--home-updates", type=int, default=200, help="until it has faded")
+    parser.add_argument("--explore", type=float, default=0.0, help="more entropy at the start")
+    parser.add_argument("--explore-updates", type=int, default=200, help="until it has faded")
     parser.add_argument("--discount", type=float, default=PPOConfig().discount)
     parser.add_argument(
         "--threads", type=int, default=THREADS, help="more cost much and hardly help"
@@ -255,6 +275,8 @@ def main() -> None:
         lessons=given.lessons,
         home=given.home,
         home_updates=given.home_updates,
+        explore=given.explore,
+        explore_updates=given.explore_updates,
         updates=given.updates,
         ppo=PPOConfig(discount=given.discount),
     )

@@ -105,6 +105,8 @@ def summary(won: Any, drawn: Any, in_time: Any, stats: Any) -> dict[str, float]:
         "other_abilities_per_minute": total["other_abilities"] / minutes,
         "ultimates_per_minute": total["ultimates"] / minutes,
         "self_heals_per_minute": total["self_heals"] / minutes,
+        "share_of_self_heals_when_low": total["self_heals_when_low"]
+        / max(total["self_heals"], 1.0),
         "area_heals_per_minute": total["area_heals"] / minutes,
         "recalls_per_minute": total["recalls"] / minutes,
         "share_of_recalls_that_worked": total["came_home"] / max(total["recalls"], 1.0),

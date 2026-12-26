@@ -16,8 +16,10 @@ from agents.scripted import hunter, idle, pusher, random
 from environment.actions import MOVES, find_masks, give_order, read_order
 from environment.observation import feature_names, find_rows, observe, row_names
 from environment.rewards import (
+    ACHIEVEMENTS,
     HINTS,
     PARTS,
+    abilities,
     compete,
     following_up,
     points,
@@ -68,7 +70,7 @@ class Rewards(IntEnum):
     POINTS = 1  # fixed prices for achievements
     CONTEST = 2  # the same, minus what the enemies achieved
     STAKES = 3  # points, and own deaths and lost buildings cost some
-    CAREFUL = 4  # contest, tower damage and fire, healing when low, Lance right after Slipstep
+    CAREFUL = 4  # contest, and what helps to win: tower damage, going home when low, abilities
 
 
 HELD_OUT = Player.HUNTER  # only for evaluation: training against it would spoil the evidence
@@ -256,8 +258,8 @@ def _play_one(
     seats = len(players)
     commands, events = np.zeros(seats, COMMAND), np.zeros(MAX_EVENTS, EVENT)
     before, after = np.zeros((seats, len(HINTS))), np.zeros((seats, len(HINTS)))
-    earned, own = np.zeros((seats, len(HINTS))), np.zeros((seats, len(HINTS)))
-    hp = units["hp"][:seats].copy()
+    earned, own = np.zeros((seats, len(ACHIEVEMENTS))), np.zeros((seats, len(ACHIEVEMENTS)))
+    hp, shields = units["hp"][:seats].copy(), np.zeros(seats)
     for seat in range(seats):
         standing(units, rules, seat, before[seat])
         _choose(
@@ -273,9 +275,12 @@ def _play_one(
         )
     outcome = Outcome.ONGOING
     for _ in range(DECISION_TICKS):
+        shields[:] = units["shield"][:seats]
         outcome, used = advance(units, projectiles, wave, commands, events, rules, tick)
         record(units, commands, events, used, rules, stats)
         points(units, events, used, rewards == Rewards.STAKES, earned)
+        if rewards == Rewards.CAREFUL:
+            abilities(units, events, used, rules, tick, shields, earned)
         pushing(units, events, used, own)
         following_up(units, events, used, rules, own)
         tick += 1

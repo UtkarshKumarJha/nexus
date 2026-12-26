@@ -21,6 +21,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.1 - 2026-12-26: rewards for the new abilities
+
+- **Healing pays by need:** a little below half hp, twice as much below 30%, and a wasted Renew costs something. Healing a teammate pays more than healing oneself. [The whole table](docs/RL_DESIGN.md#the-careful-rewards), with how each price could be cheated.
+- **Holding an enemy hero pays** for each second, and a Bulwark pays for what it absorbs. Before, the enemy was paid for that damage and Bastion got nothing.
+- **Exploration can start high and fade out** (`--explore`), and every update logs which share of decisions explored.
+- Evaluations report how many Renews were used below half hp. Rewards have a part of their own for abilities, so cheating would show.
+- Nothing is trained with these yet.
+
 ### 0.11.0 - 2026-12-26: ultimates, heals and the way home
 
 - **Every hero has an ultimate,** from level 3. Kestrel's Lancefall rains on a place for two seconds. Bastion's Avalanche leaps into the enemies and stuns them. Willow's Wildbloom holds enemies and heals its team in a garden. `simulation/ultimates.py`.

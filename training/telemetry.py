@@ -23,6 +23,7 @@ STATS = (
     "area_heals",
     "recalls",  # begun
     "came_home",  # by a recall that nobody broke
+    "self_heals_when_low",  # below half of its hp
     "healing",  # hp that abilities gave back to heroes
     "kills",
     "kills_after_the_tower_fell",
@@ -50,6 +51,7 @@ STATS = (
     AREA_HEALS,
     RECALLS,
     CAME_HOME,
+    LOW_HEALS,
     HEALING,
     KILLS,
     LATE_KILLS,
@@ -77,7 +79,8 @@ def record(
 ) -> None:
     """Add one tick to the stats of every seat, shape (seat, len(STATS))."""
     seats = len(stats)
-    for event in events[:used]:
+    for i in range(used):
+        event = events[i]
         source, target = event["source"], event["target"]
         if event["kind"] == EventKind.CAST:
             action = int(event["amount"])
@@ -92,6 +95,10 @@ def record(
             stats[source, CAME_HOME] += 1.0
         elif event["kind"] == EventKind.HEAL:
             stats[source, HEALING] += event["amount"] if target < seats else 0.0
+            cast = events[i - 1]  # Renew heals right after it was cast
+            if cast["kind"] == EventKind.CAST and int(cast["amount"]) == Action.SELF_HEAL:
+                before = entities[source]["hp"] - event["amount"]
+                stats[source, LOW_HEALS] += before < 0.5 * entities[source]["max_hp"]
         elif event["kind"] == EventKind.DAMAGE and source < seats:
             kind = entities[target]["kind"]
             column = HERO if kind == Kind.HERO else MINION if kind == Kind.MINION else BUILDING
