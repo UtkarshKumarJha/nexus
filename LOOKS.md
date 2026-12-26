@@ -4,6 +4,15 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** the sharp painting of the 3v3 map, then new pictures for the README.
 
+## 0.10.5 - in progress: the large map in full detail
+
+**Map**
+- **The hearts of the bases move now.** Glowing molten stone turns in the red base, and a whirl of light in the blue one. Before, both were flat discs of one colour.
+- **The crystals look like cut glass,** each facet a little different.
+- Towers that fell before you joined lie in ruins.
+
+![An attack on the red base, with molten stone below its crystal](docs/images/base-attack.webp)
+
 ## 0.10.4 - 26 December 2026: abilities with weight, and the large map
 
 One Quake, from the blow until the dust settles. Below it the fall of a tower:

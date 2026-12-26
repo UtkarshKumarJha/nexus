@@ -138,7 +138,7 @@ func show_missiles(lances: Array, age: float) -> void:
 func _missile(team: int) -> Node3D:
 	var whole := Node3D.new()
 	whole.set_meta("color", Palette.TEAM[team])
-	var tip := Shapes.thing(Shapes.crystal(0.34), Shapes.paint(CRYSTAL, {"color": Palette.PALE[team]}))
+	var tip := Shapes.thing(Shapes.crystal(0.34), Shapes.paint(CRYSTAL, {"color": Palette.PALE[team], "pattern": Figure.PATTERN}))
 	tip.scale = Vector3(0.7, 2.6, 0.7)
 	tip.rotation.x = -PI / 2
 	whole.add_child(tip)

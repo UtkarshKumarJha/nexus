@@ -73,15 +73,24 @@ static func thing(mesh: Mesh, material: Material) -> MeshInstance3D:
 	return made
 
 
-## A long crystal: two pyramids with six sides, one on the other's base.
+## A long crystal with six uneven sides, a shoulder, and a tip that leans.
 static func crystal(size: float) -> ArrayMesh:
+	const WIDE: Array[float] = [0.50, 0.40, 0.53, 0.43, 0.48, 0.38]
+	const RISE: Array[float] = [0.62, 0.38, 0.52, 0.72, 0.44, 0.58]
 	var made := SurfaceTool.new()
 	made.begin(Mesh.PRIMITIVE_TRIANGLES)
 	made.set_smooth_group(-1)
+	var top := Vector3(0.08, 1.5, 0.05) * size
+	var foot := Vector3(0.0, -1.0, 0.0) * size
 	for i in 6:
-		var a := Vector3(cos(i * TAU / 6) * 0.5, 0.15, sin(i * TAU / 6) * 0.5) * size
-		var b := Vector3(cos((i + 1) * TAU / 6) * 0.5, 0.15, sin((i + 1) * TAU / 6) * 0.5) * size
-		for corner: Vector3 in [a, b, Vector3(0, 1.5, 0) * size, b, a, Vector3(0, -1.0, 0) * size]:
+		var next := (i + 1) % 6
+		var way := Vector3.RIGHT.rotated(Vector3.UP, -i * TAU / 6) * WIDE[i] * size
+		var beside := Vector3.RIGHT.rotated(Vector3.UP, -next * TAU / 6) * WIDE[next] * size
+		var a := way + Vector3.UP * RISE[i] * size
+		var b := beside + Vector3.UP * RISE[next] * size
+		var c := 0.82 * way - Vector3.UP * 0.28 * size
+		var d := 0.82 * beside - Vector3.UP * 0.28 * size
+		for corner: Vector3 in [a, b, top, c, b, a, c, d, b, d, c, foot]:
 			made.add_vertex(corner)
 	made.generate_normals()
 	return made.commit()

@@ -22,6 +22,8 @@ How it is made: [art](art/README.md). Why: [D-023 and D-024](docs/DECISIONS.md).
 
 ### 0.10.5 - in progress: the large map in full detail
 
+- **The hearts of the bases live:** molten stone turns in the red one, light in deep water in the blue one. They were flat discs of one colour. `pool.gdshader`.
+- **Crystals look cut:** an uneven shape with a shoulder, and every facet shows another part of the inside.
 - **Who joins late sees ruins** where towers have fallen before. They still stood until now.
 - The README shows the game as it looks today: two films and five pictures are new.
 

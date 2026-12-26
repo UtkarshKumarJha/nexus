@@ -7,6 +7,12 @@ const CONTOUR := preload("res://shaders/contour.gdshader")
 const SHADOW := preload("res://shaders/shadow.gdshader")
 const THINGS := preload("res://shaders/things.tres")
 const CRYSTAL := preload("res://shaders/crystal.gdshader")
+const POOL := preload("res://shaders/pool.gdshader")
+const PATTERN := preload("res://assets/world/pattern.png")
+const HEARTS := [  ## what the pool of a base is made of
+	{"deep": Color("04213f"), "color": Color("1590d8"), "hot": Color("d8fbff"), "crust": 0.0, "pattern": PATTERN},
+	{"deep": Color("2a0b08"), "color": Color("f0500e"), "hot": Color("ffe08a"), "crust": 1.0, "pattern": PATTERN},
+]
 const HALO := preload("res://shaders/halo.gdshader")
 const TURN := 14.0  ## how fast a figure turns
 const FLASH := 0.14
@@ -128,7 +134,7 @@ func _add_pass(shader: Shader) -> ShaderMaterial:
 func _build_crystal(team: int, unit: Dictionary, size: float) -> void:
 	_crystal = Node3D.new()
 	_model = _crystal
-	var stone := Shapes.thing(Shapes.crystal(size), Shapes.paint(CRYSTAL, {"color": Palette.TEAM[team]}))
+	var stone := Shapes.thing(Shapes.crystal(size), Shapes.paint(CRYSTAL, {"color": Palette.TEAM[team], "pattern": PATTERN}))
 	stone.scale = Vector3(0.8, 0.8, 0.8)
 	_crystal.add_child(stone)
 	for i in 3:  # splinters that circle it
@@ -156,6 +162,9 @@ func _build_castle(team: int, unit: Dictionary) -> void:
 	height = 5.6
 	muzzle = Vector3(0, 3.0, 0)
 	_build_crystal(team, unit, 1.35)
+	var pool := Shapes.thing(PlaneMesh.new(), Shapes.paint(POOL, HEARTS[team]))
+	pool.mesh.size = Vector2.ONE * 2.26
+	add_child(_at(0.83, pool))
 	_shield = _at(1.6, Shapes.bubble(3.5, Color(Palette.TEAM[team], 0.45)))
 	add_child(_shield)
 
