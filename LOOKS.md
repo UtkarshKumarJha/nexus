@@ -2,7 +2,11 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the same picture for much less work of the computer, and new pictures for the README.
+**In work, 0.10.0:** a new world, realistic instead of cartoon, and far cheaper to show. Blender follows the light once, through every leaf and between single stones, and the game only shows the finished picture. Everything in it is made from numbers by the scripts in [`art/`](art/README.md): no downloaded models, no photographs. This is a first rough view, not in the game yet:
+
+![The new world in a first rough view: two castles, a paved causeway, a gorge with waterfalls](docs/images/looks/0.10-first.webp)
+
+Then: heroes and minions with real proportions, and new pictures for the README.
 
 ## 0.9.7 - 26 December 2026: wind
 

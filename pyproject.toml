@@ -47,6 +47,9 @@ line-length = 100
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "NPY", "BLE", "RUF"]
 
+[tool.ruff.lint.per-file-ignores]
+"art/*" = ["RUF005"]  # `at + [0, 0, 1]` moves a point there, it does not join lists
+
 [tool.mypy]
 files = ["agents", "backend", "benchmarks", "environment", "simulation", "tests", "training"]
 strict = true

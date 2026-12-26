@@ -1,0 +1,194 @@
+// The materials of NEXUS. forge.paint() takes this first part and one shader at a time.
+// Inputs called stone, tone, edge, moss_at, wet, rune, shade, deep, foam, cell and span are filled with what each
+// point of the shape knows about itself. Every shader gives a colour, how rough it is, its relief (Height) and what shines by itself (Glow).
+
+float fbm(point p, int n) {
+	float sum = 0, strength = 0.5; point q = p;
+	for (int i = 0; i < n; i++) { sum += strength * noise("perlin", q); q = q * 2.03 + 11.7; strength *= 0.5; }
+	return sum;
+}
+
+float ridge(point p, int n) {
+	float sum = 0, strength = 0.5; point q = p;
+	for (int i = 0; i < n; i++) { sum += strength * (1 - 2 * fabs(noise("perlin", q))); q = q * 2.03 + 11.7; strength *= 0.5; }
+	return sum;
+}
+
+// Distance to the nearest gap between cells, and a number for the cell.
+void cells(point p, output float gap, output float who) {
+	point base = floor(p); float f1 = 9, f2 = 9; who = 0;
+	for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = -1; k <= 1; k++) {
+		point c = base + point(i, j, k); point s = c + 0.5 + 0.9 * ((point)cellnoise(c) - 0.5);
+		float d = distance(p, s);
+		if (d < f1) { f2 = f1; f1 = d; who = cellnoise(c + 0.37); } else if (d < f2) f2 = d;
+	}
+	gap = f2 - f1;
+}
+
+float chance() { float x = 0; getattribute("object:random", x); return x; }
+
+// How much moss, snow or dust lies on a surface that looks up.
+float lies(normal n, point p, float amount) {
+	return smoothstep(0.45, 0.75, n[2] - 0.75 + amount + 0.45 * fbm(p * 1.3, 4));
+}
+
+color stone_color(color dark, color bright, float tone, point p) {
+	float cloud = fbm(p * 0.9, 4), grain = fbm(p * 9, 4);
+	color c = mix(dark, bright, clamp(tone * 0.7 + 0.15 + 0.7 * cloud, 0, 1));
+	c *= 1 + 0.55 * grain;
+	float rust = smoothstep(0.12, 0.4, fbm(p * 1.7 + 40, 4));
+	return mix(c, c * color(1.25, 0.98, 0.72), 0.55 * rust);
+}
+color moss_color(point p) {
+	return mix(color(0.028, 0.050, 0.012), color(0.105, 0.145, 0.028), clamp(0.5 + 1.1 * fbm(p * 5, 4), 0, 1));
+}
+
+shader field_ground(
+	color cool = color(0.20, 0.215, 0.23), color warm = color(0.25, 0.20, 0.165),
+	float stone = 0, float tone = 0, float edge = 0, float moss_at = 0, float wet = 0, float rune = 0,
+	output color Col = 0, output float Rough = 0.9, output float Height = 0, output color Glow = 0
+) {
+	float burnt = smoothstep(-6, 16, P[0] + 6 * fbm(P * 0.12, 3));
+	float grain = fbm(P * 14, 4), cloud = fbm(P * 0.6, 4);
+	// earth: dark and damp, with small stones and dry litter
+	color earth = mix(color(0.035, 0.026, 0.016), color(0.115, 0.082, 0.050), clamp(0.5 + cloud + 0.6 * grain, 0, 1));
+	earth = mix(earth, earth * color(1.25, 0.92, 0.75), burnt);
+	float gap, who; cells(P * 7.0, gap, who);
+	float pebble = step(0.72, who) * smoothstep(0.08, 0.25, gap);
+	earth = mix(earth, mix(color(0.055, 0.050, 0.044), color(0.135, 0.120, 0.100), who * 3.5 - 2.5), pebble * 0.8);
+	earth = mix(earth, moss_color(P), 0.6 * smoothstep(0.0, 0.35, fbm(P * 0.45 + 7, 4)) * (1 - burnt * 0.7));
+	color slab = stone_color(mix(cool, warm, burnt) * 0.36, mix(cool, warm, burnt) * 1.05, tone, P);
+	slab *= mix(0.62, 1.12, smoothstep(0.0, 0.14, edge)); // dirt gathers at the seams
+	slab = mix(slab, slab * 1.35 + 0.02, smoothstep(0.03, 0.07, edge) * smoothstep(0.16, 0.08, edge) * 0.7); // worn rims
+	float green = smoothstep(0.30, 0.62, moss_at + 0.55 * fbm(P * 1.6, 5)) * (1 - 0.65 * burnt);
+	slab = mix(slab, moss_color(P), green * mix(0.95, 0.75, smoothstep(0.05, 0.2, edge)));
+	Col = mix(earth, slab, stone);
+	Col = mix(Col, Col * color(0.40, 0.42, 0.45), wet);
+	Rough = mix(mix(0.95, 0.62 + 0.25 * grain, stone), 0.22, wet * 0.8);
+	Height = mix(0.6 * grain + 0.8 * pebble * smoothstep(0.05, 0.4, gap), 0.5 * fbm(P * 11, 5) + 0.3 * green * grain, stone);
+	color light = P[0] < 0 ? color(0.10, 0.62, 1.0) : color(1.0, 0.26, 0.05);
+	Glow = light * rune * (0.35 + 0.9 * noise("uperlin", P * 1.3));
+	Col = mix(Col, Col * 0.4, rune);
+}
+
+shader rock(
+	color dark = color(0.055, 0.053, 0.051), color bright = color(0.200, 0.190, 0.172), float moss = 0.35, float warm = 1,
+	output color Col = 0, output float Rough = 0.85, output float Height = 0, output color Glow = 0
+) {
+	float burnt = warm * smoothstep(0, 18, P[0] + 6 * fbm(P * 0.12, 3));
+	point q = P; q[2] = q[2] * 2.6 + 0.8 * fbm(P * 0.5, 3); // layers
+	float band = fbm(point(q[0] * 0.25, q[1] * 0.25, q[2]), 5);
+	float crack = smoothstep(0.10, 0.0, fabs(fbm(P * 1.4 + 3, 4))) * smoothstep(-0.1, 0.25, fbm(P * 0.7, 2));
+	Col = mix(dark, bright, clamp(0.45 + 0.9 * band + 0.35 * (chance() - 0.5), 0, 1)) * (1 + 0.5 * fbm(P * 8, 4));
+	Col = mix(Col, Col * color(1.15, 0.86, 0.70), 0.75 * burnt);
+	Col *= 1 - 0.55 * crack;
+	Col = mix(Col, color(0.30, 0.31, 0.24), 0.5 * smoothstep(0.22, 0.34, fbm(P * 3.3 + 21, 4))); // lichen
+	float green = lies(N, P, moss * (1 - 0.8 * burnt));
+	Col = mix(Col, moss_color(P), green);
+	Height = band * 0.6 + 0.7 * fbm(P * 3.5, 6) - 0.5 * crack + 0.35 * green * fbm(P * 16, 3);
+	Rough = mix(0.78, 0.98, green);
+}
+
+shader hewn(
+	color dark = color(0.085, 0.082, 0.075), color bright = color(0.225, 0.215, 0.195), float moss = 0.2, float worn = 1, float foot = -99,
+	vector cell = 0, vector span = 1, float tone = 0.5,
+	output color Col = 0, output float Rough = 0.8, output float Height = 0, output color Glow = 0
+) {
+	float a = span[0] - fabs(cell[0]), b = span[1] - fabs(cell[1]), c = span[2] - fabs(cell[2]);
+	float edge = max(min(a, b), min(max(a, b), c)); // second smallest: the distance to an edge
+	edge += 0.022 * fbm(P * 7, 3);
+	Col = stone_color(dark, bright, tone, P);
+	Col = mix(Col, Col * 1.45 + 0.015, worn * smoothstep(0.055, 0.015, edge) * smoothstep(-0.25, 0.25, fbm(P * 3, 3)));
+	float streak = smoothstep(0.0, 0.5, fbm(point(P[0] * 3, P[1] * 3, P[2] * 0.35), 4));
+	Col *= 1 - 0.45 * streak * (1 - fabs(N[2]));
+	Col *= mix(0.55, 1, smoothstep(foot, foot + 1.2, P[2] + 0.4 * fbm(P * 1.5, 3))); // dirt at the foot
+	float green = lies(N, P, moss) + 0.7 * smoothstep(0.25, 0.5, fbm(P * 0.8 + 5, 4) + moss - 0.2) * smoothstep(foot + 2.2, foot, P[2]);
+	Col = mix(Col, moss_color(P), clamp(green, 0, 1));
+	Height = 0.8 * fbm(P * 6, 6) - 0.5 * smoothstep(0.05, 0.0, fabs(fbm(P * 1.8 + tone * 9, 3)));
+	Rough = 0.72 + 0.2 * fbm(P * 8, 3);
+}
+
+shader bark(
+	color dark = color(0.035, 0.026, 0.019), color bright = color(0.155, 0.118, 0.085), float moss = 0.35,
+	output color Col = 0, output float Rough = 0.95, output float Height = 0, output color Glow = 0
+) {
+	point q = transform("object", P); float rib = ridge(point(q[0] * 5, q[1] * 5, q[2] * 0.9 + 0.4 * fbm(q, 2)), 5);
+	Col = mix(dark, bright, clamp(0.35 + 0.9 * rib + 0.4 * fbm(q * 2, 3), 0, 1));
+	float green = smoothstep(0.35, 0.7, 0.35 * N[2] + moss + 0.6 * fbm(P * 1.2, 4)) * smoothstep(5, 0.5, q[2]);
+	Col = mix(Col, moss_color(P), green * 0.85);
+	Height = rib;
+}
+
+// Leaves and blades of grass. `shade` is 0 deep in a crown and 1 at its outside, `way` runs along a blade.
+shader leaf(
+	color deep = color(0.020, 0.055, 0.012), color fresh = color(0.12, 0.21, 0.035), color dry = color(0.30, 0.20, 0.05), float drying = 0.06,
+	float tone = 0.5, float shade = 0.7,
+	output color Col = 0, output float Rough = 0.55, output float Height = 0, output color Glow = 0
+) {
+	float who = chance();
+	Col = mix(deep, fresh, clamp(shade * (0.45 + 0.75 * tone) + 0.3 * (who - 0.5) + 0.5 * fbm(P * 0.35, 3), 0, 1));
+	Col = mix(Col, dry * (0.5 + tone), smoothstep(1 - drying - 0.06, 1 - drying + 0.06, tone + 0.25 * fbm(P * 0.8 + 9, 3)));
+}
+
+shader plain(
+	color one = color(0.5, 0.5, 0.5), color two = color(0.4, 0.4, 0.4), float rough = 0.6, float grain = 6, float shine = 0,
+	float tone = 0.5,
+	output color Col = 0, output float Rough = 0.6, output float Height = 0, output color Glow = 0
+) {
+	float n = fbm(P * grain, 5);
+	Col = mix(one, two, clamp(0.5 + 1.2 * n + 0.6 * (tone - 0.5), 0, 1));
+	Rough = clamp(rough + 0.25 * n, 0.05, 1); Height = n; Glow = Col * shine;
+}
+
+shader slate(
+	color dark = color(0.045, 0.075, 0.125), color bright = color(0.12, 0.19, 0.29), float moss = 0.15,
+	float tone = 0.5,
+	output color Col = 0, output float Rough = 0.55, output float Height = 0, output color Glow = 0
+) {
+	Col = mix(dark, bright, clamp(tone + 0.6 * fbm(P * 1.2, 3), 0, 1)) * (1 + 0.5 * fbm(P * 10, 4));
+	Col = mix(Col, color(0.22, 0.23, 0.18), 0.6 * smoothstep(0.2, 0.36, fbm(P * 2.6 + 4, 4)));
+	Col = mix(Col, moss_color(P), 0.9 * lies(N, P, moss));
+	Height = fbm(point(P[0] * 6, P[1] * 6, P[2] * 14), 4); Rough = 0.5 + 0.3 * fbm(P * 5, 3);
+}
+
+shader timber(
+	color dark = color(0.060, 0.040, 0.026), color bright = color(0.21, 0.145, 0.092),
+	vector cell = 0, vector span = 1, float tone = 0.5,
+	output color Col = 0, output float Rough = 0.8, output float Height = 0, output color Glow = 0
+) {
+	// The grain runs along the longest side.
+	point q = span[0] >= max(span[1], span[2]) ? point(cell[1], cell[2], cell[0]) : (span[1] >= span[2] ? point(cell[0], cell[2], cell[1]) : cell);
+	float grain = ridge(point(q[0] * 9 + tone * 50, q[1] * 9, q[2] * 0.7), 5);
+	Col = mix(dark, bright, clamp(0.3 * tone + 0.35 + 0.8 * grain, 0, 1));
+	Col = mix(Col, color(0.17, 0.165, 0.155), 0.35 * smoothstep(-0.1, 0.4, fbm(P * 1.1, 3))); // grey from the weather
+	Height = grain;
+}
+
+shader water(
+	float deep = 0.5, float foam = 0,
+	output color Col = 0, output float Rough = 0.06, output float Height = 0, output color Glow = 0, output float Clear = 0
+) {
+	float ripple = fbm(point(P[0] * 2.4, P[1] * 1.1, 0), 5);
+	float white = smoothstep(0.42, 0.72, foam + 0.55 * fbm(point(P[0] * 3.5, P[1] * 2.2, 3), 5));
+	color body = mix(color(0.030, 0.165, 0.160), color(0.004, 0.040, 0.062), smoothstep(0.0, 1.0, deep));
+	white *= mix(0.55, 1, smoothstep(-0.35, 0.3, fbm(point(P[0] * 5, P[1] * 1.5, P[2] * 0.7), 4)));
+	Col = mix(body, color(0.50, 0.60, 0.64), white);
+	Clear = (1 - white) * exp(-2.6 * deep);
+	Rough = mix(0.05, 0.6, white);
+	Height = ripple + 0.6 * white;
+}
+
+// A flag: its field, a border, and the sign of its people. cell holds where on the cloth a point is.
+shader banner(
+	color field_ = color(0.01, 0.08, 0.3), color sign = color(0.6, 0.6, 0.5), vector cell = 0,
+	output color Col = 0, output float Rough = 0.8, output float Height = 0, output color Glow = 0
+) {
+	float a = fabs(cell[0]), b = cell[1];
+	float rim = step(0.84, a) * step(a, 0.93) + step(0.05, b) * step(b, 0.075) + step(0.88, b) * step(b, 0.905);
+	float w = (b - 0.42) * 2.6; // two wings around a drop
+	float wing = step(fabs(w + 0.35 - 0.9 * a), 0.10 + 0.16 * a) * step(a, 0.66) * step(0.13, a);
+	float drop = step(a * 1.9 + fabs(w - 0.05), 0.42) - step(a * 1.9 + fabs(w - 0.05), 0.20);
+	float weave = noise("perlin", point(cell[0] * 90, b * 200, 0));
+	Col = mix(field_, sign, clamp(rim + wing + drop, 0, 1)) * (1 + 0.25 * weave) * (0.8 + 0.5 * noise("uperlin", P * 1.5));
+	Height = weave; Rough = 0.85;
+}
