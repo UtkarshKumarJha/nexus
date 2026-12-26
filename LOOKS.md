@@ -4,6 +4,14 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** a second and third kind of armour for the soldiers, which needs new models.
 
+## 0.11.10 - 27 December 2026: the match has a voice
+
+**Design**
+- **What turns a match is called out** in a banner below the score, with the faces of both heroes: first blood, double to quintuple kills, three and more kills without dying, the end of such a streak, a whole team wiped out, fallen towers and Wardens. Before, there was one small line in the corner.
+- Golden calls are special, others have the colour of the team. At high speed, calls that nobody could read are left out.
+
+![First blood with the faces of both heroes, and a tower that fell](docs/images/looks/0.11.10.webp)
+
 ## 0.11.9 - 27 December 2026: towers that burn
 
 **Map**

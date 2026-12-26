@@ -6,6 +6,7 @@ extends Node
 @onready var world: Node3D = $World
 @onready var bars: Control = $Screen/Bars
 @onready var hud: Control = $Screen/Sheet/View/Hud
+@onready var herald: Node2D = $Screen/Herald
 @onready var speeds: HBoxContainer = $Screen/Speeds
 
 
@@ -14,6 +15,8 @@ func _ready() -> void:
 	hud.world = world
 	bars.world = world
 	world.happened.connect(hud.tell)
+	herald.hud = hud
+	world.happened.connect(herald.tell)
 	orders.ordered.connect(connection.send)
 	speeds.chosen.connect(connection.send)
 	connection.message_received.connect(receive)
@@ -25,6 +28,7 @@ func receive(message: Dictionary) -> void:
 		"welcome":
 			world.start(message)
 			hud.start(message)
+			herald.start()
 		"snapshot":
 			world.show_snapshot(message)
 			hud.show_snapshot(message)

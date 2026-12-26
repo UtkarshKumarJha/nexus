@@ -116,6 +116,11 @@ def test_bars_of_heroes_make_room_for_each_other() -> None:
 
 
 @needs_godot
+def test_kills_and_streaks_are_called_out() -> None:
+    assert "calls work" in run_godot("-s", "res://tests/herald.gd")
+
+
+@needs_godot
 def test_the_camera_goes_to_the_largest_fight() -> None:
     assert "director works" in run_godot("-s", "res://tests/director.gd")
 

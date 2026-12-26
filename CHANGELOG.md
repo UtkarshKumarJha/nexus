@@ -21,6 +21,10 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.10 - 2026-12-27: the match has a voice
+
+- **Kills, streaks, fallen towers and Wardens are called out** in a banner with the faces of the heroes. No more drawing time could be measured for it in a recorded fight with one kill.
+
 ### 0.11.9 - 2026-12-27: towers that burn
 
 - **Hurt towers and nexuses smoke, and later burn,** more the less health they have. Two towers in flames side by side take 0.3 ms of the graphics chip and 0.1 ms of the processor for each picture; healthy ones cost nothing extra.
