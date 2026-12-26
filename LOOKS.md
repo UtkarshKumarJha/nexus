@@ -2,7 +2,13 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** measure what the new effects cost, then more life in the bodies: breathing, looking around, turning the head to an enemy.
+**Next:** measure what the new effects cost.
+
+## 0.11.5 - 27 December 2026: nobody is a statue
+
+**Characters**
+- **Heroes keep their eyes on an enemy hero** who comes close, and so do the giants in the river and the creatures in the camps. The shoulders follow the head a little.
+- **Whoever just stands looks around.** The standing clips move a body by one or two centimetres, which nobody can see from above.
 
 ## 0.11.4 - 27 December 2026: bars that make room
 

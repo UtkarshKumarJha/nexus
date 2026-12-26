@@ -21,6 +21,10 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.5 - 2026-12-27: nobody is a statue
+
+- **Heads turn** to an enemy hero who comes close, and look around when nobody does. The bones do it, on top of every clip.
+
 ### 0.11.4 - 2026-12-27: agents that attack
 
 - **A win on time can pay less than a destroyed base** (`--on-time 0.5`), and self-play uses that now. Three agents trained with it win 100% against the pusher, 99% against the hunter they never met, instead of 81%, and beat the agents trained without it 79 to 21. They destroy the base in 25% of the measured matches instead of 3%. [The experiment](docs/experiments/2026-12-27-win-on-time.md), with its rule written first.

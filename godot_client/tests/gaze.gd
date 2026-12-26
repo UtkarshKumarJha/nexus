@@ -16,11 +16,15 @@ func _initialize() -> void:
 		var at: Vector3 = skeleton.get_bone_global_pose(head).basis * Vector3.BACK
 		return atan2(at.x, at.z)
 	# The clip moves the head as well, so what counts is the difference, and roughly.
-	var rest: float = yaw.call(Vector2.ZERO)
+	var rest: float = yaw.call(Vector2(0, 1))
 	var ok := absf(angle_difference(rest, yaw.call(Vector2(1, 1))) - PI / 4) < 0.35
 	ok = ok and absf(angle_difference(rest, yaw.call(Vector2(-1, 1))) + PI / 4) < 0.35
 	ok = ok and absf(angle_difference(rest, yaw.call(Vector2(1, 0))) - Figure.NECK) < 0.35
 	ok = ok and absf(angle_difference(rest, yaw.call(Vector2(0.1, -1)))) < 0.35
+	var most := 0.0
+	for i in 10:  # with nobody there it looks around
+		most = maxf(most, absf(angle_difference(rest, yaw.call(Vector2.ZERO))))
+	ok = ok and most > 0.3 and most < Figure.NECK + 0.35
 	print("eyes work" if ok else "eyes fail")
 	figure.queue_free()
 	await process_frame

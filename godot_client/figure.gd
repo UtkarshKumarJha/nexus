@@ -75,6 +75,8 @@ var _aiming := 0.0  ## seconds that it still aims there
 var _twist := 0.0  ## of its upper body against its legs
 var gaze := Vector2.ZERO  ## the way to whom it watches, or nothing
 var _glance := 0.0  ## of its head against its body
+var _idea := 0.0  ## where it looks when there is nobody to watch, against its body
+var _bored := 0.0  ## seconds until it looks elsewhere
 var _wind := 0.0  ## that pulls at its cape
 var _hit := 0.0
 var _blow := Vector2.ZERO  ## the way of the last one
@@ -293,12 +295,23 @@ func _stand_or_run(way: float, pace: float, delta: float) -> void:
 	_twist = lerpf(_twist, twist, 1.0 - exp(-TURN * delta))
 	var turn := angle_difference(_model.rotation.y + _twist, atan2(gaze.x, gaze.y)) if gaze else 0.0
 	turn = clampf(turn, -NECK, NECK) if absf(turn) < BEHIND else 0.0  # nobody looks through their own back
-	_glance = lerpf(_glance, turn, 1.0 - exp(-6.0 * delta))
+	if not gaze and pace == 0.0 and _aiming <= 0.0:
+		turn = _look_around(delta)
+	_glance = lerpf(_glance, turn, 1.0 - exp(-(6.0 if gaze else 3.5) * delta))
 	var wind := move_toward(_wind, clampf(pace / 4.0, 0.0, 1.0), 3.0 * delta)
 	if wind != _wind:
 		_wind = wind
 		for drawn in _passes:
 			drawn.set_shader_parameter("wind", wind)
+
+
+## Standing clips barely move, so from far away everybody would look like a statue.
+func _look_around(delta: float) -> float:
+	_bored -= delta
+	if _bored < 0.0:
+		_bored = randf_range(1.2, 4.0)
+		_idea = randf_range(0.4, NECK) * (1 if randf() < 0.5 else -1) if _idea == 0.0 else 0.0
+	return _idea
 
 
 ## Moving the bones of a crowd is much of the work for a picture. Heroes do it in every frame, all
@@ -307,7 +320,7 @@ func _move(delta: float) -> void:
 	_wait += delta
 	if _wait >= _calm_step:
 		if seen:
-			_motion.move(_wait, _twist, _glance)
+			_motion.move(_wait, _twist + 0.35 * _glance, 0.65 * _glance)  # the shoulders follow the head
 		_wait = 0.0
 
 
