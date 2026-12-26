@@ -2,7 +2,16 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** how everybody stands, turns and falls, seen from as close.
+**Next:** towers and bases from as close, whole, burning and in ruins.
+
+## 0.11.18 - 27 December 2026: soldiers fall
+
+**Characters**
+- **Soldiers and Mossback fall when they die.** They stood there and sank into the ground on their feet: their fall was so slow that it never came to its end.
+- **Each kind of soldier falls in its own way:** one goes down on the knees and then flat on the face, one turns and drops, one is thrown on its back.
+- **Kestrel falls sooner** after the last blow.
+
+![A soldier's end before, on top, and the three kinds of soldier now](docs/images/looks/0.11.18.webp)
 
 ## 0.11.17 - 27 December 2026: a clear river, and nobody floats
 

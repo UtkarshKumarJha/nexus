@@ -100,6 +100,8 @@ def test_clips_keep_the_promises_that_the_client_relies_on(path: Path) -> None:
         assert size[0] == size[1] == 1.0 and size[2] < 0.01
     else:
         assert clips["attack"].blow() <= 0.06, "the server tells of a blow when it has landed"
+    head = clips["death"].path("head", np.array([0.0, 1.3, 2.0]))[:, 1]
+    assert (head[1:] < 0.4 * head[0]).all(), "it must lie before it sinks into the ground"
     for (node, path), (_, values) in clips["hit"].tracks.items():
         rest = model.json["nodes"][node].get(path, REST[path])
         assert np.allclose(values[0], rest, atol=0.01), "a flinch is added to what the body does"

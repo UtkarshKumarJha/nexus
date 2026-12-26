@@ -69,6 +69,9 @@ SMASH = -0.98  # and the hammer comes down there
 # How far the legs swing in a run, against the source. Whoever covers much more ground with a stride
 # than their own height seems to float, because the game sets the speed.
 STEPS = {"kestrel": 0.72, "bastion": 0.7, "willow": 0.8, "mossback": 0.75}
+# Hit, down on the knees and flat on the ground. The source takes over four seconds for that, but in
+# the game a body sinks into the ground after two seconds of the clip.
+KNEES = [("death-a", 0.1, 0.4, 0.2), ("death-a", 1.4, 2.3, 0.45), ("death-a", 3.0, 4.2, 0.65)]
 # The clips of the game, see Film. idle, run, cheer and recall repeat. An attack begins right at
 # its blow. An ultimate of Bastion begins with the leap and strikes when it lands.
 CLIPS = {
@@ -76,7 +79,7 @@ CLIPS = {
         "idle": [("one-hand-weapon-idle", 0, None, None)],
         "run": [("polearm-run", 0, None, None)],
         "cheer": [("victory-fist-pump", 0, None, None)],
-        "death": [("death-d", 0, None, None)],
+        "death": [("death-d", 0, 0.9, 0.45), ("death-d", 0.9, None, 1.1)],
         "hit": [("hit-chest", 0, None, None)],
         "attack": [
             ("bow-pull-hold", 0.5, 0.5, 0.05, AIM, (0, 9)),
@@ -128,7 +131,7 @@ CLIPS = {
         "idle": [("idle-a", 0, None, None)],
         "run": [("run-female", 0, None, None)],
         "cheer": [("victory", 0, None, None)],
-        "death": [("death-a", 0, None, None)],
+        "death": KNEES,
         "hit": [("hit-chest", 0, None, None)],
         "attack": [("sword-attack", 0.46, 1.0, 0.45), ("sword-attack", 0.05, 0.46, 0.4)],
     },
@@ -144,7 +147,7 @@ CLIPS = {
         "idle": [("idle-shield", 0, None, None)],
         "run": [("run-female", 0, None, None)],
         "cheer": [("victory", 0, None, None)],
-        "death": [("death-a", 0, None, None)],
+        "death": KNEES,
         "hit": [("hit-chest", 0, None, None)],
         "attack": [("sword-attack", 0.46, 1.0, 0.45), ("sword-attack", 0.05, 0.46, 0.4)],
     },
@@ -157,7 +160,9 @@ CLIPS = {
         "attack": [("spear-throw", 0.66, 1.0, 0.33), ("spear-throw", 0.0, 0.66, 0.5)],
     },
 }
-CLIPS["veteran"] = CLIPS["bulwark"] = CLIPS["guard"]
+# No two kinds of soldier fall alike.
+CLIPS["veteran"] = CLIPS["guard"] | {"death": [("death-b", 0.15, 1.7, 1.45)]}
+CLIPS["bulwark"] = CLIPS["guard"] | {"death": [("death-c", 0, None, None)]}
 
 
 def dress(who: str, source: Path, clips: Path) -> tuple[Outfit, Mover]:

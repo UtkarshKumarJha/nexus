@@ -21,6 +21,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.18 - 2026-12-27: soldiers fall
+
+- **The clip `death-a` is cut to what the game has time for** (`KNEES` in `art/people.py`). It took 3.5 seconds, but a body sinks into the ground after 1.5, so the guard, the veteran, the bulwark and Mossback vanished on their feet. Now every head is down within 0.75 seconds.
+- The three kinds of soldier have three different clips. The start of Kestrel's fall is twice as fast.
+- A test checks that everybody lies before sinking. It fails for the four figures of 0.11.17 that did not.
+
 ### 0.11.17 - 2026-12-27: a clear river, and nobody floats
 
 - **The river is drawn anew** in `backdrop.gdshaderinc`: its depth is the map's picture without detail, foam comes from the waves of that picture, and two moving nets of cells are the light on the bottom.
