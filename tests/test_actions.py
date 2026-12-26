@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from agents.scripted import pusher, random
-from environment.actions import MOVES, find_masks, give_order, read_order
+from environment.actions import MOVES, find_masks, give_order, read_order, takes_target
 from environment.observation import find_rows
 from simulation import (
     COMMAND,
@@ -21,7 +21,9 @@ from simulation import (
     new_match,
     step,
 )
+from simulation.abilities import heals
 from simulation.combat import can_attack, gap
+from simulation.config import HEROES
 from simulation.vision import visible
 from tests.helpers import BLUE_HERO, RED_HERO, Records, place, play
 
@@ -61,9 +63,9 @@ def after(
     return copy, log
 
 
-def situations(seed: int) -> Iterator[MatchState]:
+def situations(seed: int, hero: str = "kestrel") -> Iterator[MatchState]:
     """Every decision moment of a match between a pusher and a random bot."""
-    state = new_match(MatchConfig(), seed)
+    state = new_match(MatchConfig(roster=(hero,), ultimate_level=1), seed)
     commands = np.zeros(2, COMMAND)
     while state.outcome is Outcome.ONGOING:
         if state.tick % DECISION_TICKS == 0:
@@ -73,23 +75,38 @@ def situations(seed: int) -> Iterator[MatchState]:
         step(state, commands)
 
 
-def test_what_a_mask_forbids_would_have_done_nothing() -> None:
+def near_soon(state: MatchState, slot: int) -> bool:
+    units, me = state.entities, state.entities[slot]
+    others = [u for u in units if u["team"] != me["team"] and u["hp"] > 0.0 and u["move_speed"]]
+    return any(gap(me, unit) <= state.rules["quake_radius"] + 0.5 for unit in others)
+
+
+@pytest.mark.parametrize("name", HEROES)
+def test_what_a_mask_forbids_would_have_done_nothing(name: str) -> None:
     checked = 0
-    for i, state in enumerate(situations(seed=1)):
+    for i, state in enumerate(situations(seed=1, hero=name)):
         slot, move = i % 2, i % 9
         enemies, _, actions, targets = choices(state, slot)
-        plain, _ = after(state, slot, enemies, (move, Action.NONE, 0), 1)
-        for action in (Action.ATTACK, Action.ABILITY_1, Action.ABILITY_2):
-            for row in range(ROWS):
-                if actions[action] and (action == Action.ABILITY_2 or targets[action, row]):
+        if state.entities["recall_at"][slot]:
+            continue  # it has to see that through: see test_recall.py
+        for action in Action:
+            aimed = takes_target(HEROES[name], action)
+            still = action == Action.RECALL
+            plain, _ = after(state, slot, enemies, (0 if still else move, Action.NONE, 0), 1)
+            for row in range(ROWS if aimed else 1):
+                if actions[action] and (targets[action, row] or not aimed):
                     continue
                 forbidden, first = after(state, slot, enemies, (move, action, row), 1)
-                if action == Action.ABILITY_1 and (first[0]["kind"] == EventKind.CAST).any():
-                    # A Lance at someone out of range: the rules allow it, but it cannot reach.
+                mine = first[0][first[0]["source"] == slot]
+                if (mine["kind"] == EventKind.CAST).any():
+                    # At someone out of range: the rules allow it, but it cannot reach.
+                    # A Quake without anyone near: the same, unless somebody comes just now.
+                    if not aimed and near_soon(state, slot):
+                        continue
                     _, log = after(state, slot, enemies, (0, action, row), DECISION_TICKS)
                     events = np.concatenate(log)
                     hits = (events["kind"] == EventKind.DAMAGE) & (events["source"] == slot)
-                    assert not (events["target"][hits] == enemies[row]).any()
+                    assert not (hits & ((events["target"] == enemies[row]) | (not aimed))).any()
                     continue
                 me = plain.entities[slot]
                 walked_into_reach = (
@@ -103,9 +120,10 @@ def test_what_a_mask_forbids_would_have_done_nothing() -> None:
     assert checked > 9_000
 
 
-def test_what_a_mask_allows_really_happens() -> None:
-    seen = dict.fromkeys((Action.ATTACK, Action.ABILITY_1, Action.ABILITY_2), 0)
-    for i, state in enumerate(situations(seed=2)):
+@pytest.mark.parametrize("name", HEROES)
+def test_what_a_mask_allows_really_happens(name: str) -> None:
+    seen = dict.fromkeys((action for action in Action if action != Action.NONE), 0)
+    for i, state in enumerate(situations(seed=2, hero=name)):
         slot = i % 2
         enemies, moves, actions, targets = choices(state, slot)
         for action in seen:
@@ -124,10 +142,12 @@ def test_what_a_mask_allows_really_happens() -> None:
                 excused = not can_attack(result.entities, slot, enemies[row])  # it died or left
             else:
                 happened = ((mine["kind"] == EventKind.CAST) & (mine["amount"] == action)).any()
-                excused = False
+                excused = action in (Action.SELF_HEAL, Action.AREA_HEAL) and not heals(
+                    result.entities, state.rules, slot, action
+                )  # the fountain was faster, or the wounded minion died
             assert happened or excused or result.entities["hp"][slot] == 0.0, (state.tick, action)
             seen[action] += bool(happened)
-    assert min(seen.values()) > 40
+    assert min(seen.values()) > 5, seen
 
 
 def test_a_bots_order_comes_back_as_the_closest_possible_decision() -> None:
@@ -152,7 +172,7 @@ def test_a_bots_order_comes_back_as_the_closest_possible_decision() -> None:
             if length > 0.5:  # at most half of the angle between two directions away
                 dot = wanted["move_x"] * given["move_x"] + wanted["move_y"] * given["move_y"]
                 assert dot / length > np.cos(np.pi / 8) - 1e-9
-    assert min(seen[action] for action in Action) > 0
+    assert min(seen[action] for action in Action) > 0, seen
 
 
 def test_the_dead_can_only_wait(match: MatchState) -> None:

@@ -10,6 +10,7 @@ from backend.arena import contest, lineup, rerun
 from backend.human import Human, OrderError
 from backend.live import LiveMatch
 from backend.players import controller
+from backend.protocol import snapshot
 from simulation import MatchConfig, Outcome, state_hash
 from simulation.replay import Player, load
 from tests.helpers import BLUE_HERO, RED_HERO, place
@@ -81,6 +82,41 @@ def test_abilities_fly_towards_the_clicked_point_without_ending_the_walk(
     human.order(live.match, {"order": "ability_2", "x": -30.0, "y": 0.0})
     play(live, 2)  # it starts on the tick after the cast
     assert live.match.entities["vx"][BLUE_HERO] < -10.0
+
+
+def test_a_recall_ends_the_walk_and_the_next_click_ends_the_recall(
+    game: tuple[LiveMatch, Human],
+) -> None:
+    live, human = game
+    hero = live.match.entities[BLUE_HERO]
+    place(live.match, BLUE_HERO, -5.0, 0.0)
+    place(live.match, RED_HERO, -2.0, 5.0)  # near enough to be hit by whoever just stands around
+    human.order(live.match, {"order": "walk", "x": 3.0, "y": 0.0})
+    human.order(live.match, {"order": "recall", "x": 0.0, "y": 0.0})
+    play(live, 50)
+    assert (hero["x"], hero["recall_at"] > 0) == (-5.0, True)
+    human.order(live.match, {"order": "walk", "x": 3.0, "y": 0.0})
+    play(live, 5)
+    assert (hero["x"] > -5.0, hero["recall_at"]) == (True, 0)
+    human.order(live.match, {"order": "recall", "x": 0.0, "y": 0.0})
+    play(live, 62)
+    assert hero["x"] == -live.match.config.hero_spawn_x
+
+
+def test_an_ultimate_goes_to_the_clicked_point_and_everybody_hears_of_it(
+    game: tuple[LiveMatch, Human],
+) -> None:
+    live, human = game
+    live.match.entities["level"][BLUE_HERO] = 3
+    place(live.match, BLUE_HERO, -5.0, 0.0)
+    human.order(live.match, {"order": "ultimate", "x": -1.0, "y": 2.0})
+    play(live, 1)
+    (shown,) = snapshot(live)["ultimates"]
+    assert (shown["hero"], shown["x"], shown["y"], shown["left"]) == ("kestrel", -1.0, 2.0, 1.95)
+    waits = [one["wait"] for one in snapshot(live)["units"][0]["abilities"]]
+    assert waits == [0.0, 0.0, 39.95, 0.0, 0.0]
+    play(live, 40)
+    assert snapshot(live)["ultimates"] == []
 
 
 @pytest.mark.parametrize(

@@ -8,7 +8,7 @@ extends SubViewport
 const LASTS := 1.0  ## seconds: the longest effect
 
 
-func _init(units: Array) -> void:
+func _init(units: Array, sizes: Dictionary) -> void:
 	size = Vector2i(32, 32)
 	own_world_3d = true
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -19,6 +19,7 @@ func _init(units: Array) -> void:
 	for reach: float in [0.4, 4.0]:  # a minion of each kind
 		cast.append({"kind": "minion", "team": 0, "reach": reach, "radius": 0.4})
 	var effects := Effects.new()
+	effects.sizes = sizes
 	var figures := {}
 	for i in cast.size():
 		cast[i] = cast[i].duplicate()
@@ -41,11 +42,15 @@ func _init(units: Array) -> void:
 func _play(effects: Effects, cast: Array[Dictionary], figures: Dictionary) -> void:
 	for i in cast.size():
 		var other := (i + 1) % cast.size()
-		for kind: String in ["damage", "death", "heal", "respawn", "level_up", "cast"]:
-			for amount: int in [2, 3] if kind == "cast" else [1]:
+		for kind: String in ["damage", "death", "heal", "respawn", "level_up", "recall", "cast"]:
+			for amount: int in [2, 3, 4, 6] if kind == "cast" else [1]:
 				var event := {"kind": kind, "source": i, "target": other, "amount": amount}
 				effects.add(event, cast[i], cast[other], figures)
 	var flying := {"team": 0, "x": 0.0, "y": 0.0, "aim_x": 1.0, "aim_y": 0.0, "speed": 0.0}
 	effects.show_missiles([flying.merged({"id": 0, "hero": "kestrel"}), flying.merged({"id": 1, "hero": "willow"})], 0.0)
+	var places: Array[Dictionary] = []
+	for hero: String in effects.sizes:
+		places.append({"id": places.size(), "hero": hero, "team": 0, "x": 0.0, "y": 0.0})
+	effects.show_places(places, {})
 	await get_tree().create_timer(LASTS).timeout
 	queue_free()

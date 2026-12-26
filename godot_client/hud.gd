@@ -4,9 +4,14 @@ extends Control
 const MARGIN := 18.0
 const PAUSE := 100  ## milliseconds between two pictures of the panels: nobody reads faster
 const ROW := Vector2(276, 50)  ## what a hero gets in the list of its team
+const CARD := Vector2(396, 104)
+const WIDE := 270.0  ## what is beside the face in a card
+const KEYS := ["Q", "W", "R", "D", "F", "B"]  ## of the abilities, see orders.gd
 
 var names: Array = ["", ""]
 var time_limit := 0.0
+var ultimate_level := 1
+var recall_time := 1.0
 var time := 0.0
 var speed := 1.0  ## of the match: 2 is twice as fast
 var outcome := "ongoing"
@@ -33,6 +38,8 @@ func _ready() -> void:
 func start(welcome: Dictionary) -> void:
 	names = welcome.names
 	time_limit = welcome.time_limit
+	ultimate_level = int(welcome.ultimate_level)
+	recall_time = welcome.recall_time
 	lanes = welcome.map.lanes.size()
 	outcome = "ongoing"
 	stats = []
@@ -119,7 +126,7 @@ func _piece(gone: Dictionary, title: String, paint: Callable, now: Array) -> voi
 func _state_of(hero: Dictionary) -> Array:
 	var state := [size, hero.level, hero.kills, hero.deaths]
 	if hero.has("hp"):
-		var mana := roundi(204 * hero.mana / hero.max_mana)
+		var mana := roundi(WIDE * hero.mana / hero.max_mana)
 		state.append_array([ceili(hero.hp), hero.max_hp, mana, ceili(hero.shield), ceili(hero.get("back_in", 0.0))])
 	return state
 
@@ -131,7 +138,8 @@ func _doings(hero: Dictionary) -> Array:
 
 ## How long each ability still waits, in steps of so many seconds: a small clock needs few.
 func _waiting(hero: Dictionary, step: float) -> Array:
-	return hero.get("abilities", []).map(func(one: Dictionary) -> float: return snappedf(one.wait, step))
+	var waits: Array = hero.get("abilities", []).map(func(one: Dictionary) -> float: return snappedf(one.wait, step))
+	return waits + [snappedf(hero.get("recall", 0.0), minf(step, 0.1))]
 
 
 func _kills(team: int) -> int:
@@ -160,7 +168,7 @@ func _draw() -> void:
 	elif open_seats:
 		_notice("Waiting for the other players", 18, Palette.TEXT)
 	elif mine >= 0:
-		_notice("Right click: walk or attack      Q, W: abilities      S: stop", 14, Palette.MUTED)
+		_notice("Right click: walk, attack     Q W R: abilities     D F: heal     B: recall     S: stop", 14, Palette.MUTED)
 
 
 ## Names, kills and buildings of both sides, with the clock in the middle.
@@ -196,11 +204,10 @@ func _card(on: CanvasItem, id: int) -> void:
 	var hero: Dictionary = heroes[id]
 	var team := id % 2
 	var color := Palette.TEAM[team]
-	var room := Vector2(330, 104)
-	var corner := Vector2(MARGIN if team == 0 else size.x - MARGIN - room.x, size.y - MARGIN - room.y)
-	Kit.panel(on, Rect2(corner, room), Color(color, 0.7), Palette.PANEL.lerp(Color(Palette.DEEP[team], 0.9), 0.4), 14)
+	var corner := Vector2(MARGIN if team == 0 else size.x - MARGIN - CARD.x, size.y - MARGIN - CARD.y)
+	Kit.panel(on, Rect2(corner, CARD), Color(color, 0.7), Palette.PANEL.lerp(Color(Palette.DEEP[team], 0.9), 0.4), 14)
 	var alive: bool = hero.get("hp", 0.0) > 0.0
-	var face := corner + Vector2(54 if team == 0 else room.x - 54, 52)
+	var face := corner + Vector2(54 if team == 0 else CARD.x - 54, 52)
 	Kit.portrait(on, face, 41.0, _face(hero), alive or not hero.has("hp"))
 	Kit.badge(on, face + Vector2(34 if team == 0 else -34, 32), 13.0, int(hero.level))
 	var x := corner.x + (112 if team == 0 else 14)
@@ -212,24 +219,31 @@ func _card(on: CanvasItem, id: int) -> void:
 		Kit.text(on, "Defeated", Vector2(x, corner.y + 50), 22, Palette.TEXT)
 		Kit.text(on, "Back in %d s" % ceili(hero.back_in), Vector2(x, corner.y + 74), 16, Palette.MUTED)
 		return
-	var bar := Rect2(x, corner.y + 14, 204, 18)
+	var bar := Rect2(x, corner.y + 14, WIDE, 18)
 	Kit.bar(on, bar, hero.hp / hero.max_hp, color, 0.0, hero.shield / hero.max_hp)
 	var health := "%d / %d" % [ceili(hero.hp), hero.max_hp]
 	Kit.text(on, health, bar.get_center() + Vector2(0, 5), 14, Palette.TEXT, Kit.MIDDLE, 0.0, 4)
-	Kit.bar(on, Rect2(x, corner.y + 37, 204, 7), hero.mana / hero.max_mana, Palette.MANA)
-	_abilities(on, hero, Vector2(x, corner.y + 53), 40.0, 46.0)
-	_small(on, _doing(hero), Vector2(x + 98, corner.y + 78), 13, Palette.MUTED)
+	Kit.bar(on, Rect2(x, corner.y + 37, WIDE, 7), hero.mana / hero.max_mana, Palette.MANA)
+	for i in 6:  # the three of this hero, and those that everybody has
+		_ability(on, hero, i, Rect2(x + 44 * i + (10 if i > 2 else 0), corner.y + 53, 40, 40))
+	var doing := Vector2(x if team == 0 else x + WIDE, corner.y - 9)
+	Kit.text(on, _doing(hero), doing, 15, Palette.TEXT, Kit.LEFT if team == 0 else Kit.RIGHT)
 
 
-## Side by side, each a square of this size and so far from the one before.
-func _abilities(on: CanvasItem, hero: Dictionary, corner: Vector2, wide: float, apart: float) -> void:
-	for i in hero.abilities.size():
-		var ability: Dictionary = hero.abilities[i]
+## The button of one ability: its first, second, ultimate, the two heals, and the way home.
+func _ability(on: CanvasItem, hero: Dictionary, i: int, box: Rect2) -> void:
+	var title := "Recall"
+	var wait: float = hero.recall
+	var full := recall_time
+	if i < hero.abilities.size():
 		var key := [int(hero.id), i]
-		_waits[key] = maxf(_waits.get(key, 0.0), ability.wait) if ability.wait > 0.0 else 0.0
-		var box := Rect2(corner + Vector2(apart * i, 0), Vector2(wide, wide))
-		var button: String = ["Q", "W"][i] if int(hero.id) == mine and wide >= 40.0 else ""
-		Kit.ability(on, box, ability.name, ability.wait, _waits[key], int(hero.team), button)
+		title = hero.abilities[i].name
+		wait = hero.abilities[i].wait
+		_waits[key] = maxf(_waits.get(key, 0.0), wait) if wait > 0.0 else 0.0
+		full = _waits[key]
+	var from := ultimate_level if i == 2 and hero.level < ultimate_level else 0
+	var button: String = KEYS[i] if int(hero.id) == mine and box.size.x >= 40.0 else ""
+	Kit.ability(on, box, title, wait, full, int(hero.team), button, from)
 
 
 func _face(hero: Dictionary) -> Texture2D:
@@ -267,7 +281,8 @@ func _row(on: CanvasItem, id: int, y: float, watched: bool) -> void:
 	if alive:
 		Kit.bar(on, bar, hero.hp / hero.max_hp, Palette.TEAM[team], 0.0, hero.shield / hero.max_hp)
 		Kit.bar(on, Rect2(bar.position + Vector2(0, 12), Vector2(bar.size.x, 4)), hero.mana / hero.max_mana, Palette.MANA)
-		_abilities(on, hero, corner + Vector2(200 if team == 0 else 8, 9), 32.0, 36.0)
+		for i in 6:
+			_ability(on, hero, i, Rect2(corner + Vector2((199 if team == 0 else 6) + 24 * (i % 3), 3.5 + 23 * (i / 3)), Vector2(21, 21)))
 	elif hero.has("hp"):
 		_small(on, "Back in %d s" % ceili(hero.back_in), bar.position + Vector2(0, 12), 12, Palette.MUTED)
 		Kit.text(on, str(ceili(hero.back_in)), face + Vector2(0, 8), 22, Palette.TEXT, Kit.MIDDLE)
@@ -283,6 +298,8 @@ func _name_of(hero: Dictionary) -> String:
 
 
 func _doing(hero: Dictionary) -> String:
+	if hero.recall > 0.0:
+		return "On the way home"
 	if hero.doing == null:
 		return ""
 	if hero.doing.action == "attack":

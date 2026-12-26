@@ -77,8 +77,8 @@ def test_what_our_own_characters_are_built_on_is_free(source: dict[str, str]) ->
 def test_clips_keep_the_promises_that_the_client_relies_on(path: Path) -> None:
     model = Model(path)
     clips = {film["name"]: Film(model, film["name"]) for film in model.json["animations"]}
-    attacks = {"attack"} | ({"ability_1", "ability_2"} if path.stem in HEROES else set())
-    assert set(clips) == {"idle", "run", "cheer", "hit", "death"} | attacks
+    own = {"ability_1", "ability_2", "ultimate", "heal", "recall"} if path.stem in HEROES else set()
+    assert set(clips) == {"idle", "run", "cheer", "hit", "death", "attack"} | own
     # Feet do not slide: at the speed of 1 unit per second, they stay where they are.
     assert clips["run"].stride() == pytest.approx(1.0, rel=0.1)
     for name in set(clips) - {"death"}:
@@ -93,6 +93,6 @@ def test_clips_keep_the_promises_that_the_client_relies_on(path: Path) -> None:
     for (node, path), (_, values) in clips["hit"].tracks.items():
         rest = model.json["nodes"][node].get(path, REST[path])
         assert np.allclose(values[0], rest, atol=0.01), "a flinch is added to what the body does"
-    for name in ("idle", "run", "cheer"):
+    for name in {"idle", "run", "cheer", "recall"} & clips.keys():
         first, last = clips[name].path("hand.r", np.array([0.0, clips[name].length]))
         assert np.allclose(first, last, atol=0.02), f"{name} jumps when it repeats"

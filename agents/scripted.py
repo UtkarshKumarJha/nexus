@@ -10,11 +10,12 @@ from collections.abc import Callable
 import numpy as np
 from numba import njit
 
-from simulation.abilities import is_ready, missile, weakest_ally
+from simulation.abilities import is_friend, is_ready, missile, touches, weakest_ally
 from simulation.combat import can_attack, gap, is_building
+from simulation.config import DT
 from simulation.contracts import NEUTRAL, Action, Hero, Kind, Records
 from simulation.lanes import lane_centre, lane_y, nearest_lane, river_x
-from simulation.movement import side
+from simulation.movement import at_home, side
 from simulation.vision import sees
 
 # (entities, rules, tick, slot, seed of the match, command to fill in)
@@ -28,6 +29,10 @@ BEHIND_WAVE = 1.5
 ACTIONS = len(Action)
 LANE = 2.0  # walk beside the centre line, where no building is in the way
 DETOUR = 3.0  # how far beside the own base to pass it
+HEAL_BELOW = 0.6  # share of maximum hp
+WOUNDED = 3  # so many friends have to need a Wellspring
+SAVES = 1.3  # recall only if the way home on foot takes so many times as long
+CALM = 4.0  # recall only if every enemy is this much further away than it can strike
 
 
 @njit(cache=True)
@@ -42,6 +47,23 @@ def noise(seed: int, tick: int, slot: int, draw: int) -> float:
         mixed = mixed * 48271 % prime
         mixed ^= mixed >> 15
     return mixed / 2147483648.0
+
+
+@njit(cache=True)
+def quirk(seed: int, slot: int, draw: int) -> float:
+    """What makes this hero play a little differently from others, from -1 to 1, all match long.
+
+    Without it, both teams would do the same at the same time on this symmetrical map. With seed 0
+    nobody has quirks, so tests can compare the sides.
+    """
+    return 2.0 * noise(seed, 0, slot, 10 + draw) - 1.0 if seed else 0.0
+
+
+@njit(cache=True)
+def lane_of(rules: np.void, slot: int, seed: int) -> int:
+    """Heroes share out the lanes in order, but a team may begin with another lane."""
+    first = int(noise(seed, 0, slot % 2, 9) * rules["lanes"]) if seed else 0
+    return int((slot // 2 + first) % rules["lanes"])
 
 
 @njit(cache=True)
@@ -89,27 +111,55 @@ def pusher(
     command: np.void,
 ) -> None:
     """Follow the wave, shoot what is in reach, stay out of tower fire, go home when hurt."""
+    push(entities, rules, tick, slot, seed, command)
+    walk_around_base(entities[slot], rules, command)
+    leave_lancefall(entities, rules, tick, slot, command)
+
+
+@njit(cache=True)
+def push(
+    entities: Records,
+    rules: np.void,
+    tick: int,
+    slot: int,
+    seed: int,
+    command: np.void,
+) -> None:
     me = entities[slot]
     home_x = rules["hero_spawn_x"] * side(me)
-    at_home = in_fountain(me, rules)
+    home = at_home(me, rules)
     health = me["hp"] / me["max_hp"]
     enemy = nearest_enemy_hero(entities, rules, slot)
-
-    if health < RETREAT_BELOW or (at_home and health < RECOVERED_ABOVE):
+    if me["recall_at"] > 0:
+        order(command, 0.0, 0.0, Action.NONE, -1, 0.0, 0.0)
+        return
+    if health < retreats_below(seed, slot) or (home and health < RECOVERED_ABOVE):
         to_x, to_y = home_x - me["x"], -me["y"]
+        far = math.hypot(to_x, to_y) > SAVES * rules["recall_time"] * DT * me["move_speed"]
+        if not home and is_ready(me, Action.SELF_HEAL, rules, tick):
+            order(command, to_x, to_y, Action.SELF_HEAL, -1, 0.0, 0.0)
+            return
+        if far and is_calm(entities, rules, slot):
+            order(command, 0.0, 0.0, Action.RECALL, -1, 0.0, 0.0)
+            return
         chased = enemy >= 0 and gap(me, entities[enemy]) < rules["lance_range"]
-        escape = (chased and not at_home) or me["hero"] == Hero.WILLOW
+        escape = (chased and not home) or me["hero"] == Hero.WILLOW
         order(command, to_x, to_y, Action.ABILITY_2 if escape else Action.NONE, -1, to_x, to_y)
-        walk_around_base(me, rules, command)
         return
 
-    x, y = where_to_stand(entities, rules, slot)
+    x, y = where_to_stand(entities, rules, slot, seed)
     to_x, to_y = x - me["x"], y - me["y"]
-    if is_ready(me, Action.ABILITY_2, rules, tick) and helps_now(entities, rules, slot, enemy):
-        order(command, to_x, to_y, Action.ABILITY_2, -1, 0.0, 0.0)
-        walk_around_base(me, rules, command)
-        return
-    reach = rules["quake_radius"] if me["hero"] == Hero.BASTION else LANCE_FROM
+    for action in (Action.ULTIMATE, Action.ABILITY_2, Action.SELF_HEAL, Action.AREA_HEAL):
+        if is_ready(me, action, rules, tick) and helps_now(
+            entities, rules, slot, enemy, action, seed
+        ):
+            aim_x = entities[enemy]["x"] - me["x"] if enemy >= 0 else 0.0
+            aim_y = entities[enemy]["y"] - me["y"] if enemy >= 0 else 0.0
+            order(command, to_x, to_y, action, -1, aim_x, aim_y)
+            return
+    reach = LANCE_FROM + quirk(seed, slot, 2)
+    if me["hero"] == Hero.BASTION:
+        reach = rules["quake_radius"]
     if (
         enemy >= 0
         and is_ready(me, Action.ABILITY_1, rules, tick)
@@ -120,12 +170,36 @@ def pusher(
         aim_x = target["x"] + target["vx"] * flight - me["x"]
         aim_y = target["y"] + target["vy"] * flight - me["y"]
         order(command, to_x, to_y, Action.ABILITY_1, -1, aim_x, aim_y)
-        walk_around_base(me, rules, command)
         return
     target_slot = best_target(entities, slot)
     action = Action.ATTACK if target_slot >= 0 else Action.NONE
     order(command, to_x, to_y, action, target_slot, 0.0, 0.0)
-    walk_around_base(me, rules, command)
+
+
+@njit(cache=True)
+def retreats_below(seed: int, slot: int) -> float:
+    return RETREAT_BELOW + 0.1 * quirk(seed, slot, 0)
+
+
+@njit(cache=True)
+def leave_lancefall(
+    entities: Records, rules: np.void, tick: int, slot: int, command: np.void
+) -> None:
+    """Walk straight out of a rain of lances, whatever else is on the mind."""
+    me = entities[slot]
+    for enemy in entities:
+        if (
+            enemy["kind"] == Kind.HERO
+            and enemy["hero"] == Hero.KESTREL
+            and enemy["team"] != me["team"]
+            and enemy["ultimate_until"] > tick
+            and touches(me, enemy["ultimate_x"], enemy["ultimate_y"], rules["lancefall_radius"])
+        ):
+            x, y = me["x"] - enemy["ultimate_x"], me["y"] - enemy["ultimate_y"]
+            if x == 0.0 and y == 0.0:
+                x = side(me)
+            away = 1.0 / math.sqrt(x * x + y * y)
+            command["move_x"], command["move_y"] = x * away, y * away
 
 
 @njit(cache=True)
@@ -153,14 +227,52 @@ def walk_over_bridge(me: np.void, rules: np.void, command: np.void) -> None:
 
 
 @njit(cache=True)
-def helps_now(entities: Records, rules: np.void, slot: int, enemy: int) -> bool:
-    """Whether a Bulwark or a Mend is worth its mana. Kestrel keeps its Slipstep for escapes."""
+def helps_now(
+    entities: Records, rules: np.void, slot: int, enemy: int, action: int, seed: int
+) -> bool:
+    """Whether an ability is worth its mana. Kestrel keeps its Slipstep for escapes."""
     me = entities[slot]
+    if action == Action.SELF_HEAL:
+        return bool(me["hp"] < (HEAL_BELOW + 0.15 * quirk(seed, slot, 1)) * me["max_hp"])
+    if action == Action.AREA_HEAL:
+        wounded = 0
+        for other in range(len(entities)):
+            missing = entities[other]["max_hp"] - entities[other]["hp"]
+            if missing >= rules["wellspring_share"] * entities[other]["max_hp"]:
+                reach = rules["wellspring_radius"]
+                wounded += is_friend(entities, slot, other, me["x"], me["y"], reach)
+        return wounded >= WOUNDED
+    away = gap(me, entities[enemy]) if enemy >= 0 else np.inf
+    if action == Action.ULTIMATE:
+        if me["hero"] == Hero.KESTREL:
+            return bool(away <= LANCE_FROM + quirk(seed, slot, 2))
+        if me["hero"] == Hero.WILLOW:
+            return bool(away + me["radius"] <= rules["wildbloom_radius"])
+        limit, _ = tower_limit(entities, rules, slot, seed)  # do not leap below a tower
+        return bool(
+            rules["quake_radius"] < away <= rules["avalanche_range"]
+            and entities[enemy]["x"] * side(me) >= limit
+        )
     if me["hero"] == Hero.WILLOW:
         ally = entities[weakest_ally(entities, rules, slot)]
         return bool(ally["max_hp"] - ally["hp"] >= rules["mend_amount"])
-    near = enemy >= 0 and gap(me, entities[enemy]) <= rules["quake_radius"]
-    return bool(me["hero"] == Hero.BASTION and near)
+    return bool(me["hero"] == Hero.BASTION and away <= rules["quake_radius"])
+
+
+@njit(cache=True)
+def is_calm(entities: Records, rules: np.void, slot: int) -> bool:
+    """Whether nobody seen can soon strike this hero, so that a Recall may succeed."""
+    me = entities[slot]
+    for other in range(len(entities)):
+        unit = entities[other]
+        if (
+            unit["hp"] > 0.0
+            and unit["team"] == 1 - me["team"]
+            and gap(me, unit) <= unit["attack_range"] + CALM
+            and sees(entities, rules, me["team"], other)
+        ):
+            return False
+    return True
 
 
 @njit(cache=True)
@@ -174,16 +286,16 @@ def hunter(
 ) -> None:
     """Chase the enemy hero wherever no tower protects it. Otherwise, play like the pusher."""
     me, enemy = entities[slot], nearest_enemy_hero(entities, rules, slot)
-    healthy = me["hp"] / me["max_hp"] >= RETREAT_BELOW
+    healthy = me["hp"] / me["max_hp"] >= retreats_below(seed, slot)
     pusher(entities, rules, tick, slot, seed, command)
-    recovering = command["action"] != Action.ATTACK and in_fountain(me, rules)
-    if enemy < 0 or not healthy or recovering:
+    recovering = command["action"] != Action.ATTACK and at_home(me, rules)
+    if enemy < 0 or not healthy or recovering or me["recall_at"] > 0:
         return
     target = entities[enemy]
     home = side(me)
     if rules["lanes"] > 1 and abs(target["y"] - me["y"]) > rules["lane_gap"] / 2:
         return  # another lane: getting there takes longer than the chance lasts
-    reach, _ = tower_limit(entities, rules, slot)
+    reach, _ = tower_limit(entities, rules, slot, seed)
     if target["x"] * home < reach - me["attack_range"]:
         return
     distance = gap(me, target)
@@ -194,18 +306,13 @@ def hunter(
         command["move_x"], command["move_y"] = max(target["x"] * home, reach) * home - me["x"], y
         walk_over_bridge(me, rules, command)
         walk_around_base(me, rules, command)
-    if command["action"] in (Action.ABILITY_1, Action.ABILITY_2):
+    leave_lancefall(entities, rules, tick, slot, command)
+    if command["action"] > Action.ATTACK:
         return
     if can_attack(entities, slot, enemy):
         command["action"], command["target"] = Action.ATTACK, enemy
     elif me["hero"] == Hero.KESTREL and distance <= me["attack_range"] + rules["slipstep_distance"]:
         command["action"], command["aim_x"], command["aim_y"] = Action.ABILITY_2, x, y
-
-
-@njit(cache=True)
-def in_fountain(me: np.void, rules: np.void) -> bool:
-    home_x = rules["hero_spawn_x"] * side(me)
-    return bool(math.hypot(me["x"] - home_x, me["y"]) <= rules["fountain_radius"])
 
 
 @njit(cache=True)
@@ -249,11 +356,11 @@ def best_target(entities: Records, slot: int) -> int:
 
 
 @njit(cache=True)
-def where_to_stand(entities: Records, rules: np.void, slot: int) -> tuple[float, float]:
+def where_to_stand(entities: Records, rules: np.void, slot: int, seed: int) -> tuple[float, float]:
     """In the own lane, just behind the front of the wave, but outside a tower that would shoot."""
     me = entities[slot]
     home = side(me)
-    lane = lane_centre(slot // 2, home, rules)
+    lane = lane_centre(lane_of(rules, slot, seed), home, rules)
     front, leader = np.inf, False
     for unit in entities:
         if (
@@ -263,21 +370,23 @@ def where_to_stand(entities: Records, rules: np.void, slot: int) -> tuple[float,
             and unit["hp"] > 0.0
         ):
             front, leader = min(front, unit["x"] * home), True
-    stand = front + BEHIND_WAVE if leader else rules["tower_x"] - WAIT_AHEAD
-    limit, tower_stands = tower_limit(entities, rules, slot)
+    behind = BEHIND_WAVE + 0.75 * quirk(seed, slot, 3)
+    stand = front + behind if leader else rules["tower_x"] - WAIT_AHEAD
+    limit, tower_stands = tower_limit(entities, rules, slot, seed)
     if not tower_stands:
         stand = -rules["base_x"] + me["attack_range"]
     stand = max(stand, limit)
-    return stand * home, lane_y(lane, stand, rules) + LANE * home
+    beside = LANE + abs(quirk(seed, slot, 4))
+    return stand * home, lane_y(lane, stand, rules) + beside * home
 
 
 @njit(cache=True)
-def tower_limit(entities: Records, rules: np.void, slot: int) -> tuple[float, bool]:
+def tower_limit(entities: Records, rules: np.void, slot: int, seed: int) -> tuple[float, bool]:
     """How far a hero can go in its lane before a tower or the base would shoot it, and whether a
     tower stands."""
     me = entities[slot]
     home = side(me)
-    lane = lane_centre(slot // 2, home, rules)
+    lane = lane_centre(lane_of(rules, slot, seed), home, rules)
     limit, tower_stands = -np.inf, False
     for i in range(len(entities)):
         tower = entities[i]

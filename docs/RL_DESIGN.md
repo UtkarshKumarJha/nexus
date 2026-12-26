@@ -8,19 +8,20 @@ An agent decides every 4 ticks, 5 times per second, and its command is held in b
 
 ## What an agent sees
 
-111 numbers, mostly between -1 and 1 and never beyond 7. Positions are multiplied by the team's side, so every agent sees itself attacking to the right and one network plays both teams. `environment/observation.py` names every number.
+122 numbers, mostly between -1 and 1 and never beyond 7. Positions are multiplied by the team's side, so every agent sees itself attacking to the right and one network plays both teams. `environment/observation.py` names every number.
 
 | Group | Contents | Count |
 |---|---|---|
 | Match | Time left, time to next wave, own base exposed, enemy base exposed | 4 |
-| Self | Hp, mana, position (2), velocity (2), waits for attack, Lance, Slipstep and walking, alive, respawn left, in reach of an enemy tower or base, targeted by one, level, progress to the next level | 16 |
+| Self | Hp, mana, position (2), velocity (2), waits for attack, both abilities, the ultimate, the two heals and walking, alive, respawn left, in reach of an enemy tower or base, targeted by one, level, progress to the next level | 19 |
 | Enemies | 8 rows of 6: present, hp, offset (2), gap, in attack reach | 48 |
 | Enemy hero | Level, velocity (2), and its Lance in flight: present, offset (2), direction (2) | 8 |
 | Allies | 7 rows of 5: the same without attack reach | 35 |
+| Both heroes | Time left until a recall is done, and of an ultimate: time left, offset (2) | 8 |
 
-Enemy rows are always hero, five nearest minions, tower, base. Ally rows are the same without the hero. In teams there is a row for every enemy hero and every teammate, so the count grows with the team: 130 numbers for 2v2. Missing or dead units are zeros with `present` = 0.
+Enemy rows are always hero, five nearest minions, tower, base. Ally rows are the same without the hero. In teams there is a row for every enemy hero and every teammate, so the count grows with the team: 149 numbers for 2v2. Missing or dead units are zeros with `present` = 0.
 
-On the large map there are also rows for the two nearest creatures, and six numbers for every hero: which of the three it is, how long it stays strengthened, how long it is held, and its shield. That makes 222 numbers for 3v3 and 286 for 5v5.
+On the large map there are also rows for the two nearest creatures, and six numbers for every hero: which of the three it is, how long it stays strengthened, how long it is held, and its shield. That makes 249 numbers for 3v3 and 329 for 5v5.
 
 Enemy cooldowns are left out because a player would not see them. On the map with fog, rows of units out of sight are zeros, and one more number per enemy hero says that it is alive but hidden.
 
@@ -29,12 +30,16 @@ Enemy cooldowns are left out because a player would not see them. On the map wit
 | Choice | Options |
 |---|---|
 | Move | Stay, or one of 8 directions (9) |
-| Action | None, attack, Lance, Slipstep (4) |
+| Action | None, attack, first ability, second ability, ultimate, Renew, Wellspring, Recall (8) |
 | Target | One of the 8 enemy rows (8) |
 
-That is 21 outputs instead of 288 combinations. The action is chosen first. The target choice is then masked for that action, because Lance reaches further than an attack. Lance aims at the target's position; aiming ahead can be added if agents never learn to hit with it.
+That is 25 outputs instead of 576 combinations. The action is chosen first. The target choice is then masked for that action, because Lance reaches further than an attack. Lance aims at the target's position; aiming ahead can be added if agents never learn to hit with it.
 
-The two abilities are those of the agent's hero. Quake needs no target, Bulwark and Mend choose for themselves, and Slipstep goes in the walking direction. Masks remove only what cannot work: cooldown, mana, range, missing target. They never remove merely bad ideas. A choice that becomes ready within the 4 ticks an order is held is allowed.
+The abilities are those of the agent's hero. Lancefall and Avalanche go to the place of the target. Quake and Wildbloom need no target, Bulwark and Mend choose for themselves, and Slipstep goes in the walking direction. Masks remove only what cannot work: cooldown, mana, range, missing target. They never remove merely bad ideas. A choice that becomes ready within the 4 ticks an order is held is allowed.
+
+**There is one exception.** While a hero recalls, the mask leaves only standing still. An agent that explores would otherwise walk away again within the 3 seconds almost every time, and never find out what a recall is good for. People and bots can still break it off.
+
+**A new network rarely heals or recalls.** Its first preferences for Recall and the two heals are lowered (`SELDOM` in `training/lane.py`): Recall is allowed nearly always, so a random choice would send every beginner home before it has seen the enemy. Training can raise them freely.
 
 ## Rewards
 

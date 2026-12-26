@@ -13,6 +13,7 @@ from agents.scripted import pusher, random
 from simulation import (
     COMMAND,
     DECISION_TICKS,
+    Action,
     EventKind,
     Kind,
     MatchConfig,
@@ -111,6 +112,16 @@ def test_a_learner_on_either_side_gets_its_own_reward_and_result() -> None:
     assert lane.results == {(Player.PUSHER, "loss"): 4}
 
 
+CASTS = {
+    Action.ABILITY_1: "lances",
+    Action.ABILITY_2: "slipsteps",
+    Action.ULTIMATE: "ultimates",
+    Action.SELF_HEAL: "self_heals",
+    Action.AREA_HEAL: "area_heals",
+    Action.RECALL: "recalls",
+}
+
+
 def test_stats_agree_with_the_events_of_the_same_match() -> None:
     config = MatchConfig(time_limit=120.0)
     matches = Matches([(Player.PUSHER, Player.RANDOM)], seed=6, config=config)
@@ -128,11 +139,11 @@ def test_stats_agree_with_the_events_of_the_same_match() -> None:
                 kind = Kind(int(match.entities["kind"][event["target"]]))
                 expected[kinds.get(kind, "building_damage")] += float(event["amount"])
             if event["source"] == 0 and event["kind"] == EventKind.CAST:
-                expected["lances" if event["amount"] == 2.0 else "slipsteps"] += 1.0
+                expected[CASTS[Action(int(event["amount"]))]] += 1.0
     while not matches.step(np.zeros((1, 2, 3), np.int64)).any():
         pass
     counted = dict(zip(STATS, matches.final_stats[0, 0].tolist(), strict=True))
-    for name in ("hero_damage", "minion_damage", "building_damage", "lances", "slipsteps"):
+    for name in ("hero_damage", "minion_damage", "building_damage", *CASTS.values()):
         assert counted[name] == expected[name], name
     assert counted["minion_damage"] > 0.0
     assert counted["lances"] > 0.0
@@ -172,3 +183,17 @@ def test_results_are_counted_for_each_rival() -> None:
     assert sum(lane.against.values()) == 8
     for version in (3, 7):
         assert sum(lane.against[version, result] for result in ("win", "draw", "loss")) == 4
+
+
+def test_an_untrained_agent_gets_out_of_its_base() -> None:
+    """Recall is nearly the only thing to do there, so with an even chance it would never leave."""
+    torch.manual_seed(0)
+    config = MatchConfig(time_limit=60.0, waves_at_once=0)
+    lane = Lane(Matches([(Player.LEARNER, Player.IDLE)] * 8, seed=0, config=config))
+    policy, away = lane.new_policy(hidden=16), 0.0
+    for _ in range(290):
+        lane.step(policy.act(lane.views())[0])
+        away = max(away, float((lane.matches.entities["x"][:, 0] + config.hero_spawn_x).max()))
+    recalls = lane.matches.stats[:, 0, STATS.index("recalls")]
+    assert away > 10.0
+    assert recalls.mean() < 2.0

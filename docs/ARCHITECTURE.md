@@ -35,6 +35,7 @@ Inside `simulation/`:
 | `movement.py` | Walking, dashing, solid bodies, the river |
 | `combat.py` | Reach, attacks, collecting and settling damage |
 | `abilities.py` | What each hero can cast, and projectiles in flight |
+| `ultimates.py` | What an ultimate does after it was cast |
 | `passives.py` | What each hero is good at all the time |
 | `lanes.py` | Where the lanes and the river run |
 | `creatures.py` | Camps and Wardens: resting, fighting back, the reward for a Warden |
@@ -80,7 +81,9 @@ One row per unit in a NumPy structured array. Every field is 8 bytes.
 | `hero` | Which hero this is: `KESTREL`, `BASTION` or `WILLOW` |
 | `stunned_until`, `rooted_until`, `shield`, `shield_until` | What abilities have done to a unit |
 | `home_x`, `home_y`, `strong_until` | Where a creature returns to, and until when a hero deals more damage |
-| `attack_ready`, `ability_1_ready`, `ability_2_ready`, `locked_until`, `respawn_at` | Ticks at which a unit may attack, cast, walk, or live again |
+| `attack_ready`, `ability_1_ready`, `ability_2_ready`, `ultimate_ready`, `self_heal_ready`, `area_heal_ready`, `locked_until`, `respawn_at` | Ticks at which a unit may attack, cast, walk, or live again |
+| `recall_at` | When a hero that recalls will be home, or 0 |
+| `ultimate_until`, `ultimate_x`, `ultimate_y` | Until when and where its ultimate works |
 | `dash_until`, `dash_x`, `dash_y` | A dash in progress |
 | `target` | Whom a tower or minion goes for: an entity slot, or -1 |
 | `lane`, `lane_y`, `spawned_at` | The lane a minion belongs to, its distance from the middle of it, and the tick that tells apart minions reusing a slot |
@@ -94,7 +97,7 @@ Timers store the tick when something becomes ready, not a countdown, so idle tim
 | Field | Meaning |
 |---|---|
 | `move_x`, `move_y` | Joystick vector. Length above 1 counts as 1 |
-| `action` | `NONE`, `ATTACK`, `ABILITY_1`, `ABILITY_2` |
+| `action` | `NONE`, `ATTACK`, `ABILITY_1`, `ABILITY_2`, `ULTIMATE`, `SELF_HEAL`, `AREA_HEAL`, `RECALL` |
 | `target` | Entity slot, for `ATTACK` |
 | `aim_x`, `aim_y` | World direction, for abilities |
 
@@ -106,7 +109,7 @@ AI, scripts and humans all use this record. Click-to-move turns a clicked point 
 
 | Field | Meaning |
 |---|---|
-| `kind` | `DAMAGE`, `DEATH`, `RESPAWN`, `CAST`, `LEVEL_UP`, `HEAL` |
+| `kind` | `DAMAGE`, `DEATH`, `RESPAWN`, `CAST`, `LEVEL_UP`, `HEAL`, `RECALL` when a hero has arrived at home |
 | `source`, `target` | Entity slots, or -1. A death is credited to the first unit that hit on that tick, and heroes act first. If both teams hit a creature, the one that did more damage gets it, and a tie goes to nobody |
 | `amount` | Damage dealt, hp healed, which ability was cast, or the level reached |
 
@@ -142,7 +145,7 @@ Determinism is promised on one machine with one lock file. Another CPU or librar
 
 The game has to keep up with the learner. PPO on this laptop consumes 41,000-47,000 samples/s, which takes 82,000-94,000 ticks/s when both heroes learn and act every 4 ticks. The M1 target is therefore **at least 100,000 ticks/s on one core** for a full lane with minions, measured through `step` on a quiet machine. See [D-003](DECISIONS.md) and [D-006](DECISIONS.md).
 
-The finished 1v1 lane reaches 137,000 ticks/s (`benchmarks/simulation.py`), or 7.3 µs per tick.
+The 1v1 lane reaches 162,000 ticks/s (`benchmarks/simulation.py`, 0.11.0), or 6.1 µs per tick. `step` hands the rules over inside an array: Numba looks at every field of a bare record at each call, which took 6 µs more.
 
 ## Live matches
 
@@ -161,14 +164,14 @@ Messages are JSON objects with a `type`:
 
 | From | Type | Contents |
 |---|---|---|
-| Server | `welcome` | First, and at every new match: protocol version, names, seed, map, time limit |
-| Server | `snapshot` | After every tick: units, projectiles, events, outcome. About 1.7 kB for a duel. Above 3x speed only up to 60 a second, plus every tick in which a hero, building or jungle creature falls |
+| Server | `welcome` | First, and at every new match: protocol version, names, seed, map, time limit, how long a recall takes, size and time of the ultimates |
+| Server | `snapshot` | After every tick: units, projectiles, ultimates at work, events, outcome. About 1.7 kB for a duel. Above 3x speed only up to 60 a second, plus every tick in which a hero, building or jungle creature falls |
 | Server | `stats` | Damage and healing of every hero: each second to spectators, after the match to players |
 | Server | `seats` | Which heroes wait for a person |
 | Server | `speed` | How fast the match is played, and the speeds a spectator can choose: none while people play |
 | Server | `seat`, `refused` | The answer to `join`, or why a message was not accepted |
 | Client | `join` | `seat`: the number of a free hero |
-| Client | `order` | `order` is `walk`, `ability_1` or `ability_2` with `x` and `y`, `attack` with a unit's `target`, or `stop` |
+| Client | `order` | `order` is `walk`, `ability_1`, `ability_2`, `ultimate`, `self_heal`, `area_heal` or `recall` with `x` and `y`, `attack` with a unit's `target`, or `stop` |
 | Client | `speed` | `speed`: one of the choices. It changes for everyone who watches |
 
 `welcome` carries the protocol version, and the client refuses one it does not know. A client that falls two seconds behind is disconnected, so it can never slow down the match. Messages become binary only if measurement shows a need.

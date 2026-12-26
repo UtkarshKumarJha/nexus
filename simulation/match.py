@@ -4,8 +4,9 @@ import hashlib
 from dataclasses import dataclass
 
 import numpy as np
+from numba import njit
 
-from simulation.config import HEROES, MatchConfig, UnitStats, rules_record, to_ticks
+from simulation.config import HEROES, RULES, MatchConfig, UnitStats, rules_record, to_ticks
 from simulation.contracts import (
     COMMAND,
     ENTITY,
@@ -139,6 +140,20 @@ def _place(unit: np.void, kind: Kind, team: int, stats: UnitStats, x: float, y: 
     unit["level"] = 1 if kind == Kind.HERO else 0
 
 
+@njit(cache=True)
+def _advance(
+    entities: Records,
+    projectiles: Records,
+    wave: Records,
+    commands: Records,
+    events: Records,
+    rules: Records,
+    tick: int,
+) -> tuple[Outcome, int]:
+    """Numba needs 6 us to accept a bare record with all rules, but not one in an array."""
+    return advance(entities, projectiles, wave, commands, events, rules[0], tick)
+
+
 def step(state: MatchState, commands: Records) -> None:
     """Advance the match by one tick in place. Bad commands raise and leave it unchanged."""
     if state.outcome != Outcome.ONGOING:
@@ -149,13 +164,13 @@ def step(state: MatchState, commands: Records) -> None:
             f"expected {heroes} COMMAND records, got {commands.shape} {commands.dtype}"
         )
     events = np.zeros(MAX_EVENTS, EVENT)
-    outcome, used = advance(
+    outcome, used = _advance(
         state.entities,
         state.projectiles,
         state.wave,
         commands,
         events,
-        state.rules,
+        np.frombuffer(state.rules, RULES),
         state.tick,
     )
     state.events = events[:used]

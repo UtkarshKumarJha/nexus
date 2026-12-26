@@ -79,12 +79,23 @@ Both teams always get the same heroes, so results measure skill and not match-up
 
 ![Two Bastions under their Bulwarks, and what their Quakes do to the ground](images/team-fight.webp)
 
+Every hero has two abilities and an ultimate of its own, which it learns at level 3. Three more are the same for all of them:
+
+| For everybody | Effect | Mana | Cooldown |
+|---|---|---|---|
+| Renew | Heals the hero by 25% of its maximum hp. Refused at full health | 60 | 30 s |
+| Wellspring | Heals every hero and minion of the team within 5 units by 15% of its own maximum hp. Refused if nobody there is hurt | 80 | 45 s |
+| Recall | Whoever stands still for 3 s is at home. Walking, acting or any damage ends it, also a hit that a Bulwark absorbs | 0 | none |
+
+![Three ultimates above; Renew, Wellspring and Recall below](images/abilities.webp)
+
 ### Kestrel
 
 | Ability | Effect | Mana | Cooldown |
 |---|---|---|---|
 | Lance | Projectile in the aimed direction: 14 units/s, 8 range, 0.3 radius. Deals 130 to the first enemy hero or minion on its path. Ignores buildings | 50 | 6 s |
 | Slipstep | Dash 3.5 units in the aimed direction over 0.2 s, even during the pause after an attack. Lance is ready again, at once or as soon as the last one has landed | 40 | 5 s |
+| **Lancefall** (ultimate) | Lances rain for 2 s on a circle of 2.5 units, up to 8 units away: 80 damage every half second to all enemies in it, 320 for whoever stays. Ignores buildings | 100 | 40 s |
 
 Lance rewards aim and a clear line; Slipstep rewards timing, and gives a second Lance for 90 mana in all. Together they give an agent something to learn beyond standing and trading hits.
 
@@ -94,6 +105,7 @@ Lance rewards aim and a clear line; Slipstep rewards timing, and gives a second 
 |---|---|---|---|
 | Quake | 90 damage to every enemy within 3 units, who can do nothing for 0.75 s. Ignores buildings | 60 | 8 s |
 | Bulwark | Absorbs 180 damage for up to 3 s | 50 | 12 s |
+| **Avalanche** (ultimate) | Leaps up to 7 units and lands after 0.6 s: 180 damage to every enemy within 3 units, who can do nothing for 1 s. Ignores buildings | 100 | 45 s |
 
 ### Willow
 
@@ -101,6 +113,7 @@ Lance rewards aim and a clear line; Slipstep rewards timing, and gives a second 
 |---|---|---|---|
 | Snare | Projectile: 12 units/s, 8 range, 0.35 radius. 70 damage, and the target can neither walk nor dash for 1.25 s. It can still fight | 50 | 8 s |
 | Mend | Heals 130 hp of the hero with the smallest share of hp left within 7 units, itself included | 70 | 8 s |
+| **Wildbloom** (ultimate) | A garden of 4 units around her for 4 s. As it opens, enemies in it take 80 damage and are held for 1.25 s. Then it heals her team in it every half second, 320 hp in all | 120 | 45 s |
 
 ### Passive abilities
 
@@ -122,7 +135,7 @@ Heroes start at level 1 and can reach 6. When an enemy dies within 10 units, liv
 | Ranged minion | 40 |
 | Hero | 100 |
 
-The first level costs 100, the next 200, then 300, and so on. Each level adds 50 hp, 5 attack damage, and 12 to the damage or healing of abilities. A hero who dies misses the experience of the wave, comes back later, and hands the enemy a bounty.
+The first level costs 100, the next 200, then 300, and so on. Each level adds 50 hp, 5 attack damage, and 12 to the damage or healing of abilities, spread over all pulses of an ultimate. Renew and Wellspring grow with maximum hp instead. A hero who dies misses the experience of the wave, comes back later, and hands the enemy a bounty.
 
 ### Bodies
 
@@ -149,6 +162,8 @@ Measured over 40 matches per row, a scripted pusher against a bot that does noth
 | 1200 and 1500 | 206 s | 40 of 40 |
 | **1000 and 1500 (chosen)** | **179 s** | **40 of 40** |
 | 800 and 1000 | 137 s | 40 of 40 |
+
+Since 0.11.0 a hero can keep its minions alive with Wellspring, and matches are shorter: over 20 matches, a Kestrel pusher needs 121 s against a bot that does nothing (176 s before) and 145 s against a random one (178 s before). Buildings keep their hp until trained agents show that this is too fast.
 
 The first guess expected 550 tower damage per wave. A wave really gives about 340, because the tower kills it sooner and the hero has to walk up first.
 

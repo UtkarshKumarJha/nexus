@@ -123,6 +123,38 @@ class MatchConfig:
     mend_range: float = 7.0
     mend_mana: float = 70.0
     mend_cooldown: float = 8.0
+
+    ultimate_level: int = 3
+    ultimate_pulse: float = 0.5  # between two effects of one that lasts
+    lancefall_damage: float = 320.0  # for someone who stays in it from beginning to end
+    lancefall_range: float = 8.0
+    lancefall_radius: float = 2.5
+    lancefall_time: float = 2.0
+    lancefall_mana: float = 100.0
+    lancefall_cooldown: float = 40.0
+    avalanche_damage: float = 180.0
+    avalanche_range: float = 7.0
+    avalanche_radius: float = 3.0
+    avalanche_stun: float = 1.0
+    avalanche_time: float = 0.6  # in the air
+    avalanche_mana: float = 100.0
+    avalanche_cooldown: float = 45.0
+    wildbloom_damage: float = 80.0
+    wildbloom_root: float = 1.25
+    wildbloom_radius: float = 4.0
+    wildbloom_time: float = 4.0
+    wildbloom_amount: float = 320.0  # healing for someone who stays in it
+    wildbloom_mana: float = 120.0
+    wildbloom_cooldown: float = 45.0
+
+    renew_share: float = 0.25  # of a hero's own hp
+    renew_mana: float = 60.0
+    renew_cooldown: float = 30.0
+    wellspring_share: float = 0.15  # of the hp of every hero and minion of the team
+    wellspring_radius: float = 5.0
+    wellspring_mana: float = 80.0
+    wellspring_cooldown: float = 45.0
+    recall_time: float = 3.0
     keen_eye_below: float = 0.4  # share of the target's hp
     keen_eye_bonus: float = 0.25
     old_stone_below: float = 0.4
@@ -252,8 +284,12 @@ class MatchConfig:
             raise ValueError("a Lance must land before the next one is ready")
         if self.snare_range > self.snare_speed * self.snare_cooldown:
             raise ValueError("a Snare must land before the next one is ready")
-        if to_ticks(self.slipstep_time) < 1:
-            raise ValueError("slipstep_time must be at least one tick")
+        for name in ("slipstep_time", "avalanche_time", "ultimate_pulse", "recall_time"):
+            if to_ticks(getattr(self, name)) < 1:
+                raise ValueError(f"{name} must be at least one tick")
+        for name in ("lancefall_time", "wildbloom_time"):
+            if to_ticks(getattr(self, name)) % to_ticks(self.ultimate_pulse):
+                raise ValueError(f"{name} must be a whole number of pulses")
         if to_ticks(self.wave_interval) < 1:
             raise ValueError("wave_interval must be at least one tick")
         if min(self.waves_at_once, self.melee_per_wave, self.ranged_per_wave) < 0:
@@ -269,7 +305,8 @@ class MatchConfig:
         if self.fog not in (0, 1):
             raise ValueError("fog must be 0 or 1")
         heroes = [self.stats_of(name) for name in HEROES]
-        reach = max(self.lance_range, self.snare_range, *(hero.attack_range for hero in heroes))
+        reach = max(self.lance_range, self.snare_range, self.lancefall_range, self.avalanche_range)
+        reach = max(reach, *(hero.attack_range for hero in heroes))
         reach += max(hero.radius for hero in heroes)
         if self.hero_sight < reach + max(self.base.radius, self.warden.radius):
             raise ValueError("a hero must see everything that it can hit")
@@ -343,6 +380,18 @@ DURATIONS = frozenset(
         "snare_root",
         "snare_cooldown",
         "mend_cooldown",
+        "ultimate_pulse",
+        "lancefall_time",
+        "lancefall_cooldown",
+        "avalanche_stun",
+        "avalanche_time",
+        "avalanche_cooldown",
+        "wildbloom_root",
+        "wildbloom_time",
+        "wildbloom_cooldown",
+        "renew_cooldown",
+        "wellspring_cooldown",
+        "recall_time",
     }
 )
 

@@ -25,10 +25,15 @@ func show_unit(unit: Dictionary) -> void:
 	var now := [roundi(room.x * share), roundi(room.x * _lost), unit.max_hp]
 	if unit.kind == "hero":
 		var mana := roundi(HERO.x * unit.mana / unit.max_mana)
-		now.append_array([mana, roundi(HERO.x * unit.shield / unit.max_hp), unit.level])
+		now.append_array([mana, roundi(HERO.x * unit.shield / unit.max_hp), unit.level, _way_home(unit)])
 	if now != _shown:
 		_shown = now
 		queue_redraw()
+
+
+## How much of a recall is done, in pixels.
+static func _way_home(unit: Dictionary) -> int:
+	return roundi(HERO.x * (1.0 - unit.recall / Figure.recall_time)) if unit.recall > 0.0 else 0
 
 
 func _draw() -> void:
@@ -51,6 +56,10 @@ func _hero() -> void:
 	var below := Rect2(corner + Vector2(0, HERO.y + 2), Vector2(HERO.x, 4))
 	Kit.bar(self, below, _unit.mana / _unit.max_mana, Palette.MANA)
 	Kit.badge(self, corner + Vector2(-9, 8), 12.0, int(_unit.level))
+	if _unit.recall > 0.0:
+		var home := Rect2(corner + Vector2(0, -14), Vector2(HERO.x, 5))
+		Kit.bar(self, home, _way_home(_unit) / HERO.x, Palette.PALE[int(_unit.team)])
+		Kit.text(self, "RECALL", home.position + Vector2(HERO.x / 2, -4), 12, Palette.TEXT, Kit.MIDDLE)
 
 
 func _bar(corner: Vector2, room: Vector2) -> void:

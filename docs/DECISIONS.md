@@ -210,3 +210,14 @@ Since 0.10.0 `art/people.py` dresses the characters: every plate, feather, strap
 **This replaces D-022** for every character that is made this way. Since 0.10.4 those are all characters: the two creatures of the 3v3 map were the last from the original packs, and `characters.py` went with them.
 
 **Cost:** 14,794 triangles instead of about 6,000 for a hero, which is why the limit in `tests/test_assets.py` rose to 15,000.
+
+## D-025 Beginners are kept from recalling by accident
+
+Recall takes three seconds in which any step ends it. Two things follow for an agent that explores by chance, and both were seen in tests:
+
+- **It would never finish one.** With five decisions a second, it would have to choose to stand still 15 times in a row. So the action mask leaves only standing still while a hero recalls. This is the one place where a mask removes something that would work. People and bots can still break it off.
+- **It would do nothing else.** Recall costs nothing and is allowed almost everywhere, so an untrained network chose it as soon as it had left its base, and came back at once. So new networks start with a low preference for Recall and the two heals (`SELDOM` in `training/lane.py`). It is a starting value, and training can change it.
+
+**What was not done:** a cooldown for Recall, or a ban near the base. Both would be rules for people as well, made only to help training.
+
+**Bots have habits.** Two copies of one bot on a mirrored map played mirrored matches, which looks lifeless and teaches agents a single opponent. Small differences in their thresholds now come from the seed and the slot, so matches differ and can still be repeated. Seed 0 has none, for tests that need exact mirrors.

@@ -48,6 +48,10 @@ class Action(IntEnum):
     ATTACK = 1
     ABILITY_1 = 2
     ABILITY_2 = 3
+    ULTIMATE = 4  # from `ultimate_level` on
+    SELF_HEAL = 5  # this and all that follows: the same for every hero
+    AREA_HEAL = 6
+    RECALL = 7  # stand still for `recall_time`, then be home
 
 
 class EventKind(IntEnum):
@@ -57,6 +61,7 @@ class EventKind(IntEnum):
     CAST = 3
     LEVEL_UP = 4
     HEAL = 5
+    RECALL = 6  # a hero has come home
 
 
 ENTITY = np.dtype(
@@ -92,6 +97,13 @@ ENTITY = np.dtype(
         ("attack_ready", "i8"),
         ("ability_1_ready", "i8"),
         ("ability_2_ready", "i8"),
+        ("ultimate_ready", "i8"),
+        ("self_heal_ready", "i8"),
+        ("area_heal_ready", "i8"),
+        ("recall_at", "i8"),  # when a hero that recalls will be home; 0 if it does not
+        ("ultimate_until", "i8"),  # the last tick in which its ultimate does something
+        ("ultimate_x", "f8"),  # and where
+        ("ultimate_y", "f8"),
         ("locked_until", "i8"),  # may walk again
         ("respawn_at", "i8"),
         ("dash_until", "i8"),
@@ -121,7 +133,7 @@ COMMAND = np.dtype(
     [
         ("move_x", "f8"),  # joystick vector; anything longer than 1 is treated as length 1
         ("move_y", "f8"),
-        ("aim_x", "f8"),  # world direction of an ability; its length does not matter
+        ("aim_x", "f8"),  # from the hero to where an ability goes. Only an ultimate ends there
         ("aim_y", "f8"),
         ("action", "i8"),
         ("target", "i8"),  # entity slot, read only by ATTACK
@@ -134,7 +146,7 @@ EVENT = np.dtype(
         ("kind", "i8"),
         ("source", "i8"),  # entity slot, or -1; for a death, who gets the credit
         ("target", "i8"),
-        ("amount", "f8"),  # damage before it is limited by the hp left, the Action that was cast,
-        # or the level that was reached
+        ("amount", "f8"),  # damage before it is limited by the hp left, hp that were healed, the
+        # Action that was cast, or the level that was reached
     ]
 )

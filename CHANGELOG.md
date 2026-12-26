@@ -5,7 +5,8 @@ The project is built in lines, one per milestone, and each line finishes before 
 | Line | About | State |
 |---|---|---|
 | 1.0.0 | The finished game: 5v5, playable by people and AI | Planned |
-| [0.10.x](#010x-a-world-of-our-own) | A world and characters of our own, realistic, and cheaper to draw | **In progress** |
+| [0.11.x](#011x-the-whole-hero) | The whole hero: ultimates, heals and recall, then rewards and training for them | **In progress** |
+| [0.10.x](#010x-a-world-of-our-own) | A world and characters of our own, realistic, and cheaper to draw | Finished, `0.10.5` |
 | [0.9.x](#09x-looks) | Looks: motion, characters and the map of the duel, as polished as a finished game | Finished, `0.9.7` |
 | [0.7.x](#07x-full-moba) | Full MOBA: teams, three lanes, jungle, more heroes, fog of war | **In progress** |
 | [0.6.x](#06x-playing-it-yourself) | Playing it yourself: human controls, spectator, replays | Finished, `0.6.2` |
@@ -15,6 +16,23 @@ The project is built in lines, one per milestone, and each line finishes before 
 | [0.2.x](#02x-environment) | Environment: what agents see, do and are rewarded for | Finished, `0.2.4` |
 | [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | Finished, `0.1.7` |
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
+
+## 0.11.x: the whole hero
+
+All mechanics come before the next training: agents that learn half the abilities would have to start again.
+
+### 0.11.0 - 2026-12-26: ultimates, heals and the way home
+
+- **Every hero has an ultimate,** from level 3. Kestrel's Lancefall rains on a place for two seconds. Bastion's Avalanche leaps into the enemies and stuns them. Willow's Wildbloom holds enemies and heals its team in a garden. `simulation/ultimates.py`.
+- **Every hero can heal:** Renew gives itself a quarter of its hp, Wellspring gives 15% to all heroes and minions of the team close by. A heal that would do nothing is refused and stays ready.
+- **Every hero can recall:** three seconds without a step or a hit, and it is at home. [All numbers](docs/GAME_DESIGN.md#heroes)
+- **Each has an animation and an effect of its own.** Three new clips per hero, made from the same free movements; falling lances, a garden, and a circle of signs that fills up while light rises around the hero.
+- **People have six buttons:** Q, W and R for the hero, D and F to heal, B to recall. Buttons show the level at which an ultimate is learnt.
+- **Agents see and can do all of it:** 122 numbers instead of 111 in a duel, 25 outputs instead of 21. **Agents trained before cannot play any more.** Training starts again once rewards for the new abilities exist, which they do not yet. Two safeguards for beginners are described in [D-025](docs/DECISIONS.md).
+- **Bots use everything, and no longer play like mirror images.** Each has habits of its own that come from the seed: when it retreats, when it saves an ability, which lane it prefers. Hunters walk out of a Lancefall.
+- **The rules run twice as fast through `step`:** 6.1 us for a tick instead of 10.2 in 0.10.5 and 11.9 with the new abilities. More than half was Numba looking at each rule whenever it was called. Training already avoided that, so it is not faster than before.
+- **Matches between bots are shorter,** because Wellspring keeps minions alive. A Kestrel pusher breaks an idle bot's base in 121 s instead of 176 s (median of 20 matches). In 20 duels between Kestrel's hunter and pusher, the pusher now wins 18, where the hunter won all before.
+- Protocol 9.
 
 ## 0.10.x: a world of our own
 

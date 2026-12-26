@@ -20,7 +20,6 @@ from environment.rewards import (
     PARTS,
     compete,
     following_up,
-    is_home,
     points,
     pushing,
     recovery,
@@ -41,6 +40,7 @@ from simulation.config import DT
 from simulation.contracts import Records
 from simulation.kernel import advance
 from simulation.match import MAX_EVENTS
+from simulation.movement import at_home
 from simulation.vision import visible
 from training.telemetry import STATS, record
 
@@ -292,7 +292,7 @@ def _play_one(
         reward(before[seat], after[seat], outcome, units[seat]["team"], discount, parts[seat])
         if rewards != Rewards.HINTS:
             parts[seat, 1:] = earned[seat]
-        if is_home(units[seat], rules):
+        if units[seat]["hp"] > 0.0 and at_home(units[seat], rules):
             parts[seat, 3] += home * DECISION_TICKS * DT
     return outcome, tick
 

@@ -1,10 +1,13 @@
 """What heroes can do besides attacking.
 
-| Hero | First ability | Second ability |
-|---|---|---|
-| Kestrel | Lance: a projectile | Slipstep: a dash that also makes Lance ready again |
-| Bastion | Quake: hurts and stuns all enemies around it | Bulwark: a shield for a while |
-| Willow | Snare: a slower projectile that also roots | Mend: heals the ally in most need |
+| Hero | First ability | Second ability | Ultimate |
+|---|---|---|---|
+| Kestrel | Lance: a projectile | Slipstep: a dash that readies Lance again | Lancefall |
+| Bastion | Quake: hurts and stuns all around it | Bulwark: a shield for a while | Avalanche |
+| Willow | Snare: a projectile that also roots | Mend: heals the ally in most need | Wildbloom |
+
+Every hero also has Renew, which heals itself, Wellspring, which heals its team around it, and
+Recall, which brings it home. What ultimates do after they were cast is in `ultimates.py`.
 """
 
 import math
@@ -15,23 +18,33 @@ from numba import njit
 from simulation.combat import Hits, Log, emit, gap, hit
 from simulation.config import DT
 from simulation.contracts import Action, EventKind, Hero, Kind, Records
+from simulation.movement import at_home
 
 
 @njit(cache=True)
 def price(hero: int, action: int, rules: np.void) -> tuple[float, int]:
     """The mana that an ability costs, and the ticks until it is ready again."""
-    first = action == Action.ABILITY_1
+    if action == Action.SELF_HEAL:
+        return rules["renew_mana"], rules["renew_cooldown"]
+    if action == Action.AREA_HEAL:
+        return rules["wellspring_mana"], rules["wellspring_cooldown"]
     if hero == Hero.BASTION:
-        if first:
+        if action == Action.ABILITY_1:
             return rules["quake_mana"], rules["quake_cooldown"]
-        return rules["bulwark_mana"], rules["bulwark_cooldown"]
+        if action == Action.ABILITY_2:
+            return rules["bulwark_mana"], rules["bulwark_cooldown"]
+        return rules["avalanche_mana"], rules["avalanche_cooldown"]
     if hero == Hero.WILLOW:
-        if first:
+        if action == Action.ABILITY_1:
             return rules["snare_mana"], rules["snare_cooldown"]
-        return rules["mend_mana"], rules["mend_cooldown"]
-    if first:
+        if action == Action.ABILITY_2:
+            return rules["mend_mana"], rules["mend_cooldown"]
+        return rules["wildbloom_mana"], rules["wildbloom_cooldown"]
+    if action == Action.ABILITY_1:
         return rules["lance_mana"], rules["lance_cooldown"]
-    return rules["slipstep_mana"], rules["slipstep_cooldown"]
+    if action == Action.ABILITY_2:
+        return rules["slipstep_mana"], rules["slipstep_cooldown"]
+    return rules["lancefall_mana"], rules["lancefall_cooldown"]
 
 
 @njit(cache=True)
@@ -50,10 +63,38 @@ def missile(hero: int, rules: np.void) -> tuple[float, float, float, float]:
 
 
 @njit(cache=True)
+def ready_at(unit: np.void, action: int) -> int:
+    """The tick from which an ability can be used again."""
+    if action == Action.ABILITY_1:
+        return int(unit["ability_1_ready"])
+    if action == Action.ABILITY_2:
+        return int(unit["ability_2_ready"])
+    if action == Action.ULTIMATE:
+        return int(unit["ultimate_ready"])
+    return int(unit["self_heal_ready"] if action == Action.SELF_HEAL else unit["area_heal_ready"])
+
+
+@njit(cache=True)
 def is_ready(unit: np.void, action: int, rules: np.void, tick: int) -> bool:
+    if action == Action.ULTIMATE and unit["level"] < rules["ultimate_level"]:
+        return False
     mana, _ = price(unit["hero"], action, rules)
-    ready = unit["ability_1_ready"] if action == Action.ABILITY_1 else unit["ability_2_ready"]
-    return bool(tick >= ready and unit["mana"] >= mana)
+    return bool(tick >= ready_at(unit, action) and unit["mana"] >= mana)
+
+
+@njit(cache=True)
+def is_aimed(hero: int, action: int) -> bool:
+    """Whether an ability needs a direction, or a place. The others work around the hero."""
+    if action == Action.ABILITY_1 or action == Action.ULTIMATE:
+        return hero != (Hero.BASTION if action == Action.ABILITY_1 else Hero.WILLOW)
+    return bool(action == Action.ABILITY_2 and hero == Hero.KESTREL)
+
+
+@njit(cache=True)
+def can_recall(unit: np.void, rules: np.void, tick: int) -> bool:
+    """Not while it already does, not in the air, and not where it would lead to."""
+    busy = unit["recall_at"] > 0 or tick < unit["dash_until"]
+    return bool(unit["hp"] > 0.0 and not busy and not at_home(unit, rules))
 
 
 @njit(cache=True)
@@ -67,63 +108,152 @@ def cast(
     slot: int,
     command: np.void,
 ) -> None:
-    """Use an ability if it is ready, paid for, and aimed where it needs a direction."""
+    """Use an ability if it is ready, paid for, aimed where it needs that, and of any use."""
     me, action = entities[slot], command["action"]
-    kind, first = me["hero"], action == Action.ABILITY_1
+    hero = me["hero"]
     if me["hp"] <= 0.0 or not is_ready(me, action, rules, tick):
         return
-    aim = math.sqrt(command["aim_x"] ** 2 + command["aim_y"] ** 2)
-    if aim == 0.0 and (kind == Hero.KESTREL or (kind == Hero.WILLOW and first)):
+    far = math.sqrt(command["aim_x"] ** 2 + command["aim_y"] ** 2)
+    if is_aimed(hero, action) and far == 0.0:
         return
-    x, y = command["aim_x"] / max(aim, 1e-300), command["aim_y"] / max(aim, 1e-300)
-    if kind == Hero.KESTREL and not first and tick < me["rooted_until"]:
+    if tick < me["rooted_until"] and leaps(hero, action):
         return
-    mana, cooldown = price(kind, action, rules)
+    if action in (Action.SELF_HEAL, Action.AREA_HEAL) and not heals(entities, rules, slot, action):
+        return
+    x, y = command["aim_x"] / max(far, 1e-300), command["aim_y"] / max(far, 1e-300)
+    mana, cooldown = price(hero, action, rules)
     me["mana"] -= mana
     emit(log, EventKind.CAST, slot, -1, float(action))
-    if first:
+    if action == Action.ABILITY_1:
         me["ability_1_ready"] = tick + cooldown
         me["locked_until"] = tick + 1 + rules["attack_lock"]
-        if kind == Hero.BASTION:
-            quake(entities, hits, log, rules, tick, slot)
+        if hero == Hero.BASTION:
+            reach = me["radius"] + rules["quake_radius"]
+            amount, stun = rules["quake_damage"] + growth(me, rules), rules["quake_stun"]
+            strike(entities, hits, log, rules, tick, slot, me["x"], me["y"], reach, amount, stun, 0)
         else:
             shot = projectiles[slot]
             shot["x"], shot["y"] = me["x"], me["y"]
-            shot["aim_x"], shot["aim_y"], shot["left"] = x, y, missile(kind, rules)[1]
-        return
-    me["ability_2_ready"] = tick + cooldown
-    if kind == Hero.BASTION:
-        me["shield"], me["shield_until"] = rules["bulwark_shield"], tick + 1 + rules["bulwark_time"]
-    elif kind == Hero.WILLOW:
-        mend(entities, log, rules, slot)
+            shot["aim_x"], shot["aim_y"], shot["left"] = x, y, missile(hero, rules)[1]
+    elif action == Action.ABILITY_2:
+        me["ability_2_ready"] = tick + cooldown
+        if hero == Hero.BASTION:
+            me["shield"] = rules["bulwark_shield"]
+            me["shield_until"] = tick + 1 + rules["bulwark_time"]
+        elif hero == Hero.WILLOW:
+            best = weakest_ally(entities, rules, slot)
+            heal(entities, log, slot, best, rules["mend_amount"] + growth(me, rules))
+        else:
+            dash(me, x, y, rules["slipstep_distance"], rules["slipstep_time"], tick)
+            # A hero has only one Lance in the air: the next one waits until the last has landed.
+            flight = projectiles[slot]["left"] / (rules["lance_speed"] * DT)
+            me["ability_1_ready"] = tick + math.ceil(flight)
+    elif action == Action.ULTIMATE:
+        me["ultimate_ready"] = tick + cooldown
+        begin_ultimate(me, x, y, far, rules, tick)
+    elif action == Action.SELF_HEAL:
+        me["self_heal_ready"] = tick + cooldown
+        heal(entities, log, slot, slot, rules["renew_share"] * me["max_hp"])
     else:
-        me["dash_until"] = tick + 1 + rules["slipstep_time"]
-        step = rules["slipstep_distance"] / rules["slipstep_time"]
-        me["dash_x"], me["dash_y"] = x * step, y * step
-        # A hero has only one Lance in the air, so the next one waits until the last has landed.
-        flight = projectiles[slot]["left"] / (rules["lance_speed"] * DT)
-        me["ability_1_ready"] = tick + math.ceil(flight)
+        me["area_heal_ready"] = tick + cooldown
+        for other in range(len(entities)):
+            if is_friend(entities, slot, other, me["x"], me["y"], rules["wellspring_radius"]):
+                share = rules["wellspring_share"] * entities[other]["max_hp"]
+                heal(entities, log, slot, other, share)
 
 
 @njit(cache=True)
-def quake(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int, slot: int) -> None:
+def leaps(hero: int, action: int) -> bool:
+    """Whether the hero leaves its place with this ability, which roots prevent."""
+    if hero == Hero.KESTREL:
+        return bool(action == Action.ABILITY_2)
+    return bool(hero == Hero.BASTION and action == Action.ULTIMATE)
+
+
+@njit(cache=True)
+def dash(me: np.void, x: float, y: float, distance: float, ticks: int, tick: int) -> None:
+    me["dash_until"] = tick + 1 + ticks
+    me["dash_x"], me["dash_y"] = x * (distance / ticks), y * (distance / ticks)
+
+
+@njit(cache=True)
+def begin_ultimate(me: np.void, x: float, y: float, far: float, rules: np.void, tick: int) -> None:
+    """Note where it works and until when. The rest happens in `ultimates.py`."""
+    if me["hero"] == Hero.BASTION:
+        far, ticks = min(far, rules["avalanche_range"]), rules["avalanche_time"]
+        dash(me, x, y, far, ticks, tick)
+    elif me["hero"] == Hero.WILLOW:
+        far, ticks = 0.0, rules["wildbloom_time"]
+    else:
+        far, ticks = min(far, rules["lancefall_range"]), rules["lancefall_time"]
+    me["ultimate_x"], me["ultimate_y"] = me["x"] + x * far, me["y"] + y * far
+    me["ultimate_until"] = tick + ticks
+    if me["hero"] != Hero.BASTION:
+        me["locked_until"] = tick + 1 + rules["attack_lock"]
+
+
+@njit(cache=True)
+def touches(unit: np.void, x: float, y: float, radius: float) -> bool:
+    """Whether a body reaches into a circle on the ground."""
+    reach = radius + unit["radius"]
+    return bool((unit["x"] - x) ** 2 + (unit["y"] - y) ** 2 <= reach**2)
+
+
+@njit(cache=True)
+def strike(
+    entities: Records,
+    hits: Hits,
+    log: Log,
+    rules: np.void,
+    tick: int,
+    slot: int,
+    x: float,
+    y: float,
+    radius: float,
+    amount: float,
+    stun: int,
+    root: int,
+) -> None:
+    """Hurt every enemy in a circle, and hold it for so many ticks."""
     for other in range(len(entities)):
-        if can_be_struck(entities, slot, other) and (
-            gap(entities[slot], entities[other]) <= rules["quake_radius"]
-        ):
-            amount = rules["quake_damage"] + growth(entities[slot], rules)
+        if can_be_struck(entities, slot, other) and touches(entities[other], x, y, radius):
             hit(entities, hits, log, rules, tick, slot, other, amount)
-            hits[2][other] = max(hits[2][other], rules["quake_stun"])
+            hits[2][other] = max(hits[2][other], stun)
+            hits[3][other] = max(hits[3][other], root)
 
 
 @njit(cache=True)
-def mend(entities: Records, log: Log, rules: np.void, slot: int) -> None:
-    """Heal whoever has the smallest share of hp left among the near heroes of the own team."""
-    best = weakest_ally(entities, rules, slot)
-    amount = rules["mend_amount"] + growth(entities[slot], rules)
-    ally = entities[best]
-    ally["hp"] = min(ally["hp"] + amount, ally["max_hp"])
-    emit(log, EventKind.HEAL, slot, best, amount)
+def is_friend(entities: Records, slot: int, other: int, x: float, y: float, radius: float) -> bool:
+    """A living hero or minion of the own team in a circle. May be the hero itself."""
+    unit = entities[other]
+    return bool(
+        unit["hp"] > 0.0
+        and unit["team"] == entities[slot]["team"]
+        and unit["kind"] in (Kind.HERO, Kind.MINION)
+        and touches(unit, x, y, radius)
+    )
+
+
+@njit(cache=True)
+def heal(entities: Records, log: Log, slot: int, other: int, amount: float) -> None:
+    unit = entities[other]
+    hp = min(unit["hp"] + amount, unit["max_hp"])
+    if hp > unit["hp"]:
+        emit(log, EventKind.HEAL, slot, other, hp - unit["hp"])
+        unit["hp"] = hp
+
+
+@njit(cache=True)
+def heals(entities: Records, rules: np.void, slot: int, action: int) -> bool:
+    """Whether Renew or Wellspring would heal anybody. If not, it stays ready."""
+    me = entities[slot]
+    if action == Action.SELF_HEAL:
+        return bool(me["hp"] < me["max_hp"])
+    for other in range(len(entities)):
+        hurt = entities[other]["hp"] < entities[other]["max_hp"]
+        if hurt and is_friend(entities, slot, other, me["x"], me["y"], rules["wellspring_radius"]):
+            return True
+    return False
 
 
 @njit(cache=True)

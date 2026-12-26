@@ -7,11 +7,12 @@ const LEGS := [
 	"root", "hips", "upperleg.l", "lowerleg.l", "foot.l", "toes.l", "upperleg.r", "lowerleg.r",
 	"foot.r", "toes.r",
 ]
-const STATES := ["idle", "run", "cheer", "death"]
+const STATES := ["idle", "run", "cheer", "death", "recall"]  ## only heroes have the last one
 const FASTEST := 9.0  ## body lengths a second, more is only a blur
 const FLINCH := 0.5  ## seconds from one flinch to the next
 
 var _skeleton: Skeleton3D
+var _states: Array
 var _hips := 0
 var _spine := 0
 var _arms := AnimationNodeAnimation.new()
@@ -25,8 +26,10 @@ func _init(model: Node3D) -> void:
 	_skeleton = model.find_children("*", "Skeleton3D")[0]
 	_hips = _skeleton.find_bone("hips")
 	_spine = _skeleton.find_bone("spine")
-	for title: String in ["idle", "run", "cheer"]:
-		player.get_animation(title).loop_mode = Animation.LOOP_LINEAR
+	_states = STATES.filter(player.has_animation)
+	for title: String in _states:
+		if title != "death":
+			player.get_animation(title).loop_mode = Animation.LOOP_LINEAR
 	add_animation_library("", player.get_animation_library(""))
 	root_node = ^".."
 	callback_mode_process = ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -37,20 +40,20 @@ func _init(model: Node3D) -> void:
 	advance(randf())  # not all in step
 
 
-## idle, run, cheer and death: one of them. Over it an attack, first the arms, then the legs. Over
+## One of the states. Over it an attack, first the arms, then the legs. Over
 ## all that, a flinch.
 func _plan(skeleton: String) -> AnimationNodeBlendTree:
 	var plan := AnimationNodeBlendTree.new()
 	var body := AnimationNodeTransition.new()
 	body.xfade_time = 0.15
-	for i in STATES.size():
-		body.add_input(STATES[i])
-		plan.add_node(STATES[i], _clip(STATES[i]))
+	for i in _states.size():
+		body.add_input(_states[i])
+		plan.add_node(_states[i], _clip(_states[i]))
 	plan.add_node("body", body)
-	for i in STATES.size():
-		plan.add_node(STATES[i] + "_pace", AnimationNodeTimeScale.new())
-		plan.connect_node(STATES[i] + "_pace", 0, STATES[i])
-		plan.connect_node("body", i, STATES[i] + "_pace")
+	for i in _states.size():
+		plan.add_node(_states[i] + "_pace", AnimationNodeTimeScale.new())
+		plan.connect_node(_states[i] + "_pace", 0, _states[i])
+		plan.connect_node("body", i, _states[i] + "_pace")
 	var arms := _over(0.05, 0.15)
 	var legs := _over(0.05, 0.12)
 	for i in _skeleton.get_bone_count():

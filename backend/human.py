@@ -15,7 +15,7 @@ from simulation import Action, MatchState
 from simulation.combat import can_attack
 
 ARRIVED = 0.2  # near enough to a clicked point
-ABILITIES = {"ability_1": Action.ABILITY_1, "ability_2": Action.ABILITY_2}
+ABILITIES = {action.name.lower(): action for action in Action if action >= Action.ABILITY_1}
 
 
 class OrderError(ValueError):
@@ -47,6 +47,8 @@ class Human:
             self._target, self._spawned_at, self._walk_to = slot, spawned_at, None
         elif isinstance(kind, str) and kind in ABILITIES:
             self._cast = (ABILITIES[kind], *_point(message))
+            if self._cast[0] == Action.RECALL:  # whoever still wants to go somewhere breaks it
+                self._walk_to, self._target = None, -1
         else:
             raise OrderError(f"unknown order: {kind!r}")
 
@@ -70,7 +72,7 @@ class Human:
                 self._walk_to = None
             else:
                 _walk(command, match, me, *self._walk_to)
-        else:  # standing around: hit whatever comes into reach
+        elif me["recall_at"] == 0:  # standing around: hit whatever comes into reach
             near = int(best_target(units, seat.slot))
             if near >= 0:
                 command["action"], command["target"] = Action.ATTACK, near

@@ -3,6 +3,9 @@
 A decision has three parts: a direction to walk, an action, and a target for that action. The target
 is a row of the enemy units in the observation. Masks remove what cannot work: what the rules
 forbid, and a Lance at someone beyond its range. They never remove what is merely a bad idea.
+
+With one exception: whoever has chosen Recall sees it through, unless it is hit. An agent that tries
+things out would otherwise have to stand still by chance fifteen times in a row to come home once.
 """
 
 import math
@@ -12,7 +15,14 @@ import numpy.typing as npt
 from numba import njit
 
 from environment.observation import Slots
-from simulation.abilities import can_be_struck, is_ready, missile
+from simulation.abilities import (
+    can_be_struck,
+    can_recall,
+    heals,
+    is_aimed,
+    is_ready,
+    missile,
+)
 from simulation.combat import can_attack, gap
 from simulation.config import DECISION_TICKS
 from simulation.contracts import Action, Hero, Records
@@ -53,34 +63,58 @@ def find_masks(
     """
     moves[:], actions[:], targets[:, :] = False, False, False
     moves[0] = actions[Action.NONE] = True
-    targets[Action.NONE, 0] = targets[Action.ABILITY_2, 0] = True
     me, deadline = entities[slot], tick + DECISION_TICKS
-    if me["hp"] <= 0.0:
-        targets[Action.ATTACK, 0] = targets[Action.ABILITY_1, 0] = True
+    if me["hp"] <= 0.0 or me["recall_at"] > 0:
+        targets[:, 0] = True
         return
     moves[:] = True
-    _, reach, size, _ = missile(me["hero"], rules)
-    near = False  # someone whom an ability without a target would strike
+    hero = me["hero"]
+    near = False  # someone whom Quake would strike
     for row in range(len(enemies)):
         other = enemies[row]
         if other < 0:
             continue
         enemy = entities[other]
-        near |= can_be_struck(entities, slot, other) and gap(me, enemy) <= rules["quake_radius"]
         targets[Action.ATTACK, row] = can_attack(entities, slot, other)
-        targets[Action.ABILITY_1, row] = (
-            can_be_struck(entities, slot, other) and gap(me, enemy) + me["radius"] <= reach + size
-        )
-    if me["hero"] == Hero.BASTION:
-        targets[Action.ABILITY_1, 0] = near
+        if not can_be_struck(entities, slot, other):
+            continue
+        near |= gap(me, enemy) <= rules["quake_radius"]
+        for kind in (Action.ABILITY_1, Action.ULTIMATE):
+            near_enough = gap(me, enemy) <= reach(me, kind, rules)
+            targets[kind, row] = near_enough and takes_target(hero, kind)
     actions[Action.ATTACK] = me["attack_ready"] < deadline and targets[Action.ATTACK].any()
-    actions[Action.ABILITY_1] = (
-        is_ready(me, Action.ABILITY_1, rules, deadline - 1) and targets[Action.ABILITY_1].any()
-    )
-    actions[Action.ABILITY_2] = is_ready(me, Action.ABILITY_2, rules, deadline - 1)
-    for action in (Action.ATTACK, Action.ABILITY_1):
+    for action in range(Action.ABILITY_1, Action.RECALL):
+        useful = True
+        if takes_target(hero, action):
+            useful = targets[action].any()
+        elif action == Action.ABILITY_1:
+            useful = near
+        elif action in (Action.SELF_HEAL, Action.AREA_HEAL):
+            useful = heals(entities, rules, slot, action)
+        actions[action] = useful and is_ready(me, action, rules, deadline - 1)
+    actions[Action.RECALL] = can_recall(me, rules, tick)
+    for action in range(len(targets)):
         if not targets[action].any():
-            targets[action, 0] = True  # never read: the action itself is masked
+            targets[action, 0] = True  # nothing to choose: there is no target, or the mask is off
+
+
+@njit(cache=True)
+def takes_target(hero: int, action: int) -> bool:
+    """Whether a decision for this action names an enemy. Slipstep goes where the hero walks."""
+    if action == Action.ATTACK:
+        return True
+    return is_aimed(hero, action) and action != Action.ABILITY_2
+
+
+@njit(cache=True)
+def reach(me: np.void, action: int, rules: np.void) -> float:
+    """How wide the gap to an enemy can be for an ability with a target to touch it."""
+    if action == Action.ABILITY_1:
+        _, far, size, _ = missile(me["hero"], rules)
+        return far + size - float(me["radius"])
+    if me["hero"] == Hero.BASTION:
+        return float(rules["avalanche_range"] + rules["avalanche_radius"])
+    return float(rules["lancefall_range"] + rules["lancefall_radius"] - me["radius"])
 
 
 @njit(cache=True)
@@ -100,11 +134,11 @@ def give_order(
     command["move_x"], command["move_y"] = x * forward, y * forward
     command["aim_x"], command["aim_y"] = 0.0, 0.0
     command["action"], command["target"] = action, -1
-    if action == Action.ABILITY_1 and me["hero"] == Hero.BASTION:
-        return  # Quake strikes everyone around
-    if action == Action.ABILITY_2:  # Slipstep goes where the hero is walking
+    if action == Action.ABILITY_2:
         command["aim_x"], command["aim_y"] = command["move_x"], command["move_y"]
-    elif action in (Action.ATTACK, Action.ABILITY_1):
+    elif action == Action.RECALL:
+        command["move_x"], command["move_y"] = 0.0, 0.0
+    elif takes_target(me["hero"], action):
         other = enemies[target]
         if other < 0:
             command["action"] = Action.NONE
@@ -138,7 +172,7 @@ def read_order(
     if not actions[action]:
         return
     decision[1] = action
-    if action not in (Action.ATTACK, Action.ABILITY_1):
+    if not takes_target(me["hero"], action):
         return
     best = -np.inf
     for row in range(len(enemies)):

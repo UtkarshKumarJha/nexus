@@ -9,16 +9,17 @@ import math
 import numpy as np
 from numba import njit
 
-from simulation.abilities import cast, fly
+from simulation.abilities import can_recall, cast, fly
 from simulation.combat import Hits, Log, attack, emit, settle
 from simulation.config import DT
 from simulation.contracts import Action, EventKind, Kind, Outcome, Records, Team
 from simulation.creatures import creatures_fight_back, creatures_rest
 from simulation.levels import share_experience
 from simulation.minions import minions_and_creatures_walk, minions_choose, spawn_wave
-from simulation.movement import heroes_walk, resolve, side
+from simulation.movement import at_home, heroes_walk, resolve, side
 from simulation.passives import groves_breath
 from simulation.towers import towers_choose, towers_defend
+from simulation.ultimates import ultimates_work
 
 
 @njit(cache=True)
@@ -51,6 +52,7 @@ def advance(
     heroes_act(entities, projectiles, commands, hits, log, rules, tick)
     others_act(entities, hits, log, rules, tick)
     fly(entities, projectiles, hits, log, rules, tick)
+    ultimates_work(entities, len(commands), hits, log, rules, tick)
     settle(entities, hits, log, rules, tick)
     share_experience(entities, log, rules)
     towers_defend(entities, log)
@@ -66,7 +68,7 @@ def check_commands(commands: Records, units: int) -> None:
             if not math.isfinite(name):
                 raise ValueError("move and aim must be finite")
         action = command["action"]
-        if action < Action.NONE or action > Action.ABILITY_2:
+        if action < Action.NONE or action > Action.RECALL:
             raise ValueError("unknown action")
         if action == Action.ATTACK and not 0 <= command["target"] < units:
             raise ValueError("target is not an entity slot")
@@ -86,9 +88,10 @@ def revive_and_recover(entities: Records, heroes: int, log: Log, rules: np.void,
                 hero["stunned_until"] = hero["rooted_until"] = hero["shield_until"] = tick
                 emit(log, EventKind.RESPAWN, -1, slot, 0.0)
             continue
-        rate = 0.0
-        if math.sqrt((hero["x"] - home_x) ** 2 + hero["y"] ** 2) <= rules["fountain_radius"]:
-            rate = rules["fountain_rate"]
+        if 0 < hero["recall_at"] <= tick:
+            hero["x"], hero["y"], hero["recall_at"] = home_x, side(hero), 0
+            emit(log, EventKind.RECALL, slot, slot, 0.0)
+        rate = rules["fountain_rate"] if at_home(hero, rules) else 0.0
         hp = hero["hp"] + (rate + groves_breath(entities, slot, rules)) * hero["max_hp"] * DT
         mana = hero["mana"] + (rate * hero["max_mana"] + rules["mana_regen"]) * DT
         hero["hp"], hero["mana"] = min(hp, hero["max_hp"]), min(mana, hero["max_mana"])
@@ -111,6 +114,11 @@ def heroes_act(
         if command["action"] == Action.ATTACK:
             if attack(entities, hits, log, rules, tick, slot, command["target"]):
                 entities[slot]["locked_until"] = tick + 1 + rules["attack_lock"]
+        elif command["action"] == Action.RECALL:
+            stands = command["move_x"] == 0.0 and command["move_y"] == 0.0
+            if stands and can_recall(entities[slot], rules, tick):
+                entities[slot]["recall_at"] = tick + rules["recall_time"]
+                emit(log, EventKind.CAST, slot, -1, float(command["action"]))
         elif command["action"] != Action.NONE:
             cast(entities, projectiles, hits, log, rules, tick, slot, command)
 

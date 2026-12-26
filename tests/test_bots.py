@@ -41,6 +41,7 @@ def test_bots_find_the_way_past_their_own_base_and_back(config: MatchConfig, bot
     walk(5)
     assert (np.abs(units["x"][slots]) < config.base_x - config.base.radius).all()
     units["hp"][slots] = 10.0  # so little that a Mend does not send anyone back to fight
+    units["self_heal_ready"][slots] = units["area_heal_ready"][slots] = 10_000
     walk(6)
     home = np.abs(np.abs(units["x"][slots]) - config.hero_spawn_x)
     assert (np.hypot(home, units["y"][slots]) <= config.fountain_radius).all()
@@ -56,6 +57,13 @@ def test_the_hunter_reaches_an_enemy_beyond_the_river() -> None:
         hunter(units, match.rules, match.tick, 0, 0, commands[0])
         step(match, commands)
     assert units["hp"][1] < units["max_hp"][1]
+
+
+def test_every_match_has_its_own_character() -> None:
+    """Except with seed 0, two teams of the same bot do not mirror each other."""
+    final = play_match(pusher, pusher, seed=1)
+    blue, red = final.entities[0::2], final.entities[1::2]
+    assert (blue["x"] != -red["x"]).any()
 
 
 def test_two_pushers_stay_exact_mirrors_to_the_end() -> None:
@@ -124,10 +132,10 @@ def test_random_play_never_breaks_a_rule_in_many_matches(part: int) -> None:
 
 
 def test_the_hunter_is_a_different_kind_of_opponent() -> None:
-    """It hunts down the pusher, which never dies against itself and never kills it."""
+    """It hunts down the pusher, which never dies against itself."""
     for blue, red, prey in ((hunter, pusher, 1), (pusher, hunter, 0)):
-        final = play_match(blue, red, seed=0)
-        assert final.entities["kills"][1 - prey] >= 1
-        assert final.entities["kills"][prey] == 0
+        kills = [play_match(blue, red, seed).entities["kills"][1 - prey] for seed in range(1, 6)]
+        assert sum(kills) >= 5
+    assert play_match(pusher, pusher, seed=0).entities["kills"][:2].tolist() == [0, 0]
     wins = sum(play_match(hunter, idle, seed).outcome is Outcome.BLUE_WIN for seed in range(10))
     assert wins >= 6

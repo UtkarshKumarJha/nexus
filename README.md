@@ -59,7 +59,7 @@ What they are still bad at:
 </tr>
 <tr>
 <td><img src="docs/images/base-attack.webp" alt="A blue agent and its minions at the red base"><br><b>Break the base.</b> The tower has fallen. The minions go first, because the base shoots further than you do.</td>
-<td><img src="docs/images/player.webp" alt="The view of a player with the ring that shows their reach"><br><b>Your seat.</b> What you see when you play: the ring is your reach, Q and W are your abilities.</td>
+<td><img src="docs/images/player.webp" alt="The view of a player with the ring that shows their reach"><br><b>Your seat.</b> What you see when you play: the ring is your reach, and your abilities wait in the corner.</td>
 </tr>
 </table>
 
@@ -71,6 +71,14 @@ What they are still bad at:
 |---|---|---|
 | **Lance** | Q | Flies straight and hits the first enemy in its path. It can be dodged |
 | **Slipstep** | W | A short dash, to dodge, chase or flee. It also makes Lance ready again |
+| **Lancefall** | R | The ultimate, from level 3: lances rain on a place for two seconds |
+| **Renew** | D | Heals you by a quarter |
+| **Wellspring** | F | Heals you and everybody of your team close by, minions too |
+| **Recall** | B | Stand still for three seconds, and you are at home. A single hit ends it |
+
+![Three ultimates above: lances rain, a giant lands, a garden grows. Below: two heals, and the circle of a recall](docs/images/abilities.webp)
+
+*Above, the ultimates of the three heroes: Lancefall, Avalanche and Wildbloom. Below: Renew, Wellspring and Recall.*
 
 Destroy the tower to open the enemy base, then destroy the base. Both shoot further than you do, so let your minions go first. If time runs out, the healthier buildings win. [All rules and numbers](docs/GAME_DESIGN.md)
 
@@ -89,11 +97,11 @@ The rules, the code, the shaders, the painted worlds and all characters are orig
 </tr>
 </table>
 
-| Hero | Role | Abilities | Also |
-|---|---|---|---|
-| **Kestrel** | Fragile, fights from afar | **Lance** and **Slipstep**, as in a duel | Hits wounded targets harder |
-| **Bastion** | Sturdy protector | **Quake** hurts and stuns everyone around it. **Bulwark** absorbs damage | Takes less damage when wounded |
-| **Willow** | Supporter | **Snare** holds an enemy in place. **Mend** heals the ally in most need | Heals teammates close by |
+| Hero | Role | Abilities | Ultimate | Also |
+|---|---|---|---|---|
+| **Kestrel** | Fragile, fights from afar | **Lance** and **Slipstep**, as in a duel | **Lancefall** rains on a place | Hits wounded targets harder |
+| **Bastion** | Sturdy protector | **Quake** hurts and stuns everyone around it. **Bulwark** absorbs damage | **Avalanche** leaps into the enemies and stuns them | Takes less damage when wounded |
+| **Willow** | Supporter | **Snare** holds an enemy in place. **Mend** heals the ally in most need | **Wildbloom** holds enemies and heals its team in a garden | Heals teammates close by |
 
 Scripted bots play here. Trained teams come after the duel.
 
@@ -124,7 +132,9 @@ Press **Enter** in the client to take your seat.
 | Input | Does |
 |---|---|
 | Right click | Walk, or attack what you clicked |
-| Q, W | The hero's two abilities, towards the pointer |
+| Q, W, R | The hero's two abilities and its ultimate, towards the pointer |
+| D, F | Heal yourself, or everybody around you |
+| B | Recall: go home, if nobody hits you for three seconds |
 | S | Stop |
 | 1 to 9, 0 | Follow a hero, or show the whole map |
 | Escape | Back to your hero, or to the action |

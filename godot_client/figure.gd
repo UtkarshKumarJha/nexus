@@ -17,6 +17,8 @@ const HALO := preload("res://shaders/halo.gdshader")
 const TURN := 14.0  ## how fast a figure turns
 const FLASH := 0.14
 const AIMS := 1.1  ## seconds that a character keeps aiming: a little longer than from shot to shot
+const CASTS := {1: "ability_1", 2: "ability_2", 3: "ultimate", 4: "heal", 5: "heal"}  ## and the clip of each
+const HOVERS := 0.55  ## how high a hero has risen when it leaves for home
 const BEHIND := 1.8  ## what is further around than this is aimed at while running backwards
 
 ## What each unit looks like. A cast in `whole` moves the legs too, even on the run.
@@ -27,11 +29,11 @@ const LOOKS := {
 	},
 	"bastion": {
 		"model": "res://assets/characters/bastion.glb", "size": 1.3, "face": 2.16,
-		"skin": "res://assets/characters/bastion.webp", "whole": ["ability_1", "ability_2"],
+		"skin": "res://assets/characters/bastion.webp", "whole": ["ability_1", "ability_2", "ultimate"],
 	},
 	"willow": {
 		"model": "res://assets/characters/willow.glb", "size": 1.16, "face": 2.16,
-		"skin": "res://assets/characters/willow.webp", "whole": ["ability_1", "ability_2"],
+		"skin": "res://assets/characters/willow.webp", "whole": ["ability_1", "ability_2", "ultimate"],
 		"muzzle": Vector3(0, 2.2, 1.5),  # the light in her staff
 	},
 	"minion": {
@@ -51,6 +53,8 @@ const LOOKS := {
 		"skin": "res://assets/characters/warden.webp",
 	},
 }
+static var recall_time := 3.0  ## as the server says
+var lift := 0.0  ## how high it is in the air, on a leap
 var height := 2.2  ## where the bar above it belongs
 var face := 1.8  ## how high its eyes are
 var muzzle := Vector3(0, 1.2, 0)  ## where its shots begin, before it turns
@@ -74,6 +78,8 @@ var _crystal: Node3D
 var _shield: Node3D
 var _power: Node3D
 var _thorns: Node3D
+var _way_home: Node3D
+var _leaving := false  ## for home
 
 
 func _init(unit: Dictionary) -> void:
@@ -91,7 +97,8 @@ func _init(unit: Dictionary) -> void:
 		_shield = _at(1.1, Shapes.bubble(1.45, Color(Palette.PALE[team], 0.9)))
 		_power = _at(0.06, Shapes.ring(1.3, Palette.GOLD, 0.05, 0.8, 8.0))
 		_thorns = Shapes.thing(Shapes.thorns(), THINGS)
-		for extra: Node3D in [_shield, _power, _thorns]:
+		_way_home = _build_way_home(Palette.TEAM[team])
+		for extra: Node3D in [_shield, _power, _thorns, _way_home]:
 			extra.hide()
 			add_child(extra)
 
@@ -169,6 +176,44 @@ func _build_castle(team: int, unit: Dictionary) -> void:
 	add_child(_shield)
 
 
+## A circle of signs, a pillar of light, and sparks that rise in it.
+func _build_way_home(color: Color) -> Node3D:
+	var whole := Node3D.new()
+	var circle := ShaderMaterial.new()
+	circle.shader = preload("res://shaders/recall.gdshader")
+	circle.set_shader_parameter("color", color)
+	whole.add_child(_at(0.07, Shapes.thing(Effects._plane(4.2), circle)))
+	var tube := CylinderMesh.new()
+	tube.top_radius = 1.5
+	tube.bottom_radius = 1.3
+	tube.height = 6.0
+	tube.cap_top = false
+	tube.cap_bottom = false
+	var light := ShaderMaterial.new()
+	light.shader = Effects.BEAM
+	light.set_shader_parameter("color", color)
+	light.set_shader_parameter("picture", PATTERN)
+	whole.add_child(_at(3.0, Shapes.thing(tube, light)))
+	var sparks := Effects.steady(Effects._cloud(Effects.GLINT, color, 20, 1.2, 0.4), 1.3)
+	sparks.gravity = Vector3(0, 4.5, 0)
+	sparks.emitting = false
+	whole.add_child(_at(0.1, sparks))
+	return whole
+
+
+## How far a recall is: the light grows, and the hero rises in it.
+func _leave(left: float, delta: float) -> void:
+	_leaving = left > 0.0
+	var done := 1.0 - left / recall_time if _leaving else 0.0
+	_grow(_way_home, _leaving, Vector3.ONE, 5.0 * delta)
+	_way_home.get_child(2).emitting = _leaving
+	if _leaving:
+		_way_home.get_child(0).material_override.set_shader_parameter("done", done)
+		_way_home.get_child(1).material_override.set_shader_parameter("left", 0.3 + 1.1 * done * done)
+	var high := lift + HOVERS * smoothstep(0.0, 1.0, done)
+	_model.position.y = high if lift > 0.0 else lerpf(_model.position.y, high, 1.0 - exp(-12.0 * delta))
+
+
 static func _at(y: float, node: Node3D) -> Node3D:
 	node.position.y = y
 	return node
@@ -190,6 +235,9 @@ func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, speed: float, g
 		return
 	if _motion == null:
 		return
+	if unit.kind == "hero":
+		_leave(unit.recall, delta)
+		_shield.position.y = 1.1 + lift
 	_stand_or_run(atan2(ahead.x, ahead.y), speed / _look.size, delta)
 	_move(delta)
 	if unit.kind == "hero":
@@ -212,7 +260,7 @@ func _stand_or_run(way: float, pace: float, delta: float) -> void:
 	_aiming -= delta
 	var twist := 0.0
 	if pace == 0.0:
-		_motion.be("cheer" if cheers else "idle")
+		_motion.be("recall" if _leaving else "cheer" if cheers else "idle")
 		if _aiming > 0.0:
 			way = _aim
 	else:
@@ -255,8 +303,8 @@ func attack(at: Vector2) -> void:
 
 
 func cast(ability: int, at: Vector2) -> void:
-	if _motion:
-		_act("ability_%d" % ability, at)
+	if _motion and ability in CASTS:
+		_act(CASTS[ability], at)
 
 
 ## Where its shots leave from, in the world.

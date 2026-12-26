@@ -11,7 +11,7 @@ import numpy.typing as npt
 from numba import njit
 
 from simulation.config import DT
-from simulation.contracts import NEUTRAL, Kind, Records, Team
+from simulation.contracts import NEUTRAL, Action, Kind, Records, Team
 from simulation.lanes import nearest_lane, river_x
 
 
@@ -19,6 +19,13 @@ from simulation.lanes import nearest_lane, river_x
 def side(unit: np.void) -> float:
     """The sign of x on this unit's half of the map."""
     return 1.0 if unit["team"] == Team.RED else -1.0
+
+
+@njit(cache=True)
+def at_home(hero: np.void, rules: np.void) -> bool:
+    """In the fountain, where its team heals."""
+    away = math.sqrt((hero["x"] - rules["hero_spawn_x"] * side(hero)) ** 2 + hero["y"] ** 2)
+    return bool(away <= rules["fountain_radius"])
 
 
 @njit(cache=True)
@@ -57,6 +64,9 @@ def held(unit: np.void, tick: int) -> bool:
 def heroes_walk(entities: Records, commands: Records, tick: int) -> None:
     for slot in range(len(commands)):
         hero, command = entities[slot], commands[slot]
+        walks = command["move_x"] != 0.0 or command["move_y"] != 0.0
+        if walks or command["action"] not in (Action.NONE, Action.RECALL):
+            hero["recall_at"] = 0
         if hero["hp"] <= 0.0 or held(hero, tick):
             continue
         if tick < hero["dash_until"]:

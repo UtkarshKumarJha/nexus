@@ -110,6 +110,7 @@ def settle(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int) -
         total = damage[slot, Team.BLUE] + damage[slot, Team.RED] + damage[slot, NEUTRAL]
         if unit["hp"] <= 0.0 or total == 0.0:
             continue
+        unit["recall_at"] = 0
         if stun[slot] > 0:
             unit["stunned_until"] = max(unit["stunned_until"], tick + 1 + stun[slot])
         if root[slot] > 0:

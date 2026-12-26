@@ -14,14 +14,18 @@ from simulation.match import lane_centres
 from simulation.vision import sees, sees_place, sight
 from training.telemetry import STATS
 
-PROTOCOL = 8
+PROTOCOL = 9
 RIVER_SHOWN = 70  # how far the river is described, to both sides of the middle
 
 ABILITIES = {
-    Hero.KESTREL: ("Lance", "Slipstep"),
-    Hero.BASTION: ("Quake", "Bulwark"),
-    Hero.WILLOW: ("Snare", "Mend"),
-}
+    Hero.KESTREL: ("Lance", "Slipstep", "Lancefall", "Renew", "Wellspring", "Recall"),
+    Hero.BASTION: ("Quake", "Bulwark", "Avalanche", "Renew", "Wellspring", "Recall"),
+    Hero.WILLOW: ("Snare", "Mend", "Wildbloom", "Renew", "Wellspring", "Recall"),
+}  # in the order of Action, from ABILITY_1 on
+WAITS = (
+    *("ability_1_ready", "ability_2_ready", "ultimate_ready"),
+    *("self_heal_ready", "area_heal_ready"),
+)
 
 SHOWN_STATS = ("hero_damage", "building_damage", "healing")
 
@@ -29,7 +33,8 @@ SHOWN_STATS = ("hero_damage", "building_damage", "healing")
 SHOWN = (
     *("x", "y", "hp", "max_hp", "mana", "max_mana", "radius", "attack_range", "kind", "team"),
     *("hero", "level", "kills", "deaths", "spawned_at", "strong_until", "shield", "shield_until"),
-    *("stunned_until", "rooted_until", "respawn_at", "ability_1_ready", "ability_2_ready"),
+    *("stunned_until", "rooted_until", "respawn_at", "recall_at", *WAITS),
+    *("ultimate_until", "ultimate_x", "ultimate_y"),
 )
 HERO = int(Kind.HERO)
 KIND_NAMES = [kind.name.lower() for kind in Kind]
@@ -60,6 +65,13 @@ def welcome(live: Shown) -> Message:
         "names": list(live.names),  # by hero: the hero in slot i has the id i
         "seed": live.seed,
         "time_limit": config.time_limit,
+        "recall_time": config.recall_time,
+        "ultimate_level": config.ultimate_level,
+        "ultimates": {  # how wide and how long: for Bastion the blow, and the time in the air
+            "kestrel": {"radius": config.lancefall_radius, "time": config.lancefall_time},
+            "bastion": {"radius": config.avalanche_radius, "time": config.avalanche_time},
+            "willow": {"radius": config.wildbloom_radius, "time": config.wildbloom_time},
+        },
         "map": {
             "half_length": config.half_length,
             "half_width": config.half_width,
@@ -145,9 +157,10 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
                 else 0.0,
                 "held": max(seconds("stunned_until", slot), seconds("rooted_until", slot)),
                 "back_in": seconds("respawn_at", slot),
+                "recall": seconds("recall_at", slot),  # until it is home, or 0
                 "abilities": [
-                    {"name": name, "wait": seconds(f"ability_{i}_ready", slot)}
-                    for i, name in enumerate(ABILITIES[Hero(hero)], start=1)
+                    {"name": name, "wait": seconds(wait, slot)}
+                    for name, wait in zip(ABILITIES[Hero(hero)], WAITS, strict=False)
                 ],
                 # The plans of the other team are nobody's business.
                 "doing": _doing(live, slot, ids) if team in (None, teams[slot]) else None,
@@ -173,6 +186,21 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
             for owner, (x, y, aim_x, aim_y, left) in enumerate(match.projectiles.tolist())
             if left > 0.0 and (team is None or sees_place(entities, rules, team, x, y))
         ],
+        "ultimates": [
+            {
+                "id": slot,
+                "hero": HERO_NAMES[column["hero"][slot]],
+                "team": teams[slot],
+                "x": round(x, 3),
+                "y": round(y, 3),
+                "left": seconds("ultimate_until", slot),
+            }
+            for slot, (x, y) in enumerate(
+                zip(column["ultimate_x"], column["ultimate_y"], strict=True)
+            )
+            if column["ultimate_until"][slot] > match.tick
+            and (team in (None, teams[slot]) or sees_place(entities, rules, team, x, y))
+        ],
         "events": [
             {
                 "kind": EVENT_NAMES[kind],
@@ -188,7 +216,7 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
 
 def _doing(live: Shown, slot: int, ids: list[int]) -> Message:
     move_x, move_y, _, _, action, target = live.commands[slot].item()
-    casts = action in (Action.ABILITY_1, Action.ABILITY_2)
+    casts = action >= Action.ABILITY_1
     names = ABILITIES[Hero(int(live.match.entities["hero"][slot]))]
     return {
         "action": names[action - Action.ABILITY_1] if casts else Action(action).name.lower(),

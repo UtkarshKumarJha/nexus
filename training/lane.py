@@ -9,8 +9,12 @@ from torch import Tensor
 
 from agents.actor import Actor, together
 from agents.policy import Policy, Views
-from simulation import Outcome
+from simulation import Action, Outcome
 from training.vector import Matches, Player
+
+# How much less likely an untrained agent tries these, as logits. With an even chance it would
+# recall as soon as it leaves its base and never see the enemy, and waste every heal on a scratch.
+SELDOM = {Action.RECALL: 5.0, Action.SELF_HEAL: 2.0, Action.AREA_HEAL: 2.0}
 
 
 class Lane:
@@ -45,7 +49,11 @@ class Lane:
         features, moves = views.observations.shape[1], views.moves.shape[1]
         actions, targets = views.targets.shape[1:]
         team = self.matches.config.heroes_per_team
-        return Policy(features, moves, actions, targets, hidden, team)
+        policy = Policy(features, moves, actions, targets, hidden, team)
+        with torch.no_grad():
+            for action, less in SELDOM.items():
+                policy.actor[-1].get_parameter("bias")[moves + action] = -less
+        return policy
 
     def views(self) -> Views:
         m = self.matches

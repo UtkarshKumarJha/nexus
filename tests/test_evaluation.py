@@ -21,7 +21,7 @@ def test_the_confidence_interval_matches_known_values() -> None:
 
 def test_a_known_result_is_reported_correctly() -> None:
     against_idle = evaluate(Player.PUSHER, Player.IDLE, matches=6)
-    against_itself = evaluate(Player.PUSHER, Player.PUSHER, matches=6)
+    against_itself = evaluate(Player.IDLE, Player.IDLE, matches=6)
     assert against_idle["win"] == against_idle["win_as_blue"] == against_idle["win_as_red"] == 1.0
     assert against_itself["draw"] == 1.0
     assert against_itself["minutes"] == 5.0
@@ -52,8 +52,8 @@ def test_two_policies_can_meet_and_each_plays_its_own_seat() -> None:
 
 
 def test_the_ladder_shows_who_beats_whom() -> None:
-    points = ladder([Player.IDLE, Player.PUSHER, Player.PUSHER], matches=4)
-    assert points.tolist() == [[0.5, 0.0, 0.0], [1.0, 0.5, 0.5], [1.0, 0.5, 0.5]]
+    points = ladder([Player.IDLE, Player.PUSHER, Player.IDLE], matches=4)
+    assert points.tolist() == [[0.5, 0.0, 0.5], [1.0, 0.5, 1.0], [0.5, 0.0, 0.5]]
 
 
 def test_contestants_are_found_by_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

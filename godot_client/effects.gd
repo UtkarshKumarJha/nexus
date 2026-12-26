@@ -26,6 +26,8 @@ static var _ground: ArrayMesh  ## the place of crater.webp, as art/effects.py sa
 
 var words: Array[Dictionary] = []  ## numbers and names that float up; the bars draw them
 var missiles := {}  ## id of the owner -> node
+var places := {}  ## id of the owner -> node, for ultimates that stay on the ground
+var sizes := {}  ## name of a hero -> radius and time of its ultimate
 var shaking := 0.0  ## how much the ground trembles, 0 to 1
 var _arrows := [Shapes.arrow(Palette.TEAM[0]), Shapes.arrow(Palette.TEAM[1]), Shapes.arrow(Palette.TEAM[2])]
 
@@ -33,6 +35,7 @@ var _arrows := [Shapes.arrow(Palette.TEAM[0]), Shapes.arrow(Palette.TEAM[1]), Sh
 func clear() -> void:
 	words.clear()
 	missiles.clear()
+	places.clear()
 	for child in get_children():
 		child.queue_free()
 
@@ -54,7 +57,10 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 			if target.is_empty():
 				return
 			var chest := _spot(target, 2.6 if target.kind in ["tower", "base"] else 1.0)
-			if from and (source.get("reach", 0.0) > 1.0):
+			var rains := _is_in_place(int(event.source), target)
+			if rains:
+				_burst(chest, Palette.TEAM[int(source.team)], 1.1)
+			elif from and source.get("reach", 0.0) > 1.0:
 				_shot(from.hand(), chest, int(source.team), source.kind)
 			else:
 				_burst(chest, Color("ffb45a"), 1.0)
@@ -79,9 +85,18 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				if big:
 					_burst(_spot(target, 1.0), Palette.TEAM[team], 3.0)
 		"heal":
-			if not target.is_empty():
+			if target.is_empty():
+				return
+			if target.kind == "hero":
 				_say("+%d" % event.amount, _spot(target, 2.4), Color("8ff0a0"), 17)
+			if target.kind != "hero" or _is_in_place(int(event.source), target):  # many at once
+				_rise(_spot(target, 0.2), LIFE, 4)
+			else:
 				_mend(from, target)
+		"recall":
+			if from and not target.is_empty():
+				_leave(from.position, Palette.TEAM[int(target.team)])
+				_leave(_spot(target, 0.0), Palette.TEAM[int(target.team)])
 		"respawn":
 			if not target.is_empty():
 				_beam(_spot(target, 0.0), Palette.TEAM[int(target.team)])
@@ -101,6 +116,24 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 					_quake(source, team)
 				["kestrel", 3]:
 					_dash(from, Palette.TEAM[team])
+				["kestrel", 4]:
+					for i in 3:  # they will come down again elsewhere
+						var up := Vector3(randf_range(-0.8, 0.8), 9.0, randf_range(-0.8, 0.8))
+						_shot(from.hand(), from.hand() + up, team, "hero")
+					_wave(_spot(source, 0.06), 2.4, Palette.TEAM[team])
+				["bastion", 4]:
+					_dust(_spot(source, 0.3), 8, 1.7, 2.6)
+					_stones(_spot(source, 0.2), 6, 0.2)
+				["willow", 4]:
+					_wave(_spot(source, 0.06), sizes.willow.radius + 0.5, LIFE)
+					_dust(_spot(source, 0.2), 8, 1.2, 2.0, 1.0, 0.6 * sizes.willow.radius)
+					shaking = 0.4
+				[_, 6]:
+					_wave(_spot(source, 0.06), 5.5, LIFE)
+					_wave(_spot(source, 0.08), 3.0, Color.WHITE)
+					_rise(_spot(source, 0.2), LIFE, 16)
+				[_, 5], [_, 7]:
+					pass  # whoever is healed or on the way home shows it
 				_:
 					_wave(_spot(source, 0.06), 2.0, Palette.TEAM[team])
 					_burst(from.hand(), Palette.TEAM[team], 1.8)
@@ -132,6 +165,112 @@ func show_missiles(lances: Array, age: float) -> void:
 			_burst(missiles[id].position, missiles[id].get_meta("color"), 2.2)
 			missiles[id].queue_free()
 			missiles.erase(id)
+
+
+## Ultimates that last. `units` are the newest states.
+func show_places(ultimates: Array, units: Dictionary) -> void:
+	var seen := {}
+	for one: Dictionary in ultimates:
+		var id := int(one.id)
+		seen[id] = true
+		if not places.has(id):
+			places[id] = _place(one)
+			places[id].position = Vector3(one.x, 0, one.y)
+			add_child(places[id])
+	for id: int in places.keys():
+		if not seen.has(id):
+			var place: Node3D = places[id]
+			places.erase(id)
+			if place.get_meta("hero") == "bastion" and units.get(id, {}).get("hp", 0.0) > 0.0:
+				_quake(units[id], int(units[id].team))
+				_burst(_spot(units[id], 0.5), Palette.TEAM[int(units[id].team)], 3.4)
+			var end := create_tween()
+			for child in place.get_children():
+				if child is CPUParticles3D:
+					child.emitting = false
+			end.tween_property(place, "scale:y", 0.01, 0.3)
+			end.tween_callback(place.queue_free)
+
+
+func _is_in_place(id: int, unit: Dictionary) -> bool:
+	if not places.has(id) or places[id].get_meta("hero") == "bastion":
+		return false
+	var away := Vector2(places[id].position.x - unit.x, places[id].position.z - unit.y)
+	return away.length() <= sizes[places[id].get_meta("hero")].radius + unit.radius
+
+
+func _place(one: Dictionary) -> Node3D:
+	var whole := Node3D.new()
+	var radius: float = sizes[one.hero].radius
+	var color := Palette.TEAM[int(one.team)]
+	whole.set_meta("hero", one.hero)
+	var ring := Shapes.ring(radius, color, 0.06, 0.25 if one.hero == "willow" else 0.7, 24.0)
+	ring.position.y = 0.08
+	whole.add_child(ring)
+	match one.hero:
+		"kestrel":  # lances rain, and break where they hit the ground
+			var spear := CylinderMesh.new()
+			spear.top_radius = 0.0
+			spear.bottom_radius = 0.17
+			spear.height = 2.6
+			spear.radial_segments = 5
+			spear.rings = 1
+			var rain := steady(_cloud(BURST, color, 18, 0.32, 1.0), radius)
+			rain.mesh = spear
+			rain.material_override = Shapes.paint(CRYSTAL, {"color": color.lerp(Color.WHITE, 0.25), "pattern": Figure.PATTERN})
+			rain.particle_flag_align_y = true
+			rain.angle_min = 0.0
+			rain.angle_max = 0.0
+			rain.direction = Vector3(-0.2, -1, 0.1)
+			rain.spread = 0.0
+			rain.initial_velocity_min = 25.0
+			rain.initial_velocity_max = 25.0
+			rain.scale_amount_min = 0.8
+			rain.position = Vector3(1.6, 8.0, -0.8)
+			whole.add_child(rain)
+			var hits := steady(_cloud(BURST, color, 12, 0.4, 1.9), radius)
+			hits.position.y = 0.25
+			whole.add_child(hits)
+			var splinters := steady(_cloud(GLINT, color, 20, 0.5, 0.4), radius)
+			splinters.initial_velocity_min = 2.0
+			splinters.initial_velocity_max = 5.0
+			splinters.gravity = Vector3(0, -12.0, 0)
+			splinters.position.y = 0.15
+			whole.add_child(splinters)
+		"willow":  # flowers grow, leaves and light rise from them
+			var moss := Shapes.thing(_plane(2.4 * radius), Shapes.paint(HALO, {"color": LIFE.darkened(0.5)}))
+			moss.position.y = 0.05
+			whole.add_child(moss)
+			var bed := Shapes.thing(Shapes.flowers(radius), THINGS)
+			bed.scale.y = 0.01
+			whole.add_child(bed)
+			bed.create_tween().tween_property(bed, "scale:y", 1.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			for layer: Array in [[FOLIAGE, LEAF, 18, 0.42], [GLINT, LIFE, 22, 0.4]]:
+				var rising := steady(_cloud(layer[0], layer[1], layer[2], 1.6, layer[3]), radius)
+				rising.gravity = Vector3(0, 1.8, 0)
+				rising.position.y = 0.2
+				whole.add_child(rising)
+	return whole
+
+
+## The same particles, but without end, from a round piece of ground.
+static func steady(cloud: CPUParticles3D, radius: float) -> CPUParticles3D:
+	cloud.one_shot = false
+	cloud.explosiveness = 0.0
+	cloud.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	cloud.emission_ring_axis = Vector3.UP
+	cloud.emission_ring_radius = radius
+	cloud.emission_ring_inner_radius = 0.0
+	cloud.emission_ring_height = 0.1
+	return cloud
+
+
+## A hero vanishes in a flash, or steps out of one at home.
+func _leave(at: Vector3, color: Color) -> void:
+	_beam(at, color)
+	_burst(at + Vector3(0, 1.0, 0), color, 4.0)
+	_wave(at + Vector3(0, 0.06, 0), 3.0, color)
+	_rise(at + Vector3(0, 0.2, 0), color, 16)
 
 
 ## Lance: a splinter of light, and its glow on the ground.

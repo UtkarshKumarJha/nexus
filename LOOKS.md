@@ -2,7 +2,25 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** ultimates, heals and the way home, each with its own animation and effect.
+**Next:** heroes that stand out more clearly from the ground, seen from far away.
+
+## 0.11.0 - 26 December 2026: ultimates, heals and the way home
+
+![Three ultimates above: lances rain, a giant lands, a garden grows. Below: two heals, and the circle of a recall](docs/images/abilities.webp)
+
+**Effects**
+- **Lancefall:** Kestrel shoots into the sky, and lances of light rain on the marked circle and burst.
+- **Avalanche:** Bastion leaps high into the air. The ground breaks where the hammer comes down.
+- **Wildbloom:** ferns and flowers grow around Willow within half a second, leaves and light rise from them, and they sink back at the end.
+- **Renew** wraps a hero in green light. **Wellspring** sends a ring of it over the ground.
+- **Recall:** a circle of signs turns below the hero and fills up like a clock. A pillar of light grows around it while it floats up, and it steps out of a flash at home.
+
+**Characters**
+- **Three new movements for each hero:** its ultimate, a heal, and floating during a recall.
+
+**Design**
+- **Six ability buttons for every hero** with new icons, in the lists of teams too. An ultimate that is not learnt yet shows its level.
+- **A bar above the head** shows how far a recall is, so you can see whom to interrupt.
 
 ## 0.10.5 - 26 December 2026: the large map in full detail
 

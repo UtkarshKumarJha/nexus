@@ -86,16 +86,20 @@ static func portrait(on: CanvasItem, middle: Vector2, radius: float, face: Textu
 
 
 ## A square with the picture of an ability. While it waits, a shade runs around it like a clock.
+## `from` is the level at which the hero will learn it, if it has not.
 static func ability(
-	on: CanvasItem, box: Rect2, name: String, wait: float, full: float, team: int, key := ""
+	on: CanvasItem, box: Rect2, name: String, wait: float, full: float, team: int, key := "", from := 0
 ) -> void:
-	var ready := wait <= 0.0
+	var ready := wait <= 0.0 and from == 0
 	var color := Palette.TEAM[team]
 	var edge := Color(Palette.GOLD, 0.95) if ready else Color(1, 1, 1, 0.22)
 	panel(on, box, edge, Palette.DEEP[team].lerp(color, 0.35 if ready else 0.05), 8)
 	var middle := box.get_center()
 	_sign(on, name, middle, box.size.x * 0.34, Color(1, 1, 1, 1.0 if ready else 0.45))
-	if not ready:
+	if from > 0:
+		if box.size.y > 30.0:
+			text(on, "LV %d" % from, middle + Vector2(0, box.size.y * 0.44), int(box.size.y * 0.3), Palette.TEXT, MIDDLE)
+	elif not ready:
 		var left := clampf(wait / maxf(full, 0.01), 0.0, 1.0)
 		var shade := PackedVector2Array([middle])
 		var half := box.size.x / 2.0 - 2.0
@@ -155,6 +159,47 @@ static func _sign(on: CanvasItem, name: String, at: Vector2, r: float, color: Co
 			for wide: Vector2 in [Vector2(0.95, 0.32), Vector2(0.32, 0.95)]:
 				on.draw_rect(Rect2(at + (Vector2(-0.12, 0.12) - wide) * r, 2.0 * wide * r), color)
 			on.draw_colored_polygon(_points(at, r, [[0.85, -1.25], [0.97, -0.92], [1.3, -0.8], [0.97, -0.68], [0.85, -0.35], [0.73, -0.68], [0.4, -0.8], [0.73, -0.92]]), color)
+		"Lancefall":  # three spears on their way down
+			for spear: Array in [[-0.75, 0.0], [0.0, 0.45], [0.75, -0.1]]:
+				var foot := at + Vector2(spear[0], spear[1] + 0.45) * r
+				var head := PackedVector2Array([foot, foot + Vector2(-0.24, -0.55) * r, foot + Vector2(0.24, -0.55) * r])
+				on.draw_colored_polygon(head, color)
+				on.draw_line(foot - Vector2(0, 0.5) * r, foot - Vector2(0, 1.45) * r, Color(color, 0.7 * color.a), r * 0.16, true)
+			on.draw_polyline(_points(at, r, [[-1.15, 0.85], [-0.5, 1.1], [0.5, 1.1], [1.15, 0.85]]), color, r * 0.15, true)
+		"Avalanche":  # a rock that comes down, and what it throws up
+			on.draw_colored_polygon(_points(at, r, [[-0.15, -1.05], [0.5, -0.85], [0.7, -0.2], [0.2, 0.35], [-0.45, 0.2], [-0.65, -0.45]]), color)
+			for side: float in [-1.0, 1.0]:
+				on.draw_polyline(_points(at, r, [[side * 0.45, 0.95], [side * 0.85, 0.6], [side * 1.2, 0.05]]), color, r * 0.17, true)
+			on.draw_line(at + Vector2(-0.55, 1.05) * r, at + Vector2(0.55, 1.05) * r, color, r * 0.17, true)
+			on.draw_line(at + Vector2(-0.95, -1.1) * r, at + Vector2(-0.75, -0.75) * r, Color(color, 0.55 * color.a), r * 0.13, true)
+			on.draw_line(at + Vector2(1.0, -1.2) * r, at + Vector2(0.85, -0.8) * r, Color(color, 0.55 * color.a), r * 0.13, true)
+		"Wildbloom":  # a flower with six petals
+			for i in 6:
+				var out := Vector2.from_angle(i * TAU / 6 - PI / 2) * r
+				var beside := out.orthogonal() * 0.30
+				on.draw_colored_polygon(
+					PackedVector2Array([at + out * 0.28, at + out * 0.75 + beside, at + out * 1.2, at + out * 0.75 - beside]), color
+				)
+			on.draw_circle(at, r * 0.2, color, true, -1, true)
+		"Renew":  # a heart
+			on.draw_colored_polygon(_points(at, r, [
+				[0, 1.05], [-0.72, 0.4], [-1.05, -0.15], [-1.0, -0.62], [-0.62, -0.92], [-0.22, -0.82], [0, -0.45],
+				[0.22, -0.82], [0.62, -0.92], [1.0, -0.62], [1.05, -0.15], [0.72, 0.4],
+			]), color)
+		"Wellspring":  # a drop, and the rings that it makes
+			on.draw_colored_polygon(_points(at, r, [
+				[0, -1.2], [0.32, -0.55], [0.42, -0.2], [0.26, 0.12], [0, 0.22], [-0.26, 0.12], [-0.42, -0.2], [-0.32, -0.55],
+			]), color)
+			for ring: Array in [[0.55, 0.55, 1.0], [1.15, 0.8, 0.6]]:
+				var line := PackedVector2Array()
+				for i in 13:
+					line.append(at + Vector2(cos(i * PI / 12) * ring[0], ring[1] + sin(i * PI / 12) * 0.3 * ring[0]) * r)
+				on.draw_polyline(line, Color(color, ring[2] * color.a), r * 0.15, true)
+		"Recall":  # the way home
+			on.draw_colored_polygon(_points(at, r, [[0, -1.1], [1.15, -0.05], [-1.15, -0.05]]), color)
+			for wall: Array in [[[-0.75, 0.05], [-0.28, 0.05], [-0.28, 0.95], [-0.75, 0.95]], [[0.28, 0.05], [0.75, 0.05], [0.75, 0.95], [0.28, 0.95]]]:
+				on.draw_colored_polygon(_points(at, r, wall), color)
+			on.draw_colored_polygon(_points(at, r, [[-0.3, 0.05], [0.3, 0.05], [0.3, 0.35], [-0.3, 0.35]]), color)
 		_:
 			text(on, name.left(2), at + Vector2(0, r * 0.6), int(r * 1.5), color, MIDDLE, 0.0, 0)
 

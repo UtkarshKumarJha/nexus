@@ -2,11 +2,14 @@ extends Node
 ## Turns mouse and keys into orders while this client controls a hero. The server decides what
 ## they do.
 ##
-## Right click walks or attacks, Q and W use the two abilities towards the cursor, S stops.
+## Right click walks or attacks, S stops. KEYS use abilities, those with an aim towards the cursor.
 
 signal ordered(message: Dictionary)
 
 const REPEAT := 0.1  ## seconds between orders while the button is held
+const KEYS := {
+	KEY_Q: "ability_1", KEY_W: "ability_2", KEY_R: "ultimate", KEY_D: "self_heal", KEY_F: "area_heal", KEY_B: "recall",
+}
 
 var hero := -1  ## the hero this client plays, or -1 for a spectator
 var open_seats: Array = []  ## seats that wait for a person
@@ -24,10 +27,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		_click()
 	elif event is InputEventKey:
-		match event.keycode:
-			KEY_Q: _aim("ability_1")
-			KEY_W: _aim("ability_2")
-			KEY_S: ordered.emit({"type": "order", "order": "stop"})
+		if event.keycode in KEYS:
+			_aim(KEYS[event.keycode])
+		elif event.keycode == KEY_S:
+			ordered.emit({"type": "order", "order": "stop"})
 
 
 func _process(delta: float) -> void:

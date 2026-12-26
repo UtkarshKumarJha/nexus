@@ -15,8 +15,6 @@ So the same damage to a building is worth the same to a hero in a team of any si
 paid back, so they can make an agent prefer something over winning.
 """
 
-import math
-
 import numpy as np
 import numpy.typing as npt
 from numba import njit
@@ -25,7 +23,7 @@ from simulation.combat import gap, is_building
 from simulation.config import to_ticks
 from simulation.contracts import NEUTRAL, EventKind, Hero, Kind, Outcome, Records, Team
 from simulation.levels import progress
-from simulation.movement import side
+from simulation.movement import at_home
 
 type Parts = npt.NDArray[np.float64]
 
@@ -193,17 +191,9 @@ def following_up(
 
 
 @njit(cache=True)
-def is_home(hero: np.void, rules: np.void) -> bool:
-    """Alive, and where its team heals."""
-    home_x = rules["hero_spawn_x"] * side(hero)
-    away = math.hypot(hero["x"] - home_x, hero["y"])
-    return bool(hero["hp"] > 0.0 and away <= rules["fountain_radius"])
-
-
-@njit(cache=True)
 def recovery(hero: np.void, hp_before: float, rules: np.void) -> float:
     """What a hero earns for healing at home since `hp_before`, up to where it is no longer low."""
-    if hp_before <= 0.0 or not is_home(hero, rules):
+    if hp_before <= 0.0 or not at_home(hero, rules):
         return 0.0
     healed = min(hero["hp"], LOW * hero["max_hp"]) - hp_before
     return float(POINT * RECOVERY * max(healed, 0.0) / hero["max_hp"])

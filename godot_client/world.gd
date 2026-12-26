@@ -19,6 +19,7 @@ const FACING := Basis(
 )  ## of the camera: to the right, up, and back towards it
 const CLOSE_UP := 26.0  ## distance from a hero that it follows
 const NEAREST := 36.0  ## and from the action
+const LEAP := 3.4  ## the highest point of an Avalanche
 const JUMP := 60.0  ## units per second: whoever moved faster did not walk
 
 var map := {}
@@ -28,6 +29,7 @@ var before := {}  ## id -> state one snapshot earlier
 var facing := {}  ## id -> direction in world units
 var figures := {}  ## id -> Figure
 var lances: Array = []
+var ultimates: Array = []  ## at work
 var effects := Effects.new()
 var fog := Fog.new()
 var camera := Camera3D.new()
@@ -94,10 +96,13 @@ func start(welcome: Dictionary) -> void:
 	_clock = 0.0
 	_coming = []
 	_gap = welcome.tick_seconds
+	Figure.recall_time = welcome.recall_time
+	effects.sizes = welcome.ultimates
 	units = {}
 	before = {}
 	facing = {}
 	lances = []
+	ultimates = []
 	for figure: Figure in figures.values():
 		figure.queue_free()
 	figures = {}
@@ -116,7 +121,7 @@ func show_snapshot(snapshot: Dictionary) -> void:
 	_coming.append(snapshot)
 	if units.is_empty():
 		if snapshot.units:
-			add_child(Rehearsal.new(snapshot.units))
+			add_child(Rehearsal.new(snapshot.units, effects.sizes))
 			_arena.settle(snapshot.units)
 		_turn_to(_coming.pop_front())
 		_clock = _shown_at
@@ -145,6 +150,7 @@ func _turn_to(snapshot: Dictionary) -> void:
 	lances = snapshot.lances
 	for lance: Dictionary in lances:
 		lance.hero = known(int(lance.id)).get("hero", "kestrel")
+	ultimates = snapshot.ultimates
 	_winner = {"blue_win": 0, "red_win": 1}.get(snapshot.outcome, -1)
 	if snapshot.time > _shown_at:
 		_gap = snapshot.time - _shown_at
@@ -188,11 +194,15 @@ func _react(event: Dictionary) -> void:
 	happened.emit(event, source, target)
 
 
-## Where a hero aims an ability: along its missile, if there is one, or else ahead.
+## Where a hero aims an ability: along its missile or to the place of its ultimate, or else ahead.
 func _aim_of(id: int) -> Vector2:
 	for lance: Dictionary in lances:
 		if int(lance.id) == id:
 			return Vector2(lance.aim_x, lance.aim_y)
+	for one: Dictionary in ultimates:
+		var way := Vector2(one.x - known(id).x, one.y - known(id).y) if int(one.id) == id else Vector2.ZERO
+		if way.length() > 0.1:
+			return way.normalized()
 	return facing.get(id, Vector2.RIGHT)
 
 
@@ -261,6 +271,7 @@ func _process(delta: float) -> void:
 	_move_clock(delta)
 	_show_figures(delta)
 	effects.show_missiles(lances, _clock - _shown_at)
+	effects.show_places(ultimates, units)
 	_show_reach()
 	_move_camera(delta)
 
@@ -283,11 +294,21 @@ func _show_figures(delta: float) -> void:
 		figures[id].seen = camera.is_position_in_frustum(Vector3(spot.x, 1.0, spot.y))
 		figures[id].cheers = int(unit.team) == _winner
 		var pace := step.length() / _gap * speed if step.length() > 0.02 else 0.0
+		figures[id].lift = _height_of(id)
 		figures[id].show_state(unit, spot, ahead, pace, guarded[int(unit.team)], delta)
 	for id: int in figures.keys():
 		if not units.has(id) or units[id].hp <= 0.0:  # out of sight
 			figures[id].queue_free()
 			figures.erase(id)
+
+
+## How high Bastion is on the way to where its Avalanche comes down.
+func _height_of(id: int) -> float:
+	for one: Dictionary in ultimates:
+		if int(one.id) == id and one.hero == "bastion":
+			var done: float = 1.0 - (one.left + _shown_at - _clock) / float(effects.sizes.bastion.time)
+			return 4.0 * LEAP * maxf(done * (1.0 - done), 0.0)
+	return 0.0
 
 
 func _show_reach() -> void:

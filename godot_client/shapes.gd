@@ -128,6 +128,47 @@ static func thorns() -> ArrayMesh:
 	return made.commit()
 
 
+## A round bed: ferns and grass, and blossoms between them.
+static func flowers(radius: float) -> ArrayMesh:
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	made.set_smooth_group(-1)
+	var chance := RandomNumberGenerator.new()
+	chance.seed = 5
+	const PLANTS := 150
+	for i in PLANTS:
+		var foot := Vector3.RIGHT.rotated(Vector3.UP, i * 2.39996) * radius * 0.97 * sqrt((i + 0.5) / PLANTS)
+		foot += Vector3(chance.randf_range(-0.12, 0.12), 0, chance.randf_range(-0.12, 0.12))
+		var start := chance.randf_range(0.0, TAU)
+		var green := Color("26401d").lerp(Color("6f8f3c"), chance.randf())
+		for k in 5:
+			var way := Vector3.RIGHT.rotated(Vector3.UP, start + (k + chance.randf_range(-0.3, 0.3)) * TAU / 5)
+			made.set_color(green.lightened(0.06 * k))
+			_leaf(made, foot, foot + way * chance.randf_range(0.22, 0.4) + Vector3(0, chance.randf_range(0.12, 0.42), 0), way.cross(Vector3.UP) * 0.055)
+		if i % 3:
+			continue
+		var head := foot + Vector3(chance.randf_range(-0.1, 0.1), chance.randf_range(0.4, 0.7), chance.randf_range(-0.1, 0.1))
+		var size := chance.randf_range(0.13, 0.22)
+		made.set_color(green)
+		_leaf(made, foot, head, Vector3(0.02, 0, -0.02))
+		var petals: Color = [Color("e9e2ee"), Color("b9a2d8"), Color("e6d9c0")][i / 3 % 3]
+		for k in 6:
+			var way := Vector3.RIGHT.rotated(Vector3.UP, start + k * TAU / 6)
+			made.set_color(petals.darkened(0.12 * (k % 2)))
+			_leaf(made, head, head + way * size + Vector3(0, 0.55 * size, 0), way.cross(Vector3.UP) * 0.34 * size)
+		made.set_color(Color("d9a441"))
+		_leaf(made, head + Vector3(-0.04, 0.05, 0), head + Vector3(0.04, 0.05, 0), Vector3(0, 0, 0.04))
+	made.generate_normals()
+	return made.commit()
+
+
+## A diamond from one end to the other, seen from both sides.
+static func _leaf(made: SurfaceTool, from: Vector3, to: Vector3, aside: Vector3) -> void:
+	var middle := from.lerp(to, 0.6)
+	for corner: Vector3 in [from, middle + aside, to, from, to, middle - aside, from, to, middle + aside, from, middle - aside, to]:
+		made.add_vertex(corner)
+
+
 ## An arrow that flies towards minus z. Its shaft has the colour of the corners.
 static func arrow(feathers: Color) -> ArrayMesh:
 	var made := SurfaceTool.new()

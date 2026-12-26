@@ -65,7 +65,8 @@ WHO = {
 
 AIM = -0.283  # the source shoots this far to the left
 SMASH = -0.98  # and the hammer comes down there
-# The clips of the game, see Film. idle, run and cheer repeat. An attack begins right at its blow.
+# The clips of the game, see Film. idle, run, cheer and recall repeat. An attack begins right at
+# its blow. An ultimate of Bastion begins with the leap and strikes when it lands.
 CLIPS = {
     "kestrel": {
         "idle": [("one-hand-weapon-idle", 0, None, None)],
@@ -83,6 +84,9 @@ CLIPS = {
             ("bow-release", 0, 0.5, 0.5, AIM),
         ],
         "ability_2": [("roll", 0.1, 1.5, 0.5)],
+        "ultimate": [("cheer-two-arms", 0.3, 1.2, 0.8)],
+        "heal": [("spell-simple-shoot", 0.1, 0.9, 0.7)],
+        "recall": [("levitate-idle", 0, None, None)],
     },
     "bastion": {
         "idle": [("idle-shield", 0, None, None)],
@@ -96,6 +100,12 @@ CLIPS = {
             ("sword-attack", 0.66, 1.1, 0.55, SMASH),
         ],
         "ability_2": [("shield-dash-rm", 0.17, 0.6, 0.15), ("shield-dash-rm", 0.6, 1.08, 0.75)],
+        "ultimate": [
+            ("sword-attack", 0.2, 0.62, 0.6, SMASH),
+            ("sword-attack", 0.62, 1.1, 0.55, SMASH),
+        ],
+        "heal": [("cheer-two-arms", 0.5, 1.2, 0.7)],
+        "recall": [("levitate-idle", 0, None, None)],
     },
     "willow": {
         "idle": [("polearm-idle", 0, None, None)],
@@ -106,6 +116,9 @@ CLIPS = {
         "attack": [("knife-throw", 0.34, 0.85, 0.45), ("knife-throw", 0.0, 0.34, 0.4)],
         "ability_1": [("spear-thrust", 0.54, 0.58, 0.15), ("spear-thrust", 0.58, 1.1, 0.5)],
         "ability_2": [("cheer-two-arms", 0.5, 1.2, 0.8)],
+        "ultimate": [("two-hand-blast", 0.2, 1.2, 0.8)],
+        "heal": [("cheer-one-arms", 0.3, 1.0, 0.7)],
+        "recall": [("levitate-idle", 0, None, None)],
     },
     "mossback": {
         "idle": [("idle-a", 0, None, None)],
@@ -196,7 +209,8 @@ def make(who: str, source: Path, clips: Path, folder: Path, pixels: int, samples
     films = {title: Film(mover, clips, scenes) for title, scenes in CLIPS[who].items()}
     films["run"].close()
     films["run"].stride()
-    films["cheer"].loop()
+    for title in {"cheer", "recall"} & films.keys():
+        films[title].loop()
     films["hit"].added = True
     string = (outfit.string, outfit.fingers) if hasattr(outfit, "string") else None
     print(

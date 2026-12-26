@@ -1,7 +1,5 @@
 """What each hero did in a match. Measured to find bad habits, never rewarded."""
 
-import math
-
 import numpy as np
 import numpy.typing as npt
 from numba import njit
@@ -9,7 +7,7 @@ from numba import njit
 from environment.rewards import is_lance_hit
 from simulation.combat import gap, is_building
 from simulation.contracts import NEUTRAL, Action, EventKind, Hero, Kind, Records
-from simulation.movement import side
+from simulation.movement import at_home
 
 STATS = (
     "hero_damage",
@@ -19,8 +17,13 @@ STATS = (
     "lances",
     "lances_that_hit_the_hero",
     "slipsteps",
-    "other_abilities",  # of heroes besides Kestrel
-    "healing",  # by abilities, also what was too much
+    "other_abilities",  # the first two of heroes besides Kestrel
+    "ultimates",
+    "self_heals",
+    "area_heals",
+    "recalls",  # begun
+    "came_home",  # by a recall that nobody broke
+    "healing",  # hp that abilities gave back to heroes
     "kills",
     "kills_after_the_tower_fell",
     "kills_together",  # with a teammate close to the victim
@@ -42,6 +45,11 @@ STATS = (
     HITS,
     SLIPSTEPS,
     OTHERS,
+    ULTIMATES,
+    SELF_HEALS,
+    AREA_HEALS,
+    RECALLS,
+    CAME_HOME,
     HEALING,
     KILLS,
     LATE_KILLS,
@@ -72,10 +80,18 @@ def record(
     for event in events[:used]:
         source, target = event["source"], event["target"]
         if event["kind"] == EventKind.CAST:
-            column = LANCES if int(event["amount"]) == Action.ABILITY_1 else SLIPSTEPS
-            stats[source, column if entities[source]["hero"] == Hero.KESTREL else OTHERS] += 1.0
+            action = int(event["amount"])
+            if action >= Action.ULTIMATE:
+                column = ULTIMATES + action - Action.ULTIMATE
+            elif entities[source]["hero"] == Hero.KESTREL:
+                column = LANCES if action == Action.ABILITY_1 else SLIPSTEPS
+            else:
+                column = OTHERS
+            stats[source, column] += 1.0
+        elif event["kind"] == EventKind.RECALL:
+            stats[source, CAME_HOME] += 1.0
         elif event["kind"] == EventKind.HEAL:
-            stats[source, HEALING] += event["amount"]
+            stats[source, HEALING] += event["amount"] if target < seats else 0.0
         elif event["kind"] == EventKind.DAMAGE and source < seats:
             kind = entities[target]["kind"]
             column = HERO if kind == Kind.HERO else MINION if kind == Kind.MINION else BUILDING
@@ -104,8 +120,7 @@ def record(
         still = command["move_x"] == 0.0 and command["move_y"] == 0.0
         if still and command["action"] == Action.NONE:
             stats[seat, IDLE] += 1.0
-        home_x = rules["hero_spawn_x"] * side(hero)
-        if math.hypot(hero["x"] - home_x, hero["y"]) <= rules["fountain_radius"]:
+        if at_home(hero, rules):
             stats[seat, FOUNTAIN] += 1.0
         if has_ally(entities, seat, seat):
             stats[seat, TOGETHER] += 1.0
