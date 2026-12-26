@@ -71,6 +71,22 @@ def test_the_picture_gets_simpler_when_drawing_is_too_slow() -> None:
     assert "quality works" in run_godot("-s", "res://tests/quality.gd")
 
 
+@needs_godot
+def test_each_building_breaks_down_alone() -> None:
+    assert "ruins work" in run_godot("-s", "res://tests/ruins.gd")
+
+
+@needs_godot
+def test_units_walk_evenly_when_snapshots_come_late(tmp_path: Path) -> None:
+    shown = LiveMatch(("a", "b"), (controller("idle"), controller("idle")), seed=0)
+    recording = tmp_path / "messages.jsonl"
+    recording.write_text("\n".join(map(json.dumps, [welcome(shown), snapshot(shown)])))
+    output = run_godot("-s", "res://tests/steady.gd", "--", str(recording))
+    off = re.search(r"no step is more than (\d+)% too long or short", output)
+    assert off, output
+    assert int(off[1]) <= 15
+
+
 @contextmanager
 def running(arena: Arena) -> Iterator[str]:
     """The address of a server that shows this arena."""

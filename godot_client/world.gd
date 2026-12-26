@@ -7,6 +7,8 @@ extends Node3D
 
 signal happened(event: Dictionary, source: Dictionary, target: Dictionary)
 
+const BEHIND := 1.7  ## how many snapshots the picture is behind the server,
+const SPARE := 0.045  ## and at least so many seconds: at high speed snapshots come more often than pictures
 const LOOKING := Vector3(1, 0, -1) / sqrt(2.0)  ## from the camera, along the ground
 const PITCH := 0.87  ## how steeply it looks down
 const LENS := 30.0  ## degrees that a lens would need for the same picture: the camera has none, see D-023
@@ -37,10 +39,13 @@ var _arena: Node3D
 var _painted := false  ## the world is a picture, see backdrop.gd
 var _ruins := Node3D.new()
 var _reach: Node3D  ## how far the own hero can attack
-var _age := 0.0  ## seconds of the match since the newest snapshot
+var _clock := 0.0  ## the time of the match in the picture: smooth, and a little behind the server
+var _coming: Array[Dictionary] = []  ## snapshots whose time has not come yet
+var _newest := 0.0  ## time of the match in the last of them
+var _since := 0.0  ## seconds of the match since it arrived
 var _winner := -1  ## the team, once the match is over
-var _shown_at := 0.0  ## time of the match in the newest snapshot
-var _gap := 0.05  ## seconds of the match between the two newest snapshots
+var _shown_at := 0.0  ## time of the match in `units`
+var _gap := 0.05  ## seconds of the match from `before` to `units`
 var _focus := Vector3.ZERO
 var _distance := 0.0
 var _zoom := 1.0
@@ -93,6 +98,8 @@ func start(welcome: Dictionary) -> void:
 		quality.paint(_painted)
 		_distance = 0.0
 	_shown_at = 0.0
+	_clock = 0.0
+	_coming = []
 	_gap = welcome.tick_seconds
 	units = {}
 	before = {}
@@ -109,14 +116,41 @@ func start(welcome: Dictionary) -> void:
 		_arena.restore()
 
 
+## Snapshots come 20 times a second, but never exactly on time. They wait here for their moment, or
+## everything that walks would jerk whenever one is early or late.
 func show_snapshot(snapshot: Dictionary) -> void:
+	_newest = snapshot.time
+	_since = 0.0
+	_coming.append(snapshot)
+	if units.is_empty():
+		if snapshot.units:
+			add_child(Rehearsal.new(snapshot.units))
+		_turn_to(_coming.pop_front())
+		_clock = _shown_at
+
+
+## Runs as fast as the match, and a few percent faster or slower to stay BEHIND the server.
+func _move_clock(delta: float) -> void:
+	_since += delta * speed
+	var behind := maxf(BEHIND * _gap, SPARE * speed)
+	var goal := _newest + minf(_since - behind, 0.0)
+	var off := (goal - _clock) / behind
+	_clock += delta * speed * (1.0 + clampf(0.2 * off, -0.15, 0.15))
+	if absf(off) > 2.0:  # it has lost touch
+		_clock = goal
+	while _coming and _clock >= _shown_at:
+		_turn_to(_coming.pop_front())
+	_clock = minf(_clock, _shown_at)
+
+
+## From now on, everything moves towards this snapshot.
+func _turn_to(snapshot: Dictionary) -> void:
 	before = units
 	units = {}
 	for unit: Dictionary in snapshot.units:
 		units[int(unit.id)] = unit
 	lances = snapshot.lances
 	_winner = {"blue_win": 0, "red_win": 1}.get(snapshot.outcome, -1)
-	_age = 0.0
 	if snapshot.time > _shown_at:
 		_gap = snapshot.time - _shown_at
 	_shown_at = snapshot.time
@@ -230,9 +264,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if map.is_empty():
 		return
-	_age += delta * speed
+	_move_clock(delta)
 	_show_figures(delta)
-	effects.show_missiles(lances, _age)
+	effects.show_missiles(lances, _clock - _shown_at)
 	_show_reach()
 	_move_camera(delta)
 
@@ -270,7 +304,7 @@ func _show_reach() -> void:
 			_reach = null
 		return
 	if _reach == null:
-		_reach = Shapes.ring(hero.reach + hero.radius, Color(Palette.PALE[mine % 2], 0.4), 0.05, 0.05)
+		_reach = Shapes.ring(hero.reach + hero.radius, Color(Palette.PALE[mine % 2], 0.4), 0.05, 0.0)
 		add_child(_reach)
 	_reach.position = figures[mine].position + Vector3(0, 0.07, 0)
 
@@ -334,4 +368,4 @@ func _position_of(unit: Dictionary) -> Vector2:
 	var there := Vector2(old.x, old.y)
 	if here.distance_to(there) > JUMP * _gap:
 		return here
-	return there.lerp(here, clampf(_age / _gap, 0.0, 1.0))
+	return there.lerp(here, clampf(1.0 - (_shown_at - _clock) / _gap, 0.0, 1.0))

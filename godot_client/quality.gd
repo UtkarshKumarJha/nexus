@@ -7,6 +7,7 @@ const SPAN := 2.0  ## seconds between two decisions
 const ENOUGH := 0.9  ## of the frames that the screen can show; project.godot stops at 60
 const ROOM := 5.0  ## milliseconds a frame, below which more polish fits in
 const BUSY := 10.0  ## below this, polish is not what holds the frames up: a hidden window, for example
+const PIXELS := 2.4e6  ## more than a 1920 x 1200 screen are drawn at a lower resolution and stretched
 const LEVELS := [
 	{"smooth": Viewport.MSAA_DISABLED, "shadows": false, "size": 0.7},
 	{"smooth": Viewport.MSAA_DISABLED, "shadows": true, "size": 1.0},
@@ -23,6 +24,7 @@ var _drawing := 0.0  ## milliseconds of the graphics chip
 
 func _ready() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	get_viewport().size_changed.connect(func() -> void: _apply(LEVELS[level]))
 
 
 func _process(delta: float) -> void:
@@ -60,5 +62,6 @@ func paint(on: bool) -> void:
 func _apply(what: Dictionary) -> void:
 	var picture := get_viewport()
 	picture.msaa_3d = Viewport.MSAA_DISABLED if painted else what.smooth
-	picture.scaling_3d_scale = what.size
+	var size := Vector2(get_window().size)
+	picture.scaling_3d_scale = what.size * minf(1.0, sqrt(PIXELS / maxf(size.x * size.y, 1.0)))
 	sun.shadow_enabled = what.shadows and not painted

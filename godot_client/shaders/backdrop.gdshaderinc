@@ -6,9 +6,12 @@ uniform sampler2D notes : filter_linear, repeat_disable; // sun, wind, water: se
 uniform sampler2D pattern : filter_linear_mipmap, repeat_enable; // blue and alpha: noise
 #ifdef TALL
 uniform sampler2D height : filter_linear, repeat_disable;
+#endif
+#ifdef FALLS
 uniform sampler2D ruins : filter_linear_mipmap, repeat_disable;
-uniform vec4 ruin_at[4]; // corner and size in the picture
-uniform vec4 fallen; // how far each building has fallen
+uniform vec4 ruin_at; // corner and size in the picture
+uniform vec2 slot; // which of the four
+uniform float fallen = 0.0; // how far it has fallen
 #endif
 
 const vec2 SIZE = vec2(84.0, 64.0);

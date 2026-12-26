@@ -20,6 +20,25 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 How it is made: [art](art/README.md). Why: [D-023 and D-024](docs/DECISIONS.md).
 
+### 0.10.1 - 2026-12-26: no more lag
+
+- **The game was drawn 2.5 times too large.** On a desktop scaled to 125%, a window of the old X11 kind gets 3072 x 1782 pixels on a screen of 1920 x 1200. The client now asks for Wayland first; where there is none, it still uses X11. Pictures above 2.4 million pixels are drawn smaller and stretched.
+- **Units walk evenly.** Snapshots never arrive exactly on time, and each early or late one was a jerk. The client now runs on a clock of its own, 1.7 snapshots (85 ms) behind the server, about 35 ms more than before.
+- **No more freezes in the first fights.** Every effect and every kind of unit is drawn once, unseen, while the match begins.
+- **Less for the chip to do:** the wide circles are only their edge, the ground has a depth only where something stands on it, and at high speed the server sends 30 snapshots a second instead of 60.
+- The thin frame around a fallen building is gone.
+- **Measured** on an Intel UHD, screen of 1920 x 1200 at 125%. The first three rows are both versions side by side in the same 15 seconds, each with a live match of its own (0.10.0 had been open for half an hour); the last two are one version after the other:
+
+  | | 0.10.0 | 0.10.1 |
+  |---|---|---|
+  | Graphics chip, busy | 41% | 15% |
+  | Memory of the program | 406 MB | 325 MB |
+  | Processor, of one core | 19% | 17% |
+  | Steps of walking units that are a quarter too long or short, at speed 1 and 5 | 6.2%, 22.2% | 0.3%, 4.5% |
+  | Pictures later than 20 ms in the first 25 seconds of a match | 9 | 1 (loading) |
+
+  The loading at the start is one longer stop of about 0.4 seconds instead of two of 0.15 and 0.06.
+
 ### 0.10.0 - 2026-12-26: a painted world, and Kestrel
 
 - **The 1v1 map is a painted picture** with height, sun, wind and water, made by `art/` in Blender from nothing but numbers. The camera has no perspective any more, so the map does not shift when it moves.

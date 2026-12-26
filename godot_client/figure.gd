@@ -162,7 +162,7 @@ func _build_crystal(team: int, unit: Dictionary, size: float) -> void:
 	halo.position = Vector3(0, _floats, 0)
 	add_child(halo)
 	add_child(_at(_floats, _crystal))
-	add_child(_at(0.045, Shapes.ring(unit.reach + unit.radius, Color(Palette.TEAM[team], 0.35), 0.04, 0.05, 40.0)))
+	add_child(_at(0.045, Shapes.ring(unit.reach + unit.radius, Color(Palette.TEAM[team], 0.4), 0.04, 0.0, 40.0)))
 
 
 func _build_tower(team: int, unit: Dictionary) -> void:
@@ -180,7 +180,7 @@ func _build_tower(team: int, unit: Dictionary) -> void:
 	add_child(_crystal)
 	height = 8.2
 	muzzle = Vector3(0, 6.0, 0)
-	add_child(_at(0.045, Shapes.ring(unit.reach + unit.radius, Color(Palette.TEAM[team], 0.5), 0.05, 0.09, 40.0)))
+	add_child(_at(0.045, Shapes.ring(unit.reach + unit.radius, Color(Palette.TEAM[team], 0.5), 0.05, 0.0, 40.0)))
 
 
 func _build_castle(team: int, unit: Dictionary) -> void:
@@ -201,7 +201,7 @@ func _build_castle(team: int, unit: Dictionary) -> void:
 	muzzle = Vector3(0, 4.0, 0)
 	_shield = _at(2.4, Shapes.bubble(4.2, Color(Palette.TEAM[team], 0.55)))
 	add_child(_shield)
-	add_child(_at(0.045, Shapes.ring(unit.reach + unit.radius, Color(Palette.TEAM[team], 0.5), 0.05, 0.09, 40.0)))
+	add_child(_at(0.045, Shapes.ring(unit.reach + unit.radius, Color(Palette.TEAM[team], 0.5), 0.05, 0.0, 40.0)))
 
 
 ## In the same light as the rest of the world.

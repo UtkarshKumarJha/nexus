@@ -49,5 +49,7 @@ func _run() -> void:
 			await RenderingServer.frame_post_draw
 			var picture := root.get_texture().get_image()
 			picture.save_png("%s/tick_%05d.png" % [options.pictures, int(message.tick)])
+	for i in 30:  # the last ones wait for their moment
+		await process_frame
 	print("shown %d messages, %d units at the end" % [shown, main.world.units.size()])
 	quit()

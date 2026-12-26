@@ -21,6 +21,11 @@ func _run() -> void:
 		if quality.level != step[2]:
 			printerr("after %s the level is %d" % [step, quality.level])
 			return quit(1)
+	for wide: Array in [[Vector2i(1920, 1200), 1.0], [Vector2i(3840, 2160), 0.538]]:  # a large screen
+		root.size = wide[0]
+		if absf(root.scaling_3d_scale - wide[1]) > 0.01:
+			printerr("%s is drawn at %.2f of its size" % [wide[0], root.scaling_3d_scale])
+			return quit(1)
 	quality.sun.free()
 	print("quality works")
 	quit()

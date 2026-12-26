@@ -22,7 +22,7 @@ from forge import UP, smooth
 
 PICTURE = 0.0, 3.0, 84.0, 64.0
 HIGHEST = 12.0
-CELL = 4.0  # size of a field of the picture
+CELL = 2.0  # size of a field of the picture
 SLOT = 9.2, 9.8  # room for one building in ruins.webp
 LEAF, WATER, CLOTH = 1, 2, 3
 FALLS = (-11.9, -10.5), (15.1, 16.2), (27.4, 28.6)

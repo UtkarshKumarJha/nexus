@@ -13,14 +13,30 @@ static func ring(
 ) -> MeshInstance3D:
 	var material := ShaderMaterial.new()
 	material.shader = RING
-	var plane := PlaneMesh.new()
-	plane.size = Vector2.ONE * 2.2 * radius
+	var plane: Mesh = PlaneMesh.new()
+	if filling > 0.0 or shade > 0.0:
+		plane.size = Vector2.ONE * 2.2 * radius
+	else:
+		plane = _band(radius - 2.0 * line - 0.12, radius + 0.12, 1.1 * radius)
 	for value: Array in [
 		["color", color], ["radius", radius], ["size", 1.1 * radius], ["line", line],
 		["filling", filling], ["dashes", dashes], ["shade", shade],
 	]:
 		material.set_shader_parameter(value[0], value[1])
 	return thing(plane, material)
+
+
+## Only the edge of a circle: a wide one with nothing inside would still cost each pixel inside.
+static func _band(inner: float, outer: float, size: float) -> ArrayMesh:
+	const PARTS := 72
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in PARTS:
+		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)]:
+			var spot := Vector2.from_angle((i + corner.x) * TAU / PARTS) * (inner if corner.y == 0.0 else outer)
+			made.set_uv(spot / (2.0 * size) + Vector2(0.5, 0.5))
+			made.add_vertex(Vector3(spot.x, 0, spot.y))
+	return made.commit()
 
 
 static func bubble(radius: float, color: Color) -> MeshInstance3D:

@@ -25,7 +25,7 @@ MAX_BEHIND = 2 * TICKS_PER_SECOND  # messages a slow viewer may be late before i
 CATCH_UP = 0.25  # seconds of delay that are made up for by playing faster; more is lost
 PAUSE = 6.0  # seconds between two matches, at high speed a third of it: enough to read the result
 SPEEDS = (0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 50.0, 100.0)  # what a spectator can choose
-PICTURES = 60  # snapshots per second that are worth sending
+PICTURES = 30  # snapshots per second that are worth sending: the client moves units in between
 
 log = logging.getLogger("nexus.arena")
 

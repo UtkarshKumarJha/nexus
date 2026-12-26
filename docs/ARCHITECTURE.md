@@ -175,7 +175,7 @@ Messages are JSON objects with a `type`:
 
 People may give a new order every tick, agents only every fourth. An agent plays exactly as it was trained.
 
-`godot_client/` draws the newest two snapshots and moves units smoothly between them, one snapshot behind the server. It decides nothing about the game.
+`godot_client/` moves units smoothly from one snapshot to the next, on a clock of its own that stays 1.7 snapshots behind the server: snapshots never arrive exactly on time. It decides nothing about the game.
 
 | File | Contents |
 |---|---|

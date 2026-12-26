@@ -1,0 +1,50 @@
+class_name Rehearsal
+extends SubViewport
+## Plays every effect and shows every kind of unit once, in a tiny picture that nobody sees.
+##
+## The first time a model or a shader is drawn, it has to be loaded and compiled: up to a tenth of a
+## second each, which is a jerk in the middle of a fight. Here it happens while the match begins.
+
+const LASTS := 1.0  ## seconds: the longest effect
+
+
+func _init(units: Array) -> void:
+	size = Vector2i(32, 32)
+	own_world_3d = true
+	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var cast: Array[Dictionary] = []
+	for unit: Dictionary in units:
+		if unit.kind in ["hero", "tower"]:
+			cast.append(unit)
+	for reach: float in [0.4, 4.0]:  # a minion of each kind
+		cast.append({"kind": "minion", "team": 0, "reach": reach, "radius": 0.4})
+	var effects := Effects.new()
+	var figures := {}
+	for i in cast.size():
+		cast[i] = cast[i].duplicate()
+		cast[i].merge({"id": i, "x": 0.5 * i, "y": 0.0}, true)
+		figures[i] = Figure.new(cast[i], true)
+		figures[i].position.x = 0.5 * i
+		for part: Node3D in figures[i].get_children():
+			part.show()
+		add_child(figures[i])
+	add_child(effects)
+	add_child(DirectionalLight3D.new())
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 20.0
+	camera.position.z = 20.0
+	add_child(camera)
+	_play.call_deferred(effects, cast, figures)
+
+
+func _play(effects: Effects, cast: Array[Dictionary], figures: Dictionary) -> void:
+	for i in cast.size():
+		var other := (i + 1) % cast.size()
+		for kind: String in ["damage", "death", "heal", "respawn", "level_up", "cast"]:
+			for amount: int in [2, 3] if kind == "cast" else [1]:
+				var event := {"kind": kind, "source": i, "target": other, "amount": amount}
+				effects.add(event, cast[i], cast[other], figures)
+	effects.show_missiles([{"id": 0, "team": 0, "x": 0.0, "y": 0.0, "aim_x": 1.0, "aim_y": 0.0, "speed": 0.0}], 0.0)
+	await get_tree().create_timer(LASTS).timeout
+	queue_free()

@@ -4,6 +4,12 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** the sword and mage minions with real proportions, then Bastion and Willow, effects of the abilities, and new pictures for the README.
 
+## 0.10.1 - 26 December 2026: smooth
+
+- **Everyone walks smoothly now,** without small jerks, also at 5x speed.
+- **No freezes any more** when the first arrows fly and the first minions appear.
+- The game needs about a third of the graphics power it needed before. It looks the same: only the wide circles around towers lost their faint filling, and on screens larger than 1920 x 1200 the world is a little softer.
+
 ## 0.10.0 - 26 December 2026: a painted world, and the first hero with real proportions
 
 Top left the game before, top right the same moment now, below it the bridge from near:
