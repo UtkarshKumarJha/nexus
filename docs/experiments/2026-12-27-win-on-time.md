@@ -16,7 +16,7 @@ uv run python -m training.run b1-half101 --seed 101 --start a1-plain101 --oppone
 
 The hunter stays out of the decision, because it is the bot no agent trains with. Its results are reported.
 
-**Result: passed.** Half pay is the recipe for self-play from now on. Code `9cb320d`, 500 updates and about 12 minutes for each run.
+**Result: passed.** Half pay is the recipe for self-play from now on. Code `9cb320d`, 500 updates and about 10 minutes for each run.
 
 | | Comparison, seeds 101, 102, 103 | Half pay, seeds 101, 102, 103 | Average | Rule |
 |---|---|---|---|---|
@@ -42,5 +42,19 @@ The hunter stays out of the decision, because it is the bot no agent trains with
 1. The share won by destroying the base, measured as above, is at least 10 points higher than with half pay.
 2. It wins at most 5 points less against the pusher.
 3. In 200 matches against the half-pay agent of the same seed it scores at least 45%, a draw counting half.
+
+**Result:** not run yet.
+
+## Third round: three times as long
+
+**Question.** With half pay, does more self-play still help? Runs so far stop after 500 updates, 10 minutes.
+
+**Runs.** `b3-long101`, `b3-long102` and `b3-long103`: the same beginners, seeds and settings as `b1-half10x`, with 1,500 updates instead of 500.
+
+**Rule, written before the first of these runs.** The longer run becomes the recipe if, averaged over the three seeds:
+
+1. In 200 matches against the half-pay agent of the same seed it scores at least 60%, a draw counting half.
+2. The share won by destroying the base, measured as above, is not lower.
+3. It wins at least 95% against the pusher.
 
 **Result:** not run yet.

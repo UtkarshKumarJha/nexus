@@ -22,6 +22,7 @@ const AIMS := 1.1  ## seconds that a character keeps aiming: a little longer tha
 const CASTS := {1: "ability_1", 2: "ability_2", 3: "ultimate", 4: "heal", 5: "heal"}  ## and the clip of each
 const HOVERS := 0.55  ## how high a hero has risen when it leaves for home
 const BEHIND := 1.8  ## what is further around than this is aimed at while running backwards
+const NECK := 1.1  ## how far a head turns, in radians
 
 ## What each unit looks like. A cast in `whole` moves the legs too, even on the run.
 const LOOKS := {
@@ -72,6 +73,8 @@ var _calm_step := 0.0  ## seconds between two steps of its animation
 var _aim := 0.0  ## the direction of its last attack
 var _aiming := 0.0  ## seconds that it still aims there
 var _twist := 0.0  ## of its upper body against its legs
+var gaze := Vector2.ZERO  ## the way to whom it watches, or nothing
+var _glance := 0.0  ## of its head against its body
 var _wind := 0.0  ## that pulls at its cape
 var _hit := 0.0
 var _blow := Vector2.ZERO  ## the way of the last one
@@ -288,6 +291,9 @@ func _stand_or_run(way: float, pace: float, delta: float) -> void:
 		_motion.be("run", pace)
 	_model.rotation.y = lerp_angle(_model.rotation.y, way, 1.0 - exp(-TURN * delta))
 	_twist = lerpf(_twist, twist, 1.0 - exp(-TURN * delta))
+	var turn := angle_difference(_model.rotation.y + _twist, atan2(gaze.x, gaze.y)) if gaze else 0.0
+	turn = clampf(turn, -NECK, NECK) if absf(turn) < BEHIND else 0.0  # nobody looks through their own back
+	_glance = lerpf(_glance, turn, 1.0 - exp(-6.0 * delta))
 	var wind := move_toward(_wind, clampf(pace / 4.0, 0.0, 1.0), 3.0 * delta)
 	if wind != _wind:
 		_wind = wind
@@ -301,7 +307,7 @@ func _move(delta: float) -> void:
 	_wait += delta
 	if _wait >= _calm_step:
 		if seen:
-			_motion.move(_wait, _twist)
+			_motion.move(_wait, _twist, _glance)
 		_wait = 0.0
 
 

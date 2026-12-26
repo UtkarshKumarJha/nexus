@@ -22,6 +22,7 @@ const CLOSE_UP := 26.0  ## distance from a hero that it follows
 const NEAREST := 36.0  ## and from the action
 const LEAP := 3.4  ## the highest point of an Avalanche
 const SCENE := 9.0  ## heroes this close to each other are in the same scene
+const WATCHES := 11.0  ## how far away a hero draws the eyes of others
 const STAYS := 4.0  ## seconds that the camera stays with a scene at least
 const JUMP := 60.0  ## units per second: whoever moved faster did not walk
 
@@ -303,6 +304,8 @@ func _show_figures(delta: float) -> void:
 		figures[id].cheers = int(unit.team) == _winner
 		var pace := step.length() / _gap * speed if step.length() > 0.02 else 0.0
 		figures[id].lift = _height_of(id)
+		if unit.kind != "minion":
+			figures[id].gaze = _watched_by(unit)
 		figures[id].show_state(unit, spot, ahead, pace, guarded[int(unit.team)], delta)
 	for id: int in figures.keys():
 		if not units.has(id) or units[id].hp <= 0.0:  # out of sight
@@ -370,6 +373,17 @@ func _move_camera(delta: float) -> void:
 	camera.position = _inside(_focus, picture.x / picture.y) + FACING.z * FAR
 	if effects.shaking > 0.0:
 		camera.position += FACING.y * 0.12 * effects.shaking * sin(70.0 * _clock)
+
+
+## The way to the nearest hero of another team, if one is close. Creatures and heroes keep an eye on it.
+func _watched_by(unit: Dictionary) -> Vector2:
+	var way := Vector2.ZERO
+	var nearest := WATCHES
+	for other: Dictionary in units.values():
+		if other.kind == "hero" and other.team != unit.team and other.hp > 0.0 and _apart(unit, other) < nearest:
+			nearest = _apart(unit, other)
+			way = Vector2(other.x - unit.x, other.y - unit.y)
+	return way
 
 
 ## The places of the heroes that the camera should show.

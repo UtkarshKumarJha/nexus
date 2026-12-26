@@ -101,6 +101,11 @@ def test_a_blow_pushes_a_body_and_the_last_one_throws_it() -> None:
 
 
 @needs_godot
+def test_heads_turn_to_whom_they_watch() -> None:
+    assert "eyes work" in run_godot("-s", "res://tests/gaze.gd")
+
+
+@needs_godot
 def test_bars_of_heroes_make_room_for_each_other() -> None:
     assert "bars work" in run_godot("-s", "res://tests/bars.gd")
 

@@ -13,8 +13,8 @@ const FLINCH := 0.5  ## seconds from one flinch to the next
 
 var _skeleton: Skeleton3D
 var _states: Array
-var _hips := 0
 var _spine := 0
+var _head := 0
 var _arms := AnimationNodeAnimation.new()
 var _legs := AnimationNodeAnimation.new()
 var _state := ""
@@ -24,8 +24,8 @@ var _since_hit := FLINCH
 func _init(model: Node3D) -> void:
 	var player: AnimationPlayer = model.find_child("AnimationPlayer")
 	_skeleton = model.find_children("*", "Skeleton3D")[0]
-	_hips = _skeleton.find_bone("hips")
 	_spine = _skeleton.find_bone("spine")
+	_head = _skeleton.find_bone("head")
 	_states = STATES.filter(player.has_animation)
 	for title: String in _states:
 		if title != "death":
@@ -121,14 +121,20 @@ func die(pace: float) -> void:
 	callback_mode_process = ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 
 
-## `twist` turns everything above the hips, to aim at what is not ahead.
-func move(delta: float, twist := 0.0) -> void:
+## `twist` turns everything above the hips, to aim at what is not ahead, and `glance` only the head.
+func move(delta: float, twist := 0.0, glance := 0.0) -> void:
 	_since_hit += delta
 	advance(delta)
-	if absf(twist) > 0.01:
-		var up := (_skeleton.get_bone_global_pose(_hips).basis.inverse() * Vector3.UP).normalized()
-		var spine := _skeleton.get_bone_pose_rotation(_spine)
-		_skeleton.set_bone_pose_rotation(_spine, Quaternion(up, twist) * spine)
+	_turn(_spine, twist)
+	_turn(_head, glance)
+
+
+## Around the vertical, with everything that hangs on the bone.
+func _turn(bone: int, angle: float) -> void:
+	if absf(angle) > 0.01:
+		var below := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(bone))
+		var up := (below.basis.inverse() * Vector3.UP).normalized()
+		_skeleton.set_bone_pose_rotation(bone, Quaternion(up, angle) * _skeleton.get_bone_pose_rotation(bone))
 
 
 func _ask(layer: String, what: AnimationNodeOneShot.OneShotRequest) -> void:
