@@ -4,6 +4,16 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** a second and third kind of armour for the soldiers, which needs new models.
 
+## 0.11.9 - 27 December 2026: towers that burn
+
+**Map**
+- **You see how badly a tower or nexus is hurt.** It smokes when a quarter of its health is gone and burns when half is, in more places the closer it is to falling. Before, it looked untouched until it fell.
+- All fires are a stronger orange. On bright stone they used to look white.
+
+A tower at 60%, 35% and 8% of its health:
+
+![A tower that smokes, one that burns in two places, and one in flames](docs/images/looks/0.11.9.webp)
+
 ## 0.11.8 - 27 December 2026: leaves in the wind
 
 **Map**

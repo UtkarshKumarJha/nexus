@@ -8,6 +8,8 @@ const SHADOW := preload("res://shaders/shadow.gdshader")
 const THINGS := preload("res://shaders/things.tres")
 const CRYSTAL := preload("res://shaders/crystal.gdshader")
 const POOL := preload("res://shaders/pool.gdshader")
+const SMOKE := preload("res://shaders/smoke.gdshader")
+const PUFFS := preload("res://assets/effects/dust.webp")
 const PATTERN := preload("res://assets/world/pattern.png")
 const HEARTS := [  ## what the pool of a base is made of
 	{"deep": Color("04213f"), "color": Color("1590d8"), "hot": Color("d8fbff"), "crust": 0.0, "pattern": PATTERN},
@@ -65,6 +67,9 @@ var _look := {}
 var _model: Node3D
 var _motion: Motion
 var _skin: ShaderMaterial
+var _smoke: MultiMeshInstance3D  ## of a building, like the next two
+var _fires: MultiMeshInstance3D
+var _lost := 0.0  ## share of its health
 var _passes: Array[ShaderMaterial] = []  ## all that draw its body: its skin, a contour, a shadow
 var seen := true  ## by the camera
 var cheers := false  ## its team has won
@@ -171,11 +176,54 @@ func _build_crystal(team: int, unit: Dictionary, size: float) -> void:
 	add_child(_at(0.045, Shapes.ring(unit.reach + unit.radius, Color(Palette.TEAM[team], 0.4), 0.04, 0.0, 40.0)))
 
 
+## What a building shows of its wounds. Each spot is how far to the side, up, and towards the camera.
+func _build_wounds(fires: Array[Vector3], smoke: Vector3, size: float) -> void:
+	var flame := QuadMesh.new()
+	flame.size = Vector2(1.0, 1.7) * size
+	flame.center_offset = Vector3(0, 0.62, 0) * size
+	_fires = _several(flame, Shapes.paint(Backdrop.FLAME, {"pattern": PATTERN, "soot": 0.7}), fires)
+	var puffs: Array[Vector3] = []
+	puffs.resize(9)
+	puffs.fill(smoke)
+	_smoke = _several(QuadMesh.new(), Shapes.paint(SMOKE, {"picture": PUFFS}), puffs)
+	_smoke.extra_cull_margin = 8.0
+
+
+func _several(mesh: Mesh, material: Material, spots: Array[Vector3]) -> MultiMeshInstance3D:
+	var all := MultiMesh.new()
+	all.transform_format = MultiMesh.TRANSFORM_3D
+	all.mesh = mesh
+	all.instance_count = spots.size()
+	for i in spots.size():
+		var spot := Vector3(spots[i].x - spots[i].z, 0, spots[i].x + spots[i].z) / sqrt(2.0)
+		all.set_instance_transform(i, Transform3D(World.FACING, spot + Vector3.UP * spots[i].y))
+	var made := MultiMeshInstance3D.new()
+	made.multimesh = all
+	made.material_override = material
+	made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	made.visible = false
+	add_child(made)
+	return made
+
+
+## It smokes when a quarter of its health is gone, burns when half is, and gets worse from there.
+func _show_wounds(lost: float) -> void:
+	if lost == _lost:
+		return
+	_lost = lost
+	for part: Array in [[_smoke, 0.25], [_fires, 0.5]]:
+		var all: MultiMesh = part[0].multimesh
+		var share := clampf((lost - part[1]) / (0.9 - part[1]), 0.0, 1.0)
+		part[0].visible = share > 0.0
+		all.visible_instance_count = ceili(share * all.instance_count)
+
+
 func _build_tower(team: int, unit: Dictionary) -> void:
 	_floats = 5.0
 	height = 7.4
 	muzzle = Vector3(0, 5.2, 0)
 	_build_crystal(team, unit, 0.95)
+	_build_wounds([Vector3(-0.7, 3.2, 1.6), Vector3(0.9, 1.5, 1.7), Vector3(0.6, 3.8, 1.3), Vector3(-1.2, 0.7, 2.0), Vector3(-0.3, 2.0, 2.0)], Vector3(0, 4.4, 0), 1.0)
 
 
 func _build_castle(team: int, unit: Dictionary) -> void:
@@ -183,6 +231,7 @@ func _build_castle(team: int, unit: Dictionary) -> void:
 	height = 5.6
 	muzzle = Vector3(0, 3.0, 0)
 	_build_crystal(team, unit, 1.35)
+	_build_wounds([Vector3(-2.2, 0.8, 1.6), Vector3(1.9, 0.9, 1.9), Vector3(-0.4, 0.6, 2.7), Vector3(2.7, 1.2, 0.3), Vector3(-2.8, 1.3, -0.2), Vector3(0.9, 0.5, 2.8)], Vector3(0.6, 1.4, -1.9), 1.3)
 	var pool := Shapes.thing(PlaneMesh.new(), Shapes.paint(POOL, HEARTS[team]))
 	pool.mesh.size = Vector2.ONE * 2.26
 	add_child(_at(0.83, pool))
@@ -244,6 +293,7 @@ func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, speed: float, g
 	if _crystal:
 		_crystal.rotation.y += delta
 		_crystal.position.y = _floats + 0.12 * sin(_time * 2.0)
+		_show_wounds(1.0 - unit.hp / unit.max_hp)
 	if unit.kind == "base":
 		_shield.visible = guarded
 		return

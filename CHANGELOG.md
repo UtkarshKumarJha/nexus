@@ -21,6 +21,11 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.9 - 2026-12-27: towers that burn
+
+- **Hurt towers and nexuses smoke, and later burn,** more the less health they have. Two towers in flames side by side take 0.3 ms of the graphics chip and 0.1 ms of the processor for each picture; healthy ones cost nothing extra.
+- **One more way to train was tried and failed:** practising against agents of other seeds made agents weaker, 41% against strong strangers where 58% was needed. The setting stays as `--guests`, outside the recipe. [The numbers](docs/experiments/2026-12-27-win-on-time.md#fifth-round-guests)
+
 ### 0.11.8 - 2026-12-27: leaves in the wind
 
 - **Leaves fall from the trees** of both maps, green on the side of blue and in autumn colours on the side of red. Drawing them takes no time that could be measured; the client needs about 4 MB more memory.
