@@ -50,13 +50,13 @@ The team that defeats a Warden deals 25% more damage for 60 seconds, dead heroes
 
 A team sees everything within 12 units of its living heroes and buildings and within 9 of its minions, and always sees all buildings. Teammates share their sight. Fog hides information and nothing else: every attack and ability reaches less far than its owner sees.
 
-![What a blue player sees in fog](images/fog.png)
+![What a blue player sees in fog](images/fog.webp)
 
 ### Shape
 
 A lane bends instead of using walls, so there is nothing to walk around except buildings. Pathfinding is not needed.
 
-![Five against five on the three-lane map](images/three-lanes.png)
+![Five against five on the three-lane map](images/three-lanes.webp)
 
 ## Combat
 
@@ -77,7 +77,7 @@ Both teams always get the same heroes, so results measure skill and not match-up
 | Bastion | Sturdy protector, fights up close | 850 | 250 | 3.4 | 62 | 1.3 |
 | Willow | Supporter who heals and holds | 520 | 350 | 3.4 | 42 | 5.5 |
 
-![Bastion under its Bulwark, facing a Willow](images/heroes.png)
+![Two Bastions under their Bulwarks, and what their Quakes do to the ground](images/team-fight.webp)
 
 ### Kestrel
 

@@ -22,6 +22,7 @@ How it is made: [art](art/README.md). Why: [D-023 and D-024](docs/DECISIONS.md).
 
 ### 0.10.5 - in progress: the large map in full detail
 
+- **The 3v3 map is painted sharply,** at 6000 x 4400 pixels instead of a draft of 1440 x 1056: 48 pieces, joined by `art/finish.py`. The ruins of its buildings are still from the draft. The client needs 10 MB more memory for it.
 - **Teams get the panels of the duel:** kills, towers and bases on top, a list of portraits at each side with hp, mana, level and countdown, and one large card for the hero in view. They were plain boxes of text.
 - **Quake, Bulwark, Snare and Mend have pictures** on their buttons instead of two letters.
 - **Fog of war is mist now.** It drifts, has soft edges, and lies over the land around the map too. It was a dark diamond. An update takes 0.3 ms instead of 0.8 ms, because only fields near a living unit are looked at (5v5, 999 snapshots, laptop busy with rendering).
@@ -29,7 +30,7 @@ How it is made: [art](art/README.md). Why: [D-023 and D-024](docs/DECISIONS.md).
 - **The hearts of the bases live:** molten stone turns in the red one, light in deep water in the blue one. They were flat discs of one colour. `pool.gdshader`.
 - **Crystals look cut:** an uneven shape with a shoulder, and every facet shows another part of the inside.
 - **Who joins late sees ruins** where towers have fallen before. They still stood until now.
-- The README shows the game as it looks today: two films and five pictures are new.
+- The README shows the game as it looks today: three films and seven pictures are new.
 
 ### 0.10.4 - 2026-12-26: abilities with weight
 

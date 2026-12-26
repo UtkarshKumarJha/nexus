@@ -80,12 +80,12 @@ The rules, the code, the shaders, the painted worlds and all characters are orig
 <summary><b>The larger map: three lanes, up to five against five</b></summary>
 <br>
 
-![The whole large map, five minutes into a match between bots](docs/images/three-lanes.png)
+![The whole large map, five minutes into a match between bots](docs/images/three-lanes.webp)
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/fog.png" alt="The map as the blue team sees it"><br><b>Fog of war.</b> You see what your team sees. Hidden enemies are never sent to your screen.</td>
-<td width="50%"><img src="docs/images/heroes.png" alt="Bastion under its shield, facing Willow"><br><b>Three heroes.</b> Here Bastion hides behind its Bulwark.</td>
+<td width="50%"><img src="docs/images/fog.webp" alt="The map as the blue team sees it, with mist over the red half"><br><b>Fog of war.</b> You see what your team sees. Hidden enemies are never sent to your screen.</td>
+<td width="50%"><img src="docs/images/team-fight.webp" alt="Two teams clash on the middle bridge: shields go up and the ground breaks"><br><b>Three heroes.</b> Two Bastions raise their Bulwarks and break the bridge with Quake.</td>
 </tr>
 </table>
 
