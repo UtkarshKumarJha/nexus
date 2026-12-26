@@ -225,7 +225,7 @@ def shield(o: Outfit, shape: tuple[np.ndarray, np.ndarray], bent: float) -> None
     o.sheet("enamel", net, "handslot.l", back=0.022, edge=edge, fine=1.6)
     low = net[-1, 3:4] if half[-1] < 0.01 else net[-1, ::-1]
     rim = np.concatenate([net[0], net[1:-1, -1], low, net[-2:0:-1, 0]])
-    o.wire("brass", rim - flat * 0.004, 0.016, closed=True, bone="handslot.l")
+    o.wire("brass", rim + flat * 0.010, 0.018, closed=True, bone="handslot.l")
     boss(o, middle, flat, up)
 
 
@@ -238,7 +238,7 @@ def round_shield(o: Outfit) -> None:
     net = middle + far[:, None, None] * ring + (1.1 * far**2)[:, None, None] * flat
     edge = (0.30 - far)[:, None] * np.ones(17)
     o.sheet("enamel", net, "handslot.l", back=0.022, edge=edge, fine=1.6)
-    o.wire("brass", net[-1, :-1] - flat * 0.004, 0.018, closed=True, bone="handslot.l")
+    o.wire("brass", net[-1, :-1] + flat * 0.010, 0.020, closed=True, bone="handslot.l")
     for k in range(0, 16, 4):  # bands of iron across it
         o.wire("steel", net[:, k + 2] - flat * 0.004, 0.010, bone="handslot.l")
     boss(o, middle - up * 0.045, flat, up)

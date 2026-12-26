@@ -121,7 +121,7 @@ def kestrel(o: Outfit, hands: dict[str, np.ndarray]) -> None:
     trunk = o.share(*ARMS)
     cloth = lambda deep: lambda p: 0.012 + folds(p, 8, deep)  # noqa: E731
     o.shell(
-        "trousers", lambda p: np.minimum(1.06 - p[:, 1], p[:, 1] - 0.36), cloth(0.007), thin=0.55
+        "trousers", lambda p: np.minimum(1.06 - p[:, 1], p[:, 1] - 0.36), cloth(0.007), thin=0.42
     )
     sleeves = o.share("upperarm.l", "upperarm.r", "lowerarm.l", "lowerarm.r", size=0.2)
     o.shell(
@@ -129,7 +129,7 @@ def kestrel(o: Outfit, hands: dict[str, np.ndarray]) -> None:
         lambda p: np.minimum(sleeves(p) + 0.04, 0.505 - np.abs(p[:, 0])),
         cloth(0.008),
         soften=1,
-        thin=0.6,
+        thin=0.36,
     )
     boots(o, "boots", 0.47)
     for s in "lr":

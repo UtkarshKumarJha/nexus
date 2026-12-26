@@ -22,6 +22,7 @@ from tailor import BACK
 Array = np.ndarray
 SIZE = 1.28  # a person is this much larger in the game, so 2.3 high without a hat
 FPS = 30
+LARGE = 0.0012  # square units, a face whose loss would be seen
 
 
 # ------------------------------------------------------------------------------------------- mesh
@@ -99,9 +100,15 @@ def drop_hidden(thing, reach: float = 0.035) -> int:
         third = up.cross(side)
         # A bent face reaches above its own middle.
         bend = max(abs((made.vertices[i].co - face.center) @ up) for i in face.vertices)
-        start = face.center + up * (bend + 0.0008)
+        spots = [face.center]
+        if face.area > LARGE:  # its middle alone may lie below a band
+            spots += [face.center.lerp(made.vertices[i].co, 0.75) for i in face.vertices]
         if all(
-            tree.ray_cast(start, side * r[0] + third * r[1] + up * r[2], reach)[0] is not None
+            tree.ray_cast(
+                spot + up * (bend + 0.0008), side * r[0] + third * r[1] + up * r[2], reach
+            )[0]
+            is not None
+            for spot in spots
             for r in rays
         ):
             hidden.append(face.index)
@@ -190,8 +197,10 @@ def painted(thing, pixels: int, samples: int) -> Array:
         return found.reshape(pixels, pixels, 4)[::-1].copy()
 
     colour = bake("COMBINED", samples)[..., :3]
-    # Cloth that hangs close to cloth would leave it black, and that shows as soon as a leg moves.
-    colour = np.maximum(colour, 0.35 * bake("DIFFUSE", 4, pass_filter={"COLOR"})[..., :3])
+    # What lies close below something else would be black, and that shows as soon as a leg moves.
+    # The colour of metal is in its shine.
+    own = sum(bake(kind, 4, pass_filter={"COLOR"})[..., :3] for kind in ("DIFFUSE", "GLOSSY"))
+    colour = np.maximum(colour, 0.35 * own)
     for coat in thing.data.materials:
         nodes, links = coat.node_tree.nodes, coat.node_tree.links
         code = next(n for n in nodes if n.type == "SCRIPT")

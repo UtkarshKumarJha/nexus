@@ -21,6 +21,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.15 - 2026-12-27: armour without holes
+
+- **All nine characters are built again after four mistakes in how they are made:** the cut edges of all boxes faced inwards, large faces were taken away when only their middle was covered, covered metal was painted black, and scratches lay everywhere.
+- **A test looks for holes,** all around each body from the height of the camera. It finds the damage of 0.11.11 to 0.11.14 that had to be found by eye. Bastion went from 5.2 to 0.9%, the others lost between a quarter and half of theirs.
+- A picture of a 3v3 fight takes the graphics chip 7.1 ms, as before. Processor and memory need as much as before.
+
 ### 0.11.14 - 2026-12-27: the stones that walk
 
 - **Warden and Mossback are made anew** in `art/creatures.py`: stones with few broad faces, signs and cracks carved along the surface, thick moss, real bark.

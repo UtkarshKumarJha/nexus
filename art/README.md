@@ -55,7 +55,7 @@ blender -b --factory-startup --python art/people.py -- BODY CLIPS make godot_cli
 
 Minions (`guard`, `veteran`, `bulwark`, `acolyte`) are small in the picture, so 512 is enough for them.
 
-Soldiers then lose a tenth of their triangles and creatures up to a half of them. Godot does the work, Blender is not needed. Run it once on a new model, never on its own result:
+Soldiers then lose a tenth of their triangles and creatures up to a half of them. Godot does the work, Blender is not needed. Run it once on a new model, never on its own result. `tests/test_assets.py` then looks for holes:
 
 ```bash
 uv run python art/slim.py .godot-bin/godot godot_client/assets/characters/guard.glb

@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tests.models import REST, Film, Model
+from tests.models import REST, Film, Model, gaps
 
 ASSETS = Path(__file__).parent.parent / "godot_client" / "assets"
 WORKS = tomllib.loads((ASSETS / "registry.toml").read_text())["work"]
@@ -64,6 +64,13 @@ def test_characters_share_one_skeleton_and_are_drawn_in_one_go(path: Path) -> No
     place = model["accessors"][piece["attributes"]["POSITION"]]
     assert abs(place["min"][1]) < 0.02, "it does not stand on the ground"
     assert 2.0 < place["max"][1] < 3.0, "all have about the same height; the client sets the size"
+
+
+@pytest.mark.parametrize("path", CHARACTERS, ids=lambda path: path.stem)
+def test_bodies_have_no_holes(path: Path) -> None:
+    holes, through = gaps(Model(path))
+    assert holes < (2.0 if path.stem in HEROES else 1.35)  # feathers are thin, the rest is not
+    assert through < 0.25
 
 
 @pytest.mark.parametrize("source", tomllib.loads((ASSETS / "registry.toml").read_text())["source"])

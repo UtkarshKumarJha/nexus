@@ -234,7 +234,7 @@ def _bevelled_faces() -> list[Array]:
                     corner = [0, 0, 0]
                     corner[a], corner[b], corner[c] = s, u, v
                     loop.append(at[(*corner, side)])
-                quads.append(loop if u * v > 0 else loop[::-1])
+                quads.append(loop if u * v < 0 else loop[::-1])
     for x in (-1, 1):
         for y in (-1, 1):
             for z in (-1, 1):

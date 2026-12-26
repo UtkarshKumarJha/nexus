@@ -2,7 +2,17 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the heroes from as close as the soldiers and creatures.
+**Next:** what heroes, soldiers and creatures do when they strike, seen from as close.
+
+## 0.11.15 - 27 December 2026: armour without holes
+
+**Characters**
+- **Painted armour looks painted.** Bastion and the soldiers had white specks all over the colour of their team. Now it is smooth, worn at the edges and scratched only in places.
+- **Bastion's hammer is a block of stone again.** Its sides were missing and one looked right through it.
+- **Every buckle, pouch, rivet and battlement has proper edges.** They could not be seen before, which left ragged black lines around each of them, on every character, from the first day.
+- **No more black areas** on the back of shields, under shoulder plates and at the collar.
+
+![Bastion from the front and from behind, before on the left and now on the right](docs/images/looks/0.11.15.webp)
 
 ## 0.11.14 - 27 December 2026: the stones that walk
 

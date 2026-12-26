@@ -231,7 +231,7 @@ def gate(o: Outfit) -> None:
     )
     o.sheet("plate", net, "handslot.l", back=0.026, edge=np.maximum(edge, 0) + 0.003, fine=1.4)
     rim = np.concatenate([net[0], net[1:-1, -1], net[-1, ::-1], net[-2:0:-1, 0]])
-    o.wire("iron", rim, 0.026, closed=True, bone="handslot.l", edge=0.02)
+    o.wire("iron", rim + flat * 0.013, 0.028, closed=True, bone="handslot.l", edge=0.02)
     axes = np.stack([-ahead, up, -flat], 1)
     for x in (-0.215, -0.072, 0.072, 0.215):
         lean = unit(-flat + 2.3 * x * ahead)
