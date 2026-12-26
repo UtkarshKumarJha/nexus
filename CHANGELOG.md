@@ -21,10 +21,16 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.14 - 2026-12-27: the stones that walk
+
+- **Warden and Mossback are made anew** in `art/creatures.py`: stones with few broad faces, signs and cracks carved along the surface, thick moss, real bark.
+- **Repaired: the Mossback had holes too.** 0.11.13 said that creatures had no such damage. That was wrong, it shows from behind. All bodies are now simplified as gently as the soldiers, and `art/slim.py` needs no setting for it any more.
+- A picture of a 3v3 fight takes the graphics chip 7.15 instead of 7.11 ms. Processor and memory need as much as before.
+
 ### 0.11.13 - 2026-12-27: three kinds of soldier
 
 - **Two new soldiers,** `veteran` and `bulwark`. Every wave has one of each kind in its front row. Only their looks differ, not what they can do.
-- **Repaired: soldiers had dark holes in shoulders and capes since 0.11.11.** Too many triangles had been taken out, and the inside of thin plates and cloth came through. Soldiers now lose a tenth of their triangles instead of 40%. The creatures are solid, had no such damage and stay as they are.
+- **Repaired: soldiers had dark holes in shoulders and capes since 0.11.11.** Too many triangles had been taken out, and the inside of thin plates and cloth came through. Soldiers now lose a tenth of their triangles instead of 40%. The creatures stay as they are (wrong for the Mossback, see 0.11.14).
 - **That takes back half of what 0.11.11 saved:** a picture of a 3v3 fight takes the graphics chip 7.1 instead of 6.8 ms, one of a duel 4.7 instead of 4.6. The processor needs as much as before, the memory 1 to 3 MB more.
 - `art/slim.py` now has to be told how far a surface may move.
 

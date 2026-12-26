@@ -2,7 +2,16 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the creatures of the jungle, whose stones look rough from close up.
+**Next:** the heroes from as close as the soldiers and creatures.
+
+## 0.11.14 - 27 December 2026: the stones that walk
+
+**Characters**
+- **The Warden is hewn anew.** Broad blocks of dark slate with worn edges and cracks instead of many small triangles, moss that grows only where rain falls, taller standing stones on its back, and a face with glowing eyes under one great slab.
+- **Its signs are carved, not glued on.** They follow the stone, light burns in cracks around the sign on its chest, and each standing stone has its own.
+- **The Mossback has bark on its arms and legs,** thicker moss on its shoulders, and mushrooms that glow in amber. The dark holes in its calves are gone: like those of the soldiers they came with 0.11.11.
+
+![Mossback and Warden, before on the left and now on the right](docs/images/looks/0.11.14.webp)
 
 ## 0.11.13 - 27 December 2026: three kinds of soldier
 

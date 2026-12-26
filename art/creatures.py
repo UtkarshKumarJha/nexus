@@ -6,7 +6,9 @@ import bmesh
 import numpy as np
 from bastion import frame
 from body import NAMES
-from tailor import AHEAD, UP, Outfit, folds, unit
+from forge import squares
+from mathutils.bvhtree import BVHTree
+from tailor import AHEAD, UP, Outfit, folds, unit, unrolled
 from wardrobe import ARMS, ROUND, bare, mantle, pipe
 from willow import HIPS, frond, legs
 
@@ -14,9 +16,9 @@ GOLDEN = math.pi * (3 - math.sqrt(5))
 
 
 def boulder(
-    o: Outfit, coat: str, middle, half, turn=None, bone=None, seed: int = 0, many: int = 15
+    o: Outfit, coat: str, middle, half, turn=None, bone=None, seed: int = 0, many: int = 22
 ) -> None:
-    """A block of stone with flat faces and worn edges, as if split off by hand."""
+    """A block of stone with a few broad faces and worn edges, as if split off by hand."""
     chance = np.random.default_rng(seed)
     turns = np.arange(many) * GOLDEN + chance.normal(0, 0.35, many)
     high = 1 - 2 * (np.arange(many) + 0.5) / many
@@ -30,17 +32,19 @@ def boulder(
         made.verts.new(spot)
     bmesh.ops.convex_hull(made, input=made.verts)
     made.normal_update()
+    bmesh.ops.dissolve_limit(made, angle_limit=0.50, verts=made.verts, edges=made.edges)
+    made.normal_update()
     points, quads, inner, edge = [], [], [], []
     for face in made.faces:  # each gets a smaller one inside, so that its edges can be worn
         corners = np.array([v.co for v in face.verts])
         round_ = np.linalg.norm(corners - np.roll(corners, 1, 0), axis=1).sum()
         reach = 2 * face.calc_area() / round_  # radius of the circle inside
-        share = min(0.4, 0.016 / max(reach, 1e-6))
-        n = len(points)
+        share = min(0.4, 0.014 / max(reach, 1e-6))
+        n, m = len(points), len(corners)
         points += [*corners, *(corners + (corners.mean(0) - corners) * share)]
-        edge += [0.0] * 3 + [share * reach] * 3
-        quads += [[n + k, n + (k + 1) % 3, n + 3 + (k + 1) % 3, n + 3 + k] for k in range(3)]
-        inner.append([n + 3, n + 4, n + 5])
+        edge += [0.0] * m + [share * reach] * m
+        quads += [[n + k, n + (k + 1) % m, n + m + (k + 1) % m, n + m + k] for k in range(m)]
+        inner += [[n + m, n + m + k, n + m + k + 1] for k in range(1, m - 1)]
     made.free()
     spots = np.array(points) @ (np.eye(3) if turn is None else turn).T + np.asarray(middle)
     where = {"cell": np.zeros((len(spots), 3)), "span": np.ones((len(spots), 3))}
@@ -90,6 +94,9 @@ def warden(o: Outfit, _hands: dict) -> None:
         ("river", 1.27, 0.105, (0.190, 0.110, 0.095), "chest"),
     )):  # fmt: skip
         boulder(o, coat, (0, y, z), half, None, bone, 10 + i)
+    heart = frame(unit([0, 1.0, -0.12]))
+    rune(o, 0, (0, 1.315, 0.10), heart, 0.100, "chest", "gate")
+    cracks(o, 0, (0, 1.315, 0.10), heart, 0.125, 0.290, 9, "chest", 1)
     for k, s in enumerate("lr"):
         out = 1 if s == "l" else -1
         hip, knee, foot = j[f"upperleg.{s}"], j[f"lowerleg.{s}"], j[f"foot.{s}"]
@@ -101,6 +108,7 @@ def warden(o: Outfit, _hands: dict) -> None:
         boulder(o, "river", middle, (0.105, 0.070, 0.175), None, f"foot.{s}", 26 + k)
         shoulder, elbow, wrist = j[f"upperarm.{s}"], j[f"lowerarm.{s}"], j[f"hand.{s}"]
         limb(o, "wet", shoulder, elbow, 0.090, f"upperarm.{s}", 30 + k)
+        fore = len(o.parts)
         limb(o, "river", elbow + (elbow - wrist) * 0.12, wrist, 0.122, f"lowerarm.{s}", 32 + k, 1.1)
         fist = 0.45 * wrist + 0.55 * j[f"handslot.{s}"]
         boulder(o, "river", fist, (0.088, 0.092, 0.092), None, f"hand.{s}", 34 + k)
@@ -108,19 +116,16 @@ def warden(o: Outfit, _hands: dict) -> None:
         top = shoulder + [0.045 * out, 0.070, -0.01]
         lean = frame(np.array([0.35 * out, 1.0, 0.0]))
         boulder(o, "river", top, (0.190, 0.150, 0.185), lean, None, 36 + k)
-        for i, (x, z, high) in enumerate(((0.02, -0.06, 0.17), (0.11, 0.03, 0.12))):
-            spot = top + [x * out, 0.13 + high / 2, z]
-            tilt = frame(np.array([0.22 * out + 0.1 * i * out, 1.0, -0.15]))
-            boulder(o, "river", spot, (0.052, high, 0.040), tilt, None, 38 + k + 2 * i)
-        rune(o, top + [0.06 * out, 0.02, 0.150], frame(UP, unit([0.5 * out, 0.1, 1])), 0.055, None)
+        rune(o, first, top, frame(UP, unit([0.55 * out, 0.55, 1])), 0.095, None, "bird")
+        spot = top + [0.055 * out, 0.175, -0.055]
+        tilt = frame(np.array([0.30 * out, 1.0, -0.15]))
+        boulder(o, "river", spot, (0.068, 0.150, 0.055), tilt, None, 38 + k)
         weeds(o, top + [0.10 * out, -0.05, 0.03], [out, 0, 0.3], 0.30, 0.13, "chest", 40 + k, 5)
         shared(o, first, **{f"shoulder_{s}": 0.5, f"upperarm_{s}": 0.5})
         weeds(o, (elbow + wrist) / 2 + [0.05 * out, -0.05, 0], [out, 0, 0], 0.24, 0.10,
               f"lowerarm.{s}", 44 + k)  # fmt: skip
         along = frame(elbow - wrist, unit([out, 0.4, 0.5]))
-        front = (elbow + wrist) / 2 + along[:, 2] * 0.118
-        rune(o, front, along, 0.050, f"lowerarm.{s}")
-    rune(o, np.array([0, 1.30, 0.205]), frame(unit([0, 1.0, -0.12])), 0.085, "chest", True)
+        rune(o, fore, (elbow + wrist) / 2, along, 0.070, f"lowerarm.{s}")
     for i in range(7):  # around the hips
         a = 2 * math.pi * (i + 0.5) / 7
         out = np.array([math.sin(a), 0, math.cos(a)])
@@ -128,44 +133,92 @@ def warden(o: Outfit, _hands: dict) -> None:
         weeds(o, root, out, 0.34, 0.07, "hips", 50 + i, 2)
     # Old stones stand on its back like the ring that it guards.
     for i, (x, high, lean) in enumerate(
-        ((0.0, 0.31, 0.0), (0.150, 0.24, 0.3), (-0.155, 0.21, -0.35))
+        ((0.0, 0.36, 0.0), (0.165, 0.27, 0.32), (-0.170, 0.24, -0.38))
     ):
         turn = frame(np.array([lean, 1.0, -0.42]))
         spot = np.array([x, 1.46, -0.21]) + turn[:, 1] * high * 0.72
-        boulder(o, "river", spot, (0.078, high, 0.052), turn, "chest", 60 + i)
-        rune(o, spot + turn[:, 1] * 0.10 + turn[:, 2] * 0.052, turn, 0.036, "chest")
+        first = len(o.parts)
+        boulder(o, "river", spot, (0.092, high, 0.060), turn, "chest", 60 + i)
+        sign = ("gate", "bird", "branch")[i]
+        for look in (turn, turn * [-1, 1, -1]):  # to the front and to the back
+            rune(o, first, spot + turn[:, 1] * 0.45 * high, look, 0.055, "chest", sign)
     face(o)
     blade(o)
 
 
-def rune(o: Outfit, middle, turn: np.ndarray, size: float, bone, wide: bool = False) -> None:
-    """Strokes of light in the stone. The third axis of `turn` looks out of it."""
-    strokes = [(0, 0, 0.12, 1.0, 0), (0.30, 0.35, 0.36, 0.12, 0.6), (-0.26, -0.20, 0.32, 0.12, 0.6)]
-    if wide:
-        strokes += [(s * 0.95, 0.1, 0.12, 0.62, 0.25 * s) for s in (-1, 1)]
-    for x, y, a, b, lean in strokes:
-        c, s = math.cos(lean), math.sin(lean)
-        tilt = turn @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
-        spot = np.asarray(middle) + turn @ np.array([x * size, y * size, 0.0])
-        o.box("rune", spot, (a * size, b * size, 0.014), tilt, bone, cut=0.1)
+SIGNS = {  # lines, for a sign that is 2 high
+    "gate": [
+        [(-0.62, -1), (-0.52, 0.55)], [(0.62, -1), (0.52, 0.55)], [(-0.85, 0.72), (0.85, 0.72)],
+        [(0, 0.35), (0.16, 0), (0, -0.6), (-0.16, 0), (0, 0.35)],
+    ],
+    "branch": [[(0, -1), (0, 1)], [(0, 0.0), (0.5, 0.6)], [(0, -0.45), (-0.5, 0.15)]],
+    "bird": [[(0, -1), (0, 0.4)], [(-0.6, 0.9), (0, 0.4), (0.6, 0.9)], [(-0.3, -0.5), (0.3, -0.5)]],
+}  # fmt: skip
+
+
+def carve(o: Outfit, first: int, middle, turn: np.ndarray, lines, wide: float, bone) -> None:
+    """Lines of light in the stones from part `first` on. The third axis of `turn` looks out."""
+    points, faces, many = [], [], 0
+    for part in o.parts[first:]:
+        if part["paint"] not in ("rune", "weed"):
+            points += part["points"].tolist()
+            faces += [[many + int(k) for k in face] for some in part["faces"] for face in some]
+            many = len(points)
+    stone, out = BVHTree.FromPolygons(points, faces), turn[:, 2]
+    for line in lines:
+        line = np.asarray(line, dtype=float)
+        far = np.concatenate([[0], np.linalg.norm(np.diff(line, axis=0), axis=1).cumsum()])
+        steps = np.unique(np.concatenate([np.arange(0, far[-1], 0.022), far]))
+        path = np.stack([np.interp(steps, far, line[:, k]) for k in (0, 1)], 1)
+        way = np.gradient(path, axis=0)
+        aside = unit(np.stack([way[:, 1], -way[:, 0]], 1))
+        half = wide * (0.25 + 0.75 * np.sin(np.pi * np.clip(steps / far[-1], 0, 1)) ** 0.5)
+        net = []
+        for at, side, w in zip(path, aside, half, strict=True):
+            row = []
+            for s in (-1, 1):
+                spot = np.asarray(middle) + turn[:, :2] @ (at + side * w * s)
+                hit, normal, *_ = stone.ray_cast((spot + out * 0.3).tolist(), (-out).tolist(), 0.6)
+                if hit is not None:
+                    row.append(np.array(hit) + np.array(normal) * 0.005)
+            if len(row) == 2:
+                net.append(row)
+        if len(net) > 1:
+            net = np.array(net)
+            o.add("rune", net.reshape(-1, 3), squares(len(net), 2), bone, uv=unrolled(net))
+
+
+def rune(o: Outfit, first: int, middle, turn: np.ndarray, size: float, bone, sign="branch") -> None:
+    lines = [np.array(line) * size for line in SIGNS[sign]]
+    carve(o, first, middle, turn, lines, 0.13 * size, bone)
+
+
+def cracks(o: Outfit, first: int, middle, turn: np.ndarray, near, far, many, bone, seed) -> None:
+    """What burns inside shows in cracks that run away from the middle."""
+    chance, lines = np.random.default_rng(seed), []
+    for i in range(many):
+        a = 2 * math.pi * (i + chance.uniform(-0.25, 0.25)) / many
+        reach = np.linspace(near, far * chance.uniform(0.75, 1.15), 5)
+        turns = a + np.concatenate([[0], chance.normal(0, 0.24, 4)])
+        lines.append(np.stack([reach * np.cos(turns), reach * np.sin(turns)], 1))
+    carve(o, first, middle, turn, lines, 0.010, bone)
 
 
 def face(o: Outfit) -> None:
-    boulder(o, "river", (0, 1.690, 0.015), (0.125, 0.150, 0.140), None, "head", 70)
-    boulder(
-        o, "wet", (0, 1.745, 0.115), (0.115, 0.034, 0.050), frame(unit([0, 1, 0.3])), "head", 71
-    )
+    first = len(o.parts)
+    boulder(o, "wet", (0, 1.690, 0.030), (0.135, 0.150, 0.135), None, "head", 70)
+    skull = frame(unit([0, 1, -0.45]))  # one slab over forehead and crown
+    boulder(o, "river", (0, 1.800, 0.035), (0.150, 0.080, 0.165), skull, "head", 71)
+    rune(o, first, (0, 1.80, 0.05), frame(unit([0, 1, -1.1])), 0.052, "head", "bird")
+    boulder(o, "river", (0, 1.590, 0.125), (0.090, 0.062, 0.075), None, "head", 72)  # the jaw
+    boulder(o, "river", (0, 1.690, 0.165), (0.026, 0.065, 0.035), None, "head", 73)  # the nose
     for s in (-1, 1):
-        lean = frame(unit([0.30 * s, 1, 0.1]))
-        o.box("rune", (0.052 * s, 1.702, 0.146), (0.030, 0.011, 0.014), lean, "head", cut=0.3)
-        boulder(o, "wet", (0.072 * s, 1.640, 0.105), (0.042, 0.055, 0.045), None, "head", 74 + s)
-    for i in range(7):  # the crown
-        a = 2 * math.pi * i / 7
-        out = np.array([math.sin(a), 0, math.cos(a)])
-        high = (0.150, 0.095, 0.120, 0.090, 0.090, 0.120, 0.095)[i]
-        turn = np.stack([np.cross(UP, out), unit(UP + 0.25 * out), out], 1)
-        spot = np.array([0, 1.80 + 0.7 * high, 0.005]) + out * [0.112, 0, 0.122]
-        boulder(o, "river", spot, (0.036, high, 0.026), turn, "head", 80 + i)
+        boulder(o, "river", (0.098 * s, 1.645, 0.110), (0.048, 0.060, 0.050), None, "head", 74 + s)
+        horn = frame(unit([0.75 * s, 1, -0.35]))
+        spot = np.array([0.150 * s, 1.850, -0.010]) + horn[:, 1] * 0.05
+        boulder(o, "wet", spot, (0.040, 0.135, 0.036), horn, "head", 80 + s)
+    eyes = [[(0.030 * s, -0.004), (0.070 * s, 0.006), (0.118 * s, 0.026)] for s in (-1, 1)]
+    carve(o, first, (0, 1.700, 0.03), frame(UP, AHEAD), eyes, 0.017, "head")
     for i, x in enumerate((-0.07, -0.035, 0.0, 0.035, 0.07)):  # a beard of weeds
         line = [[x, 1.585, 0.125], [1.1 * x, 1.49, 0.225 - abs(x)], [1.1 * x, 1.36 + abs(x), 0.235]]
         frond(o, line, AHEAD, 0.030, "head", (0, 0.3), leaves=3, coat="weed", tone=0.2 * i)
@@ -178,12 +231,13 @@ def blade(o: Outfit) -> None:
     fist = o.joint["handslot.r"]
     pipe(o, "bark", [fist + up * y for y in (-0.20, 0.0, 0.16)], 0.030, "handslot.r", 8, tone=0.3)
     boulder(o, "wet", fist + up * 0.19, (0.150, 0.045, 0.070), turn, "handslot.r", 90)
-    boulder(o, "river", fist + up * 0.70, (0.118, 0.540, 0.058), turn, "handslot.r", 91)
+    first = len(o.parts)
+    boulder(o, "river", fist + up * 0.70, (0.130, 0.560, 0.062), turn, "handslot.r", 91)
     boulder(o, "wet", fist - up * 0.22, (0.050, 0.045, 0.050), turn, "handslot.r", 92)
     for side in (-1, 1):
         look = np.stack([ahead * side, up, flat * side], 1)
-        for y in (0.42, 0.66, 0.90):
-            rune(o, fist + up * y + flat * 0.054 * side, look, 0.060, "handslot.r")
+        for y, sign in ((0.44, "branch"), (0.68, "gate"), (0.92, "bird")):
+            rune(o, first, fist + up * y, look, 0.078, "handslot.r", sign)
 
 
 # ----------------------------------------------------------------------------------- the Mossback
@@ -196,7 +250,7 @@ def mossback(o: Outfit, _hands: dict) -> None:
     o.shell("knag", lambda p: p[:, 1] - 1.06, lambda p: 0.018 + folds(p, 10, 0.012), thin=0.30)
     bare(o, "knag", "head", 0.05)
     o.shell(  # bark has grown over its belly
-        "bark",
+        "trunk",
         lambda p: np.minimum(
             np.minimum(-trunk(p) + 0.0, p[:, 1] - 1.0), 1.36 - 0.5 * np.abs(p[:, 0]) - p[:, 1]
         ),
@@ -206,12 +260,12 @@ def mossback(o: Outfit, _hands: dict) -> None:
         out = 1 if s == "l" else -1
         elbow, wrist = j[f"lowerarm.{s}"], j[f"hand.{s}"]
         rim = [(0, 0.01), (0.1, 0.050), (0.5, 0.062), (0.95, 0.048), (1, 0.01)]
-        o.cuff("bark", elbow, elbow + (wrist - elbow) * 0.90, (f"lowerarm.{s}",), rim, 11)
+        o.cuff("trunk", elbow, elbow + (wrist - elbow) * 0.90, (f"lowerarm.{s}",), rim, 11)
         bare(o, "knag", f"hand.{s}", 0.10, 0.012)
         knee, foot = j[f"lowerleg.{s}"], j[f"foot.{s}"]
-        rim = [(0, 0.01), (0.12, 0.052), (0.6, 0.046), (1, 0.060), (1, 0.01)]
+        rim = [(0, 0.01), (0.12, 0.060), (0.35, 0.068), (0.7, 0.054), (1, 0.062), (1, 0.01)]
         o.cuff(
-            "bark",
+            "trunk",
             knee + (foot - knee) * 0.10,
             knee + (foot - knee) * 0.90,
             (f"lowerleg.{s}",),
@@ -220,7 +274,7 @@ def mossback(o: Outfit, _hands: dict) -> None:
         )
         toes = (foot + j[f"toes.{s}"]) / 2 * [1, 0, 1]
         boulder(
-            o, "bark", toes + [0.01 * out, 0.052, 0], (0.080, 0.056, 0.155), None, f"foot.{s}", k
+            o, "trunk", toes + [0.01 * out, 0.052, 0], (0.080, 0.056, 0.155), None, f"foot.{s}", k
         )
         for i, x in enumerate((-0.045, 0.0, 0.045)):  # claws
             tip = toes + [x + 0.01 * out, 0.030, 0.175]
@@ -258,7 +312,7 @@ def mossback(o: Outfit, _hands: dict) -> None:
             frond(o, line, out, wide, legs(line, 9), leaves=4, coat="weed", tone=chance.random())
     rope = [(0, 0.03), (0.2, 0.066), (0.8, 0.066), (1, 0.03)]
     o.cuff(
-        "bark", (0, 1.045, 0), (0, 1.105, 0), ("hips", "spine"), rope, 16, bone="hips", edge=0.012
+        "trunk", (0, 1.045, 0), (0, 1.105, 0), ("hips", "spine"), rope, 16, bone="hips", edge=0.012
     )
     skull(o)
     club(o)

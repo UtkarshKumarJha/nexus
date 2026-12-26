@@ -1,6 +1,9 @@
 extends SceneTree
 ## Called by slim.py: takes a body as plain numbers and gives back fewer triangles for the same corners.
 
+## How far the surface may move, as a share of the size of the body. Cloth and plates are thin: with
+## 0.004 their dark inside already comes through. Look at the result from close up, from both sides.
+const ERROR := 0.002
 const FEWEST := 0.4  ## share of the triangles to stop at
 
 
@@ -20,6 +23,6 @@ func _initialize() -> void:
 		tool.add_vertex(points[i])
 	for i in body.get_buffer(4 * corners).to_int32_array():
 		tool.add_index(i)
-	var fewer := tool.generate_lod(float(names[2]), int(FEWEST * corners))
+	var fewer := tool.generate_lod(ERROR, int(FEWEST * corners))
 	FileAccess.open(names[1], FileAccess.WRITE).store_buffer(fewer.to_byte_array())
 	quit()
