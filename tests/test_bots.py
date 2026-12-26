@@ -124,10 +124,10 @@ def test_random_play_never_breaks_a_rule_in_many_matches(part: int) -> None:
 
 
 def test_the_hunter_is_a_different_kind_of_opponent() -> None:
-    """It takes the first fight against the pusher, which never dies against itself."""
+    """It hunts down the pusher, which never dies against itself and never kills it."""
     for blue, red, prey in ((hunter, pusher, 1), (pusher, hunter, 0)):
         final = play_match(blue, red, seed=0)
-        assert final.entities["deaths"][prey] >= 1
-        assert final.entities["deaths"][1 - prey] == 0
+        assert final.entities["kills"][1 - prey] >= 1
+        assert final.entities["kills"][prey] == 0
     wins = sum(play_match(hunter, idle, seed).outcome is Outcome.BLUE_WIN for seed in range(10))
     assert wins >= 6

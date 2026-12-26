@@ -43,7 +43,7 @@ def test_side_waves_leave_the_base_walk_their_lane_and_reach_the_other_base() ->
         for slot in blue:
             if abs(units["x"][slot]) < 5.0:
                 in_the_middle.add(round(units["y"][slot] / 14.0) * 14)
-            if units["x"][slot] > 33.0:
+            if units["x"][slot] > 32.5:  # the base stops them there
                 near_the_base.add(int(units["lane"][slot]))
                 assert abs(units["y"][slot]) < 8.0
     assert in_the_middle == {-14, 0, 14}

@@ -1,10 +1,10 @@
-"""Whom towers shoot, and how they defend their heroes."""
+"""Whom towers and bases shoot, and how they defend their heroes."""
 
 import numpy as np
 import numpy.typing as npt
 from numba import njit
 
-from simulation.combat import Log, can_attack
+from simulation.combat import Log, can_attack, is_building
 from simulation.contracts import NEUTRAL, EventKind, Kind, Records
 
 
@@ -13,7 +13,7 @@ def towers_choose(entities: Records) -> None:
     """Stay on the current target while it is in reach. Otherwise the nearest minion, then hero."""
     for slot in range(len(entities)):
         tower = entities[slot]
-        if tower["kind"] != Kind.TOWER:
+        if not is_building(tower):
             continue
         if tower["target"] >= 0 and can_attack(entities, slot, tower["target"]):
             continue
@@ -46,7 +46,7 @@ def towers_defend(entities: Records, log: Log) -> None:
         for slot in range(len(entities)):
             tower = entities[slot]
             if (
-                tower["kind"] == Kind.TOWER
+                is_building(tower)
                 and can_attack(entities, slot, event["source"])
                 and (tower["target"] < 0 or entities[tower["target"]]["kind"] != Kind.HERO)
             ):

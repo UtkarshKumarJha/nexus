@@ -70,9 +70,9 @@ What they are still bad at:
 | Ability | Key | What it does |
 |---|---|---|
 | **Lance** | Q | Flies straight and hits the first enemy in its path. It can be dodged |
-| **Slipstep** | W | A short dash, to dodge, chase or flee |
+| **Slipstep** | W | A short dash, to dodge, chase or flee. It also makes Lance ready again |
 
-Destroy the tower to open the enemy base, then destroy the base. If time runs out, the healthier buildings win. [All rules and numbers](docs/GAME_DESIGN.md)
+Destroy the tower to open the enemy base, then destroy the base. Both shoot further than you do, so let your minions go first. If time runs out, the healthier buildings win. [All rules and numbers](docs/GAME_DESIGN.md)
 
 The rules, the code, the shaders and the map are original. The characters and buildings are free models by [Kay Lousberg](https://www.kaylousberg.com), who gave them to the public domain ([details](godot_client/assets/README.md)).
 

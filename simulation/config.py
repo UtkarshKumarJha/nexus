@@ -166,18 +166,22 @@ class MatchConfig:
             bounty=100.0,
         )
     )
-    # Towers and bases have this many hp for each hero in a team. A tower reaches further than any
-    # hero: whoever attacks one without minions in front is shot.
+    # Towers and bases have this many hp for each hero in a team. Both shoot, and reach further than
+    # any hero: whoever attacks one without minions in front is shot.
     tower: UnitStats = field(
         default=UnitStats(
             max_hp=1000.0, radius=1.0, attack_damage=120.0, attack_range=8.5, attack_period=1.0
         )
     )
-    base: UnitStats = field(default=UnitStats(max_hp=1500.0, radius=1.5))
+    base: UnitStats = field(
+        default=UnitStats(
+            max_hp=1500.0, radius=1.5, attack_damage=120.0, attack_range=8.5, attack_period=2.0
+        )
+    )
 
     wave_interval: float = 30.0
     wave_x: float = 22.0
-    wave_lane: float = 2.0  # how far from the centre line the innermost minions march
+    wave_lane: float = 1.6  # how far minions step aside to pass a tower
     minion_sight: float = 6.0
     waves_at_once: int = 3  # room for this many full waves per team
     melee_per_wave: int = 3

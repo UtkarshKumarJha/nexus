@@ -21,8 +21,9 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit
 
-from simulation.combat import gap
-from simulation.contracts import NEUTRAL, EventKind, Kind, Outcome, Records, Team
+from simulation.combat import gap, is_building
+from simulation.config import to_ticks
+from simulation.contracts import NEUTRAL, EventKind, Hero, Kind, Outcome, Records, Team
 from simulation.levels import progress
 from simulation.movement import side
 
@@ -39,10 +40,12 @@ TOGETHER = 2.0  # points for everyone who is there when teammates kill a hero
 POINT = 0.02  # so a tower is worth as much as with hints
 # A hero alone at a tower deals 5.5% of its hp a second and loses 20% of its own. Hitting it has to
 # pay more than that costs, or agents never come near: 1.1 points a second against 0.5.
-TOWER_DAMAGE = 20.0  # points for all of a tower's hp, on top of its price when it falls
-TOWER_FIRE = 2.5  # points a hero loses for its full hp in damage by towers
+TOWER_DAMAGE = 20.0  # points for all hp of a tower or base, on top of its price when it falls
+TOWER_FIRE = 2.5  # points a hero loses for its full hp in damage by towers and bases
 RECOVERY = 2.0  # points for its full hp of healing at home, while it is low
 LOW = 0.4  # share of hp
+FOLLOW_UP = 0.5  # points for a Lance that hits a hero right after a Slipstep. A miss earns nothing
+RIGHT_AFTER = to_ticks(1.5)  # between the two casts
 CLOSE = 8.0  # between two bodies: about as far as a hero can strike
 
 
@@ -139,7 +142,7 @@ def compete(entities: Records, earned: Parts) -> None:
 
 @njit(cache=True)
 def pushing(entities: Records, events: Records, used: int, earned: Parts) -> None:
-    """Pay each hero for hurting towers in one tick, and take what they did to it.
+    """Pay each hero for hurting towers and bases in one tick, and take what they did to it.
 
     For `careful` rewards. A death that no hero caused costs here, others through `compete`.
     """
@@ -147,15 +150,46 @@ def pushing(entities: Records, events: Records, used: int, earned: Parts) -> Non
     for event in events[:used]:
         source, target = event["source"], event["target"]
         if event["kind"] == EventKind.DAMAGE and 0 <= source < heroes:
-            if entities[target]["kind"] == Kind.TOWER:
+            if is_building(entities[target]):
+                column = 0 if entities[target]["kind"] == Kind.BASE else 1
                 share = event["amount"] / entities[target]["max_hp"]
-                earned[source, 1] += POINT * TOWER_DAMAGE * share
+                earned[source, column] += POINT * TOWER_DAMAGE * share
         if not 0 <= target < heroes:
             continue
-        if event["kind"] == EventKind.DAMAGE and entities[source]["kind"] == Kind.TOWER:
+        if event["kind"] == EventKind.DAMAGE and is_building(entities[source]):
             earned[target, 2] -= POINT * TOWER_FIRE * event["amount"] / entities[target]["max_hp"]
         elif event["kind"] == EventKind.DEATH and not 0 <= source < heroes:
             earned[target, 3] -= POINT * DEATH
+
+
+@njit(cache=True)
+def is_lance_hit(entities: Records, event: np.void, rules: np.void) -> bool:
+    """Whether a Kestrel hurt a hero with a Lance. No attack is that strong."""
+    return bool(
+        event["kind"] == EventKind.DAMAGE
+        and entities[event["target"]]["kind"] == Kind.HERO
+        and entities[event["source"]]["kind"] == Kind.HERO
+        and entities[event["source"]]["hero"] == Hero.KESTREL
+        and event["amount"] >= rules["lance_damage"]
+    )
+
+
+@njit(cache=True)
+def following_up(
+    entities: Records, events: Records, used: int, rules: np.void, earned: Parts
+) -> None:
+    """Pay for a Slipstep that led to a hit with the Lance it made ready, for `careful` rewards.
+
+    The dash itself earns nothing, or agents would dash for the sake of it.
+    """
+    for event in events[:used]:
+        if not is_lance_hit(entities, event, rules):
+            continue
+        hero = entities[event["source"]]
+        thrown = hero["ability_1_ready"] - rules["lance_cooldown"]
+        dashed = hero["ability_2_ready"] - rules["slipstep_cooldown"]
+        if hero["ability_2_ready"] > 0 and 0 <= thrown - dashed <= RIGHT_AFTER:
+            earned[event["source"], 2] += POINT * FOLLOW_UP
 
 
 @njit(cache=True)

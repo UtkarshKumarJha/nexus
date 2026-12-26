@@ -133,7 +133,7 @@ func _build_castle(team: int, unit: Dictionary) -> void:
 	muzzle = Vector3(0, 4.0, 0)
 	_shield = _at(2.4, Shapes.bubble(4.2, Color(Palette.TEAM[team], 0.55)))
 	add_child(_shield)
-	add_child(_at(0.05, Shapes.ring(unit.radius + 1.6, Color(Palette.TEAM[team], 0.9), 0.1, 0.2)))
+	add_child(_at(0.045, Shapes.ring(unit.reach + unit.radius, Color(Palette.TEAM[team], 0.5), 0.05, 0.09, 40.0)))
 
 
 ## In the same light as the rest of the world.

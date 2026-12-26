@@ -13,6 +13,8 @@ from simulation.lanes import lane_y
 from simulation.movement import held, side
 
 LOOK_AHEAD = 4.0  # how far in front of itself a marching minion aims for its lane
+PASSED = 1.5  # a minion this far in front of its own tower is past it
+MAKE_WAY = 6.0  # this far before the enemy's tower, or its ruin, a wave opens again
 
 
 @njit(cache=True)
@@ -53,6 +55,20 @@ def minions_choose(entities: Records, rules: np.void) -> None:
 
 
 @njit(cache=True)
+def place_beside(minion: np.void, rules: np.void) -> float:
+    """How far beside the middle of its lane a minion marches.
+
+    Waves march in formation. To pass a tower everyone steps aside by the same distance, half of
+    them to each side, so a row that was straight before is straight again after it.
+    """
+    beside, home = minion["lane_y"], side(minion)
+    ahead = rules["tower_x"] - minion["x"] * home  # negative behind its own tower
+    if PASSED <= ahead <= 2.0 * rules["tower_x"] - MAKE_WAY:
+        return float(beside)
+    return float(beside + rules["wave_lane"] * (home if beside * home >= 0.0 else -home))
+
+
+@njit(cache=True)
 def minions_and_creatures_walk(entities: Records, rules: np.void, tick: int) -> None:
     """Close in on the target until it is in reach. Otherwise march along the lane, or go home.
 
@@ -67,7 +83,8 @@ def minions_and_creatures_walk(entities: Records, rules: np.void, tick: int) -> 
         if held(minion, tick):
             continue
         to_x = -side(minion) * LOOK_AHEAD
-        to_y = lane_y(minion["lane"], minion["x"] + to_x, rules) + minion["lane_y"] - minion["y"]
+        to_y = lane_y(minion["lane"], minion["x"] + to_x, rules) - minion["y"]
+        to_y += place_beside(minion, rules)
         if is_creature(minion):
             to_x, to_y = minion["home_x"] - minion["x"], minion["home_y"] - minion["y"]
         if minion["target"] >= 0:

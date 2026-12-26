@@ -11,7 +11,7 @@ import numpy as np
 from numba import njit
 
 from simulation.abilities import is_ready, missile, weakest_ally
-from simulation.combat import can_attack, gap
+from simulation.combat import can_attack, gap, is_building
 from simulation.contracts import NEUTRAL, Action, Hero, Kind, Records
 from simulation.lanes import lane_centre, lane_y, nearest_lane, river_x
 from simulation.movement import side
@@ -265,24 +265,28 @@ def where_to_stand(entities: Records, rules: np.void, slot: int) -> tuple[float,
             front, leader = min(front, unit["x"] * home), True
     stand = front + BEHIND_WAVE if leader else rules["tower_x"] - WAIT_AHEAD
     limit, tower_stands = tower_limit(entities, rules, slot)
-    stand = max(stand, limit) if tower_stands else -rules["base_x"] + me["attack_range"]
+    if not tower_stands:
+        stand = -rules["base_x"] + me["attack_range"]
+    stand = max(stand, limit)
     return stand * home, lane_y(lane, stand, rules) + LANE * home
 
 
 @njit(cache=True)
 def tower_limit(entities: Records, rules: np.void, slot: int) -> tuple[float, bool]:
-    """How far a hero can go in its lane before a tower would shoot it, and whether one stands."""
+    """How far a hero can go in its lane before a tower or the base would shoot it, and whether a
+    tower stands."""
     me = entities[slot]
     home = side(me)
     lane = lane_centre(slot // 2, home, rules)
     limit, tower_stands = -np.inf, False
     for i in range(len(entities)):
         tower = entities[i]
-        if tower["kind"] != Kind.TOWER or tower["team"] == me["team"] or tower["hp"] <= 0.0:
+        if not is_building(tower) or tower["team"] == me["team"] or tower["hp"] <= 0.0:
             continue
-        if tower["y"] != lane:
-            continue
-        tower_stands = True
+        if tower["kind"] == Kind.TOWER:
+            if tower["y"] != lane:
+                continue
+            tower_stands = True
         distracted = tower["target"] >= 0 and tower["target"] != slot
         if not distracted:
             reach = tower["radius"] + tower["attack_range"] + me["radius"] + TOWER_MARGIN

@@ -13,7 +13,7 @@ An agent decides every 4 ticks, 5 times per second, and its command is held in b
 | Group | Contents | Count |
 |---|---|---|
 | Match | Time left, time to next wave, own base exposed, enemy base exposed | 4 |
-| Self | Hp, mana, position (2), velocity (2), waits for attack, Lance, Slipstep and walking, alive, respawn left, in enemy tower reach, targeted by a tower, level, progress to the next level | 16 |
+| Self | Hp, mana, position (2), velocity (2), waits for attack, Lance, Slipstep and walking, alive, respawn left, in reach of an enemy tower or base, targeted by one, level, progress to the next level | 16 |
 | Enemies | 8 rows of 6: present, hp, offset (2), gap, in attack reach | 48 |
 | Enemy hero | Level, velocity (2), and its Lance in flight: present, offset (2), direction (2) | 8 |
 | Allies | 7 rows of 5: the same without attack reach | 35 |
@@ -58,7 +58,7 @@ The result and the buildings count for the whole team, the last three hints for 
 
 Buildings have the hp of a duel once for each hero in a team, and the hints grow with it. The same damage to a building is therefore worth the same to a hero in every team. With fractions of the full hp instead, averaged over three towers, it was worth a ninth in a team of three, while losing own hp cost as much as ever. Beginners then learned to stay at home.
 
-Each part is reported separately, so it can be tested and logged on its own. Ability use and damage per mana are **measured but not rewarded**: paying for casting teaches casting, not winning.
+Each part is reported separately, so it can be tested and logged on its own. Ability use and damage per mana are **measured but not rewarded**: paying for casting teaches casting, not winning. The `careful` rewards, on trial, pay 0.5 points when a Lance hits a hero within 1.5 s after a Slipstep. The dash alone, and a miss, earn nothing.
 
 The time limit is a rule of the game and the clock is visible, so a timeout is a real ending (`terminated`), not an interrupted episode (`truncated`).
 

@@ -41,7 +41,7 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 			if target.is_empty():
 				return
 			var chest := _spot(target, 2.6 if target.kind in ["tower", "base"] else 1.0)
-			if from and (source.get("reach", 0.0) > 1.0 or source.get("kind") == "tower"):
+			if from and (source.get("reach", 0.0) > 1.0):
 				_shot(from.hand(), chest, int(source.team), source.kind)
 			else:
 				_burst(chest, Color("ffd98a"), 0.75)
@@ -136,7 +136,7 @@ func _missile(team: int) -> Node3D:
 func _shot(from: Vector3, to: Vector3, team: int, kind: String) -> void:
 	if from.is_equal_approx(to):
 		return
-	var heavy := kind == "tower"
+	var heavy := kind in ["tower", "base"]
 	var bolt := Node3D.new()
 	if heavy:
 		bolt.add_child(Shapes.thing(_quad(1.5), _spark(ORB, Palette.TEAM[team])))

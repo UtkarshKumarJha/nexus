@@ -3,6 +3,7 @@ import pytest
 
 from simulation import TICKS_PER_SECOND, Action, EventKind, MatchState, Outcome, step
 from tests.helpers import (
+    BLUE_BASE,
     BLUE_HERO,
     BLUE_TOWER,
     RED_BASE,
@@ -120,10 +121,20 @@ def test_fountain_heals_only_at_home_and_never_past_the_maximum(match: MatchStat
 
 def test_nobody_heals_in_the_enemys_fountain(match: MatchState) -> None:
     match.entities["hp"][RED_HERO] = 100.0
+    match.entities["attack_damage"][BLUE_BASE] = 0.0  # it would shoot
     place(match, BLUE_HERO, 0.0, 0.0)
     place(match, RED_HERO, -match.config.hero_spawn_x, 1.0)
     play(match, 5 * TICKS_PER_SECOND)
     assert match.entities["hp"][RED_HERO] == 100.0
+
+
+def test_a_base_wins_against_a_hero_alone(match: MatchState) -> None:
+    match.entities["hp"][RED_TOWER] = 0.0
+    place(match, BLUE_HERO, 20.0, 0.0)
+    place(match, RED_HERO, -20.0, 5.0)
+    play(match, 12 * TICKS_PER_SECOND, blue=attack(RED_BASE))
+    assert match.entities["deaths"][BLUE_HERO] == 1
+    assert match.entities["hp"][RED_BASE] > 0.5 * match.config.base.max_hp
 
 
 def test_mana_returns_slowly_everywhere_but_not_to_the_dead(duel: MatchState) -> None:
@@ -138,6 +149,7 @@ def test_mana_returns_slowly_everywhere_but_not_to_the_dead(duel: MatchState) ->
 
 def test_a_hero_can_win_by_shooting_the_base(match: MatchState) -> None:
     match.entities["hp"][RED_TOWER] = 0.0
+    match.entities["attack_damage"][RED_BASE] = 0.0  # or it would win against a hero alone
     place(match, BLUE_HERO, 21.0, 0.0)
     place(match, RED_HERO, -20.0, 5.0)
     while match.outcome == Outcome.ONGOING:

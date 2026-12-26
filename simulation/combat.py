@@ -38,6 +38,12 @@ def gap(a: np.void, b: np.void) -> float:
 
 
 @njit(cache=True)
+def is_building(unit: np.void) -> bool:
+    """Towers and bases. Both shoot."""
+    return bool(unit["kind"] == Kind.TOWER or unit["kind"] == Kind.BASE)
+
+
+@njit(cache=True)
 def is_protected(entities: Records, unit: np.void) -> bool:
     """A base cannot be hurt before one of its team's towers has fallen."""
     if unit["kind"] != Kind.BASE:

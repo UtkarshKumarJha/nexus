@@ -19,6 +19,16 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 The plan and what it is based on: [asset pipeline audit](docs/ASSET_PIPELINE_AUDIT.md).
 
+### 0.9.5 - 2026-12-26: a nexus that defends itself
+
+- **The base shoots.** It had no weapon, so a hero could take it apart alone once the tower was gone. Now it reaches as far as a tower, further than any hero, and deals 120 every 2 s. A hero alone dies after 10 s and would need 27 s. Its reach is drawn on the ground.
+- **Slipstep makes Lance ready again,** at once or as soon as the last one has landed: each hero has one Lance in the air at most.
+- **Minions march in formation:** three with swords side by side, the mage behind the middle one. They open the row to pass a tower and close it again.
+- **Heroes find the bridge.** Whoever walks against the river bank is led along it to the bridge, as in other games of this kind. The saved agent learned before there was a river and pressed against the bank for 37% of its time against the random bot, once for 190 s. Now it is 0.1%. Measured over 32 matches of 280 s.
+- `careful` rewards, for the next training: 0.5 points for a Lance that hits a hero within 1.5 s after a Slipstep, 2 for each 10% damage to a base, and -0.25 for each 10% of the own hp lost to its fire.
+- **Not good yet:** the saved agent has never seen a base that shoots. It still wins every match against the four bots, but against the pusher, the hunter and itself always on time and no longer by destroying the base. The numbers are in [the experiment](docs/experiments/2026-12-25-rewards.md#a-changed-game-in-095). It needs new training.
+- Recordings made before this version play differently now and are refused.
+
 ### 0.9.4 - 2026-12-26: a display like a finished game
 
 - **A new display for duels:** score plate, a card for each hero with a photo of its model, pictures for the abilities, and a framed map. Teams keep their lists, in the new style.

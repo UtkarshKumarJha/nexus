@@ -86,7 +86,7 @@ ENTITY = np.dtype(
         ("shield", "f8"),  # absorbs this much damage
         ("shield_until", "i8"),
         ("lane", "f8"),  # the y of the middle of a minion's lane
-        ("lane_y", "f8"),  # its own place beside that middle
+        ("lane_y", "f8"),  # its place in the formation: how far beside that middle
         ("spawned_at", "i8"),  # tells apart minions that use the same slot one after another
         # Ticks at which something becomes possible again.
         ("attack_ready", "i8"),

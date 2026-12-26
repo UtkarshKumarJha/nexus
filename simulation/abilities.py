@@ -2,7 +2,7 @@
 
 | Hero | First ability | Second ability |
 |---|---|---|
-| Kestrel | Lance: a projectile | Slipstep: a dash |
+| Kestrel | Lance: a projectile | Slipstep: a dash that also makes Lance ready again |
 | Bastion | Quake: hurts and stuns all enemies around it | Bulwark: a shield for a while |
 | Willow | Snare: a slower projectile that also roots | Mend: heals the ally in most need |
 """
@@ -100,6 +100,9 @@ def cast(
         me["dash_until"] = tick + 1 + rules["slipstep_time"]
         step = rules["slipstep_distance"] / rules["slipstep_time"]
         me["dash_x"], me["dash_y"] = x * step, y * step
+        # A hero has only one Lance in the air, so the next one waits until the last has landed.
+        flight = projectiles[slot]["left"] / (rules["lance_speed"] * DT)
+        me["ability_1_ready"] = tick + math.ceil(flight)
 
 
 @njit(cache=True)

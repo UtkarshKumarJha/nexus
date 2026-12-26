@@ -42,7 +42,7 @@ def resolve(
             unit["x"] = min(max(unit["x"], -limit_x), limit_x)
             unit["y"] = min(max(unit["y"], -limit_y), limit_y)
             if unit["kind"] == Kind.HERO:
-                keep_out_of_river(unit, before_x[slot], before_y[slot], rules)
+                keep_out_of_river(unit, before_x[slot], before_y[slot], rules, tick)
         unit["vx"] = (unit["x"] - before_x[slot]) / DT
         unit["vy"] = (unit["y"] - before_y[slot]) / DT
 
@@ -137,8 +137,14 @@ def keep_out_of_buildings(entities: Records, unit: np.void) -> None:
 
 
 @njit(cache=True)
-def keep_out_of_river(unit: np.void, before_x: float, before_y: float, rules: np.void) -> None:
-    """Back to where it came from: onto the bank, or onto the bridge. It slides along either."""
+def keep_out_of_river(
+    unit: np.void, before_x: float, before_y: float, rules: np.void, tick: int
+) -> None:
+    """Back to where it came from: onto the bank, or onto the bridge. It slides along either.
+
+    Whoever walks against the bank finds the bridge: what the bank takes of a step is walked along
+    it instead. A dash just ends there.
+    """
     bank, room = rules["river"] + unit["radius"], rules["bridge"] - unit["radius"]
     middle = river_x(unit["y"])
     if rules["river"] == 0.0 or abs(unit["x"] - middle) >= bank:
@@ -148,5 +154,11 @@ def keep_out_of_river(unit: np.void, before_x: float, before_y: float, rules: np
     lane = nearest_lane(before_y, rules)
     if abs(before_y - lane) <= room + 1e-9:  # rounding must not throw it from the bridge
         unit["y"] = min(max(unit["y"], lane - room), lane + room)
-    else:
-        unit["x"] = middle + (bank if before_x >= river_x(before_y) else -bank)
+        return
+    shore = bank if before_x >= river_x(before_y) else -bank
+    if tick >= unit["dash_until"]:
+        step = math.sqrt((unit["x"] - before_x) ** 2 + (unit["y"] - before_y) ** 2)
+        lost = abs(unit["x"] - middle - shore)
+        along = unit["y"] - before_y + (lost if lane > before_y else -lost)
+        unit["y"] = before_y + min(max(along, -step), step)
+    unit["x"] = river_x(unit["y"]) + shore

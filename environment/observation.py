@@ -9,7 +9,7 @@ import numpy.typing as npt
 from numba import njit
 
 from simulation.abilities import price
-from simulation.combat import can_attack, gap
+from simulation.combat import can_attack, gap, is_building
 from simulation.contracts import NEUTRAL, Action, Kind, Records
 from simulation.levels import progress
 from simulation.movement import side
@@ -204,9 +204,9 @@ def _match_and_self(entities: Records, rules: np.void, tick: int, slot: int, out
     own_exposed, enemy_exposed, in_reach, targeted = False, False, False, False
     for other in range(len(entities)):
         tower = entities[other]
-        if tower["kind"] != Kind.TOWER:
+        if not is_building(tower):
             continue
-        fallen = tower["hp"] <= 0.0
+        fallen = tower["hp"] <= 0.0  # for a base that is the end, so it opens nothing
         if tower["team"] == me["team"]:
             own_exposed |= fallen
         else:

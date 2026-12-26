@@ -9,6 +9,7 @@ from environment.rewards import (
     POINT,
     WEIGHTS,
     compete,
+    following_up,
     points,
     pushing,
     recovery,
@@ -29,7 +30,19 @@ from simulation import (
     step,
 )
 from simulation.config import three_lanes
-from tests.helpers import BLUE_BASE, BLUE_HERO, RED_BASE, RED_HERO, RED_TOWER, place
+from tests.helpers import (
+    BLUE_BASE,
+    BLUE_HERO,
+    RED_BASE,
+    RED_HERO,
+    RED_TOWER,
+    STAY,
+    Order,
+    lance,
+    place,
+    play,
+    slipstep,
+)
 
 DISCOUNT = 0.995
 
@@ -219,11 +232,12 @@ def test_in_a_contest_the_enemies_points_count_against_you() -> None:
     assert earned.sum(axis=1).tolist() == pytest.approx([5.0, -2.5, 0.0, -2.5])
 
 
-def test_hitting_a_tower_pays_more_than_its_fire_costs(lane: MatchState) -> None:
+@pytest.mark.parametrize("building", [RED_TOWER, RED_BASE])
+def test_hitting_a_building_pays_more_than_its_fire_costs(lane: MatchState, building: int) -> None:
     units, earned = lane.entities, np.zeros((2, 5))
-    second = [  # of a hero and a tower that attack each other
-        (EventKind.DAMAGE, BLUE_HERO, RED_TOWER, units["attack_damage"][BLUE_HERO]),
-        (EventKind.DAMAGE, RED_TOWER, BLUE_HERO, units["attack_damage"][RED_TOWER]),
+    second = [  # of a hero and a building that attack each other
+        (EventKind.DAMAGE, BLUE_HERO, building, units["attack_damage"][BLUE_HERO]),
+        (EventKind.DAMAGE, building, BLUE_HERO, units["attack_damage"][building]),
     ]
     pushing(units, np.array(second, EVENT), 2, earned)
     assert earned[BLUE_HERO].sum() > 0.0
@@ -239,11 +253,32 @@ def test_pushing_pays_for_tower_damage_and_costs_what_the_tower_does(lane: Match
         ((EventKind.DEATH, RED_TOWER, BLUE_HERO, 0.0), -5.0),
         ((EventKind.DEATH, minion, BLUE_HERO, 0.0), -5.0),
         ((EventKind.DEATH, RED_HERO, BLUE_HERO, 0.0), 0.0),  # `compete` takes these 5
-        ((EventKind.DAMAGE, BLUE_HERO, RED_BASE, 100.0), 0.0),
+        ((EventKind.DAMAGE, BLUE_HERO, RED_BASE, 150.0), 2.0),
+        ((EventKind.DAMAGE, RED_BASE, BLUE_HERO, 120.0), -0.5),
     ):
         earned = np.zeros((2, len(ACHIEVEMENTS)))
         pushing(units, np.array([event], EVENT), 1, earned)
         assert (earned.sum(axis=1) / POINT).tolist() == pytest.approx([expected, 0.0]), event
+
+
+def test_a_slipstep_pays_only_when_the_lance_after_it_hits_a_hero(match: MatchState) -> None:
+    def fight(*blue: Order) -> float:
+        """Points for a few orders, held for half a second each, 6 units from the enemy."""
+        fresh, earned = new_match(match.config, seed=0), np.zeros((2, 5))
+        place(fresh, BLUE_HERO, -3.0, 0.0)
+        place(fresh, RED_HERO, 3.0, 0.0)
+        for one in blue:
+            for events in play(fresh, 1, blue=one) + play(fresh, 9):
+                following_up(fresh.entities, events, len(events), fresh.rules, earned)
+        assert earned[RED_HERO].sum() == 0.0
+        return float(earned[BLUE_HERO].sum() / POINT)
+
+    dash, wait = slipstep(1, 0), [STAY] * 4
+    assert fight(dash, lance(1, 0)) == pytest.approx(0.5)
+    assert fight(lance(1, 0), dash, lance(1, 0)) == pytest.approx(0.5)
+    assert fight(dash) == fight(lance(1, 0)) == fight(lance(1, 0), dash) == 0.0
+    assert fight(dash, lance(-1, 0), STAY) == 0.0  # a miss
+    assert fight(dash, *wait, lance(1, 0)) == 0.0  # too late to have anything to do with it
 
 
 def test_healing_pays_only_at_home_and_while_hp_is_low(match: MatchState) -> None:

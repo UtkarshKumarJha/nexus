@@ -10,15 +10,15 @@ A 66 x 16 lane along the x axis. Distances from the centre are the same for both
 |---|---|---|---|---|---|---|
 | Tower | 15 | 1000 | 1.0 | 120 | 8.5 | 1 s |
 | Hero start | 29.5, behind the base, moved up to 1 in x and y by the seed | 600 (300 mana) | 0.5 | 55 | 5.0 | 1 s |
-| Base | 25 | 1500 | 1.5 | - | - | - |
+| Base | 25 | 1500 | 1.5 | 120 | 8.5 | 2 s |
 
-Heroes walk 3.5 units/s, so they meet in the middle after about 9 seconds. A tower reaches a hero whose centre is within 10 units, which leaves 10 units of neutral ground between the towers. It reaches further than every hero, so whoever attacks it without minions in front is shot. Items may change that later: a hero with enough range could then hurt a tower from safety. Ranges are measured between the edges of bodies.
+Heroes walk 3.5 units/s, so they meet in the middle after about 9 seconds. A tower reaches a hero whose centre is within 10 units, which leaves 10 units of neutral ground between the towers. A base shoots as well since 0.9.5, half as often. Both reach further than every hero, so whoever attacks one without minions in front is shot. Items may change that later: a hero with enough range could then hurt a tower from safety. Ranges are measured between the edges of bodies.
 
-**The river** winds through the middle, 3.4 wide, and stops heroes, also while they dash. They cross it on the lane, which is 8 wide there. Shots fly over it. Minions wade through: they keep to the lane anyway, and would be stuck when somebody lures them away from it. Both sides see exactly the same river.
+**The river** winds through the middle, 3.4 wide, and stops heroes, also while they dash. They cross it on the lane, which is 8 wide there. Whoever walks against the bank is led along it to the bridge: the part of each step that the bank stops is walked along it instead. Shots fly over it. Minions wade through: they keep to the lane anyway, and would be stuck when somebody lures them away from it. Both sides see exactly the same river.
 
 **Winning:** destroy the enemy base. After 5 minutes, the team whose tower and base have more hp left in total wins. It is a draw if they are equal, or if both bases fall on the same tick.
 
-**Built so far:** walking, basic attacks, both abilities, minion waves, death and respawn, the fountain, mana, winning and draws. Bodies are solid, towers shoot, and a base is safe while its tower stands. All rules of the 1v1 lane are in place.
+**Built so far:** walking, basic attacks, both abilities, minion waves, death and respawn, the fountain, mana, winning and draws. Bodies are solid, towers shoot, and a base shoots too and is safe while its tower stands. All rules of the 1v1 lane are in place.
 
 **Teams:** `heroes_per_team` sets their size. Teammates start side by side, two body widths apart. Towers and bases have the hp of a duel for each hero in the team, so 3000 and 4500 for three. A kill belongs to the first hero who hit in that tick, and experience is shared by everyone near.
 
@@ -61,7 +61,7 @@ A lane bends instead of using walls, so there is nothing to walk around except b
 ## Combat
 
 - **Basic attack:** hits instantly, then the hero stands still for 0.25 s. Without that cost, running while shooting would beat everything else.
-- **Tower targeting:** the nearest minion, or a hero if there is none, until the target dies or leaves. A tower switches at once to a hero in its reach who hurts its own hero.
+- **Targets of towers and bases:** the nearest minion, or a hero if there is none, until the target dies or leaves. A tower switches at once to a hero in its reach who hurts its own hero.
 - **Protected base:** takes no damage while its tower stands.
 - **Death:** respawn at the start point, one unit beside the middle, after 8 s, and 2 s more for every level after the first.
 - **Fountain:** behind the base, within 3 units of the start point, a hero recovers 10% of maximum hp and mana per second. Retreating has to be worth something.
@@ -84,9 +84,9 @@ Both teams always get the same heroes, so results measure skill and not match-up
 | Ability | Effect | Mana | Cooldown |
 |---|---|---|---|
 | Lance | Projectile in the aimed direction: 14 units/s, 8 range, 0.3 radius. Deals 130 to the first enemy hero or minion on its path. Ignores buildings | 50 | 6 s |
-| Slipstep | Dash 3.5 units in the aimed direction over 0.2 s, even during the pause after an attack | 40 | 5 s |
+| Slipstep | Dash 3.5 units in the aimed direction over 0.2 s, even during the pause after an attack. Lance is ready again, at once or as soon as the last one has landed | 40 | 5 s |
 
-Lance rewards aim and a clear line; Slipstep rewards timing. Together they give an agent something to learn beyond standing and trading hits.
+Lance rewards aim and a clear line; Slipstep rewards timing, and gives a second Lance for 90 mana in all. Together they give an agent something to learn beyond standing and trading hits.
 
 ### Bastion
 
@@ -130,7 +130,7 @@ Units push each other apart, each giving way by half. Buildings are solid until 
 
 ### Minions
 
-A wave of 4 per team every 30 s, starting at 0 s: three melee and one ranged. They march 2 or 3 units to the side of the centre line, so they pass their own tower, and attack the nearest enemy unit within 6 units.
+A wave of 4 per team every 30 s, starting at 0 s: three melee and one ranged. The three march side by side, 1.1 apart, and the ranged one 1.6 behind the middle one. To pass a tower or its ruin, everybody steps 1.6 further to the side, half of them to each, and the row closes again after it. They attack the nearest enemy unit within 6 units.
 
 | Minion | HP | Speed | Damage | Range | Attack every |
 |---|---|---|---|---|---|

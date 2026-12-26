@@ -133,10 +133,10 @@ def test_what_a_mask_allows_really_happens() -> None:
 def test_a_bots_order_comes_back_as_the_closest_possible_decision() -> None:
     wanted, given = np.zeros(2, COMMAND)
     seen: Counter[int] = Counter()
-    for state in situations(seed=3):
+    for state in situations(seed=6):
         for slot in (BLUE_HERO, RED_HERO):
             enemies, moves, actions, targets = choices(state, slot)
-            pusher(state.entities, state.rules, state.tick, slot, 3, wanted)
+            pusher(state.entities, state.rules, state.tick, slot, 6, wanted)
             decision = np.zeros(3, np.int64)
             read_order(state.entities, slot, enemies, actions, targets, wanted, decision)
             move, action, target = decision.tolist()

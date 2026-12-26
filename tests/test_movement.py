@@ -143,7 +143,7 @@ def test_the_river_is_the_same_for_both_sides() -> None:
 
 
 @pytest.mark.parametrize("start", [-3.0, 3.0])
-@pytest.mark.parametrize("blue", [order(move=(1, 0)), order(move=(1, 0.4)), slipstep(1, 0)])
+@pytest.mark.parametrize("blue", [order(move=(0.5, 0.9)), slipstep(1, 0)])
 def test_heroes_stop_at_the_river(match: MatchState, start: float, blue: Order) -> None:
     x, y, *_ = blue
     towards = -np.sign(start)
@@ -153,6 +153,18 @@ def test_heroes_stop_at_the_river(match: MatchState, start: float, blue: Order) 
         play(match, 1, blue=mirrored)
         assert not in_river(match, BLUE_HERO)
     assert np.sign(position(match, BLUE_HERO)[0] - river_x(5.5)) == np.sign(start)
+
+
+@pytest.mark.parametrize("y", [-7.0, -4.5, 4.5, 7.0])
+def test_whoever_walks_against_the_bank_finds_the_bridge(match: MatchState, y: float) -> None:
+    place(match, BLUE_HERO, -5.0, y)
+    speed = match.config.hero.move_speed / 20
+    for _ in range(100):  # 5 seconds, for 10 units across and at most 3.5 along the bank
+        before = position(match, BLUE_HERO)
+        play(match, 1, blue=order(move=(1, 0)))
+        assert not in_river(match, BLUE_HERO)
+        assert np.hypot(*(position(match, BLUE_HERO) - before)) < 1.2 * speed
+    assert position(match, BLUE_HERO)[0] > 4.0
 
 
 def test_heroes_cross_the_river_on_the_lane_and_cannot_leave_it_there(match: MatchState) -> None:

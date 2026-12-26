@@ -1,6 +1,6 @@
 import pytest
 
-from simulation import EventKind, MatchConfig, MatchState
+from simulation import MatchConfig, MatchState
 from simulation.config import HEROES, three_lanes
 from tests.helpers import (
     BLUE_HERO,
@@ -79,8 +79,8 @@ def test_tower_ignores_fights_out_of_its_reach(match: MatchState) -> None:
 def test_base_cannot_be_hurt_while_its_tower_stands(match: MatchState) -> None:
     place(match, BLUE_HERO, 25.5, 5.0)
     place(match, RED_HERO, 0.0, 0.0)
-    log = play(match, 25, blue=attack(RED_BASE))
-    assert not any((events["kind"] == EventKind.DAMAGE).any() for events in log)
+    play(match, 25, blue=attack(RED_BASE))
+    assert match.entities["hp"][RED_BASE] == match.config.base.max_hp
     match.entities["hp"][RED_TOWER] = 0.0
     play(match, 1, blue=attack(RED_BASE))
     assert match.entities["hp"][RED_BASE] < match.config.base.max_hp
@@ -108,5 +108,22 @@ def test_a_tower_keeps_shooting_a_hero_when_minions_arrive_later(siege: MatchSta
 
 
 @pytest.mark.parametrize("config", [MatchConfig(), three_lanes(3)])
-def test_towers_outrange_every_hero(config: MatchConfig) -> None:
-    assert all(config.tower.attack_range > config.stats_of(hero).attack_range for hero in HEROES)
+def test_towers_and_bases_outrange_every_hero(config: MatchConfig) -> None:
+    for building in (config.tower, config.base):
+        assert all(building.attack_range > config.stats_of(hero).attack_range for hero in HEROES)
+
+
+def test_a_base_shoots_a_hero_who_comes_without_minions(siege: MatchState) -> None:
+    siege.entities["hp"][RED_TOWER] = 0.0
+    place(siege, RED_HERO, 0.0, 7.0)
+    place(siege, BLUE_MINION, 0.0, 2.0)
+    place(siege, BLUE_HERO, 18.0, 0.0)  # as far away as it can hit the base from
+    log = play(siege, 20, blue=attack(RED_BASE))
+    shots = [e for events in log for e in events if e["source"] == RED_BASE]
+    assert [(e["target"], e["amount"]) for e in shots] == [(BLUE_HERO, 120.0)]
+    place(siege, BLUE_HERO, 0.0, 0.0)
+    play(siege, 1)
+    place(siege, BLUE_MINION, 22.0, 2.0)
+    place(siege, BLUE_HERO, 18.0, 0.0)
+    play(siege, 30, blue=attack(RED_BASE))
+    assert siege.entities["target"][RED_BASE] == BLUE_MINION  # minions take the fire

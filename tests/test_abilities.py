@@ -119,6 +119,21 @@ def test_slipstep_escapes_the_pause_after_an_attack(arena: MatchState) -> None:
     assert position(arena, BLUE_HERO)[0] < -3.0
 
 
+def test_slipstep_makes_lance_ready_again_but_never_two_fly_at_once(arena: MatchState) -> None:
+    config = arena.config
+    place(arena, RED_HERO, 4.9, 0.0)  # at the very end of a Lance: 8 minus the radii
+    play(arena, 1, blue=lance(1, 0))
+    play(arena, 1, blue=slipstep(0, 0.001))
+    log = play(arena, 30, blue=lance(1, 0))
+    casts = [t for t, events in enumerate(log) if (events["kind"] == EventKind.CAST).any()]
+    assert casts == [10]  # tick 12 of the match: the first Lance flew from tick 0 to 11
+    assert arena.entities["hp"][RED_HERO] <= config.hero.max_hp - config.lance_damage
+    play(arena, 100)  # 5 s after the dash, and Lance would still wait without it
+    play(arena, 1, blue=slipstep(-1, 0))
+    log = play(arena, 6, blue=lance(1, 0))
+    assert (log[0]["kind"] == EventKind.CAST).any()
+
+
 def test_slipstep_stops_at_the_map_edge(arena: MatchState) -> None:
     config = arena.config
     place(arena, BLUE_HERO, 0.0, config.half_width - 1.0)

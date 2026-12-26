@@ -6,7 +6,8 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit
 
-from simulation.combat import gap
+from environment.rewards import is_lance_hit
+from simulation.combat import gap, is_building
 from simulation.contracts import NEUTRAL, Action, EventKind, Hero, Kind, Records
 from simulation.movement import side
 
@@ -28,7 +29,7 @@ STATS = (
     "idle_ticks",  # alive, ordered neither to walk nor to act
     "fountain_ticks",  # alive, within reach of the own fountain
     "together_ticks",  # alive, with a teammate close by
-    "tower_damage_taken",
+    "tower_damage_taken",  # and from the base
     "ticks",
     "level",  # at the end
 )
@@ -81,11 +82,10 @@ def record(
             if entities[target]["team"] == NEUTRAL:
                 column = CREATURE
             stats[source, column] += event["amount"]
-            lance = event["amount"] >= rules["lance_damage"]  # no attack is that strong
-            if kind == Kind.HERO and lance and entities[source]["hero"] == Hero.KESTREL:
+            if is_lance_hit(entities, event, rules):
                 stats[source, HITS] += 1.0
         elif event["kind"] == EventKind.DAMAGE and target < seats:
-            if entities[source]["kind"] == Kind.TOWER:
+            if is_building(entities[source]):
                 stats[target, TOWER_FIRE] += event["amount"]
         elif event["kind"] == EventKind.DEATH and target < seats:
             stats[target, DEATHS] += 1.0

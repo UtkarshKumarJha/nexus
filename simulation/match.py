@@ -19,8 +19,10 @@ from simulation.contracts import (
 )
 from simulation.kernel import advance
 from simulation.lanes import lane_centre, lane_y, river_x
+from simulation.minions import place_beside
 
 MAX_EVENTS = 512  # in one tick; far more than every unit attacking and dying at once
+FILE, RANK = 1.1, 1.6  # between minions that march side by side, and one behind the other
 
 
 @dataclass(slots=True)
@@ -85,16 +87,20 @@ def new_match(config: MatchConfig, seed: int) -> MatchState:
 
 
 def _wave(config: MatchConfig) -> Records:
-    """In every lane, minions side by side: from the inside out on alternating sides."""
-    stats = [config.melee] * config.melee_per_wave + [config.ranged] * config.ranged_per_wave
+    """In every lane, a row of melee minions side by side, and the ranged ones behind them."""
+    rows = (config.melee, config.melee_per_wave, 0.0), (config.ranged, config.ranged_per_wave, RANK)
+    places = [
+        (stats, behind, (number - (many - 1) / 2) * FILE)
+        for stats, many, behind in rows
+        for number in range(many)
+    ]
     lanes, rules = lane_centres(config), rules_record(config)
-    wave = np.zeros(len(stats) * len(lanes), ENTITY)
+    wave = np.zeros(len(places) * len(lanes), ENTITY)
     for i, unit in enumerate(wave):
-        lane, place = lanes[i // len(stats)], i % len(stats)
-        beside = (config.wave_lane + place // 2) * (1.0 if place % 2 == 0 else -1.0)
-        y = lane_y(lane, config.wave_x, rules) + beside
-        _place(unit, Kind.MINION, Team.RED, stats[place], config.wave_x, y)
+        lane, (stats, behind, beside) = lanes[i // len(places)], places[i % len(places)]
+        _place(unit, Kind.MINION, Team.RED, stats, config.wave_x + behind, 0.0)
         unit["lane"], unit["lane_y"] = lane, beside
+        unit["y"] = lane_y(lane, unit["x"], rules) + place_beside(unit, rules)
     return wave
 
 

@@ -4,6 +4,15 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** the shapes of the heroes and minions themselves.
 
+## 0.9.5 - 26 December 2026: a nexus that defends itself
+
+**Map**
+- The nexus shows how far it shoots, with the same ring as the towers, and fires the same burning ball.
+
+**Characters**
+- Minions march like in other MOBAs: three with swords in a row, the mage behind them.
+- Heroes no longer stand still at the river. They walk along the bank to the bridge.
+
 ## 0.9.4 - 26 December 2026: a display like a finished game
 
 ![The display before and after](docs/images/looks/0.9.4.webp)

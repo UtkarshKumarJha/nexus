@@ -19,6 +19,7 @@ from environment.rewards import (
     HINTS,
     PARTS,
     compete,
+    following_up,
     is_home,
     points,
     pushing,
@@ -67,7 +68,7 @@ class Rewards(IntEnum):
     POINTS = 1  # fixed prices for achievements
     CONTEST = 2  # the same, minus what the enemies achieved
     STAKES = 3  # points, and own deaths and lost buildings cost some
-    CAREFUL = 4  # contest, and what pushing a tower brings and costs, and healing when low
+    CAREFUL = 4  # contest, tower damage and fire, healing when low, Lance right after Slipstep
 
 
 HELD_OUT = Player.HUNTER  # only for evaluation: training against it would spoil the evidence
@@ -276,6 +277,7 @@ def _play_one(
         record(units, commands, events, used, rules, stats)
         points(units, events, used, rewards == Rewards.STAKES, earned)
         pushing(units, events, used, own)
+        following_up(units, events, used, rules, own)
         tick += 1
         if outcome != Outcome.ONGOING:
             break
