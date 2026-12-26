@@ -9,6 +9,8 @@ const FLAT := preload("res://shaders/backdrop.gdshader")
 const TALL := preload("res://shaders/backdrop_tall.gdshader")
 const FALLS := preload("res://shaders/backdrop_falls.gdshader")
 const FLAME := preload("res://shaders/flame.gdshader")
+const LEAF := preload("res://shaders/leaves.gdshader")
+const TREETOP := 4.0  ## how high leaves come loose
 const TO_SUN := Vector3(-0.62, 0.86, 0.50)  ## as in art/world.py
 
 static var folder := ""  ## of the map that is played
@@ -70,6 +72,7 @@ func _init(map: Dictionary) -> void:
 	add_child(Shapes.thing(_fields(fields, null), flat))
 	add_child(Shapes.thing(_fields(fields, TALL), _ground(TALL)))
 	_light_fires(place.fires)
+	_loosen_leaves(place.treetops)
 
 
 func _ground(shader: Shader) -> ShaderMaterial:
@@ -118,6 +121,30 @@ func _light_fires(fires: Array) -> void:
 	made.multimesh = all
 	made.material_override = Shapes.paint(FLAME, {"pattern": preload("res://assets/world/pattern.png")})
 	made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(made)
+
+
+## Green leaves in the summer of blue, coloured ones in the autumn of red. The shader moves them.
+func _loosen_leaves(treetops: Array) -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = 1
+	var all := MultiMesh.new()
+	all.transform_format = MultiMesh.TRANSFORM_3D
+	all.use_custom_data = true
+	all.mesh = QuadMesh.new()
+	all.instance_count = treetops.size()
+	for i in all.instance_count:
+		var below := on_ground(Vector2(treetops[i][0], treetops[i][1] + TREETOP * cos(World.PITCH) / room.size.y))
+		var autumn := smoothstep(-4.0, 4.0, below.x + luck.randf_range(-3.0, 3.0))
+		all.set_instance_transform(i, Transform3D(Basis(), below + Vector3.UP * TREETOP))
+		all.set_instance_custom_data(i, Color(luck.randf(), luck.randf(), autumn, luck.randf_range(0.18, 0.30)))
+	var made := MultiMeshInstance3D.new()
+	made.multimesh = all
+	made.material_override = ShaderMaterial.new()
+	made.material_override.shader = LEAF
+	tell(made.material_override)
+	made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	made.extra_cull_margin = 8.0  # as far as the wind carries them
 	add_child(made)
 
 

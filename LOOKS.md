@@ -4,6 +4,12 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** a second and third kind of armour for the soldiers, which needs new models.
 
+## 0.11.8 - 27 December 2026: leaves in the wind
+
+**Map**
+- **Leaves come loose in the treetops,** sail down with the wind, lie for a moment and are gone. They are green in the summer of blue and yellow to red in the autumn of red, on both maps.
+- The graphics chip finds the way of every leaf by itself, so they cost no time that could be measured, and about 4 MB of memory.
+
 ## 0.11.7 - 27 December 2026: soldiers, not copies
 
 **Characters**

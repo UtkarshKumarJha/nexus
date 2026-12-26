@@ -21,6 +21,10 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.8 - 2026-12-27: leaves in the wind
+
+- **Leaves fall from the trees** of both maps, green on the side of blue and in autumn colours on the side of red. Drawing them takes no time that could be measured; the client needs about 4 MB more memory.
+
 ### 0.11.7 - 2026-12-27: a champion, and soldiers that differ
 
 - **The best agent so far is `b4-far103`.** It beats the five other good ones, wins 100 of 100 against the pusher and 99 against the hunter it never met. A longer view in training narrowly missed its rule, because three seeds went from 21 to 79%. [The league](docs/experiments/2026-12-27-win-on-time.md#which-agent-is-the-best)

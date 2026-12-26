@@ -5,7 +5,8 @@ blender -b --python finish.py -- PIECES CLIENT_FOLDER [--map threes]
 world.webp       the picture
 height.png       how high a pixel is above the ground, up to 12 units: it hides who walks behind
 ruins.webp       what changes when a building has fallen, with soft edges: towers, then nexuses
-place.json       what the picture shows, which fields of it hide units, where fires and ruins are
+place.json       what the picture shows, which fields of it hide units, where fires, ruins and
+                 treetops are
 """
 
 import json
@@ -23,6 +24,7 @@ from place import ruins as ruined
 
 HIGHEST = 12.0
 CELL = 2.0  # size of a field of the picture
+LEAVES = 0.1  # in the air at a time, for each square unit of the picture
 SLOT = 9.2, 9.8  # room for one building in ruins.webp
 LEAF, WATER, CLOTH = 1, 2, 3
 FALLS = [
@@ -88,7 +90,6 @@ def join(source: Path, target: Path) -> None:
     picture = light / weight[..., None]
     save(target / "world.webp", picture, 93)
     write(target / "height.png", smaller(height / weight, 2) / HIGHEST)
-    describe(target, tall(height / weight))
     sun = read(source / "sun.exr")["Combined"][..., 0]
     sun = np.clip(blur(sun, 2) / np.percentile(sun, 97), 0, 1)
     size = (high // 4, wide // 4)
@@ -104,9 +105,10 @@ def join(source: Path, target: Path) -> None:
         blur(smaller(water / weight, 4), 1),
     ]
     write(target / "notes.png", np.stack(notes, -1))
+    describe(target, tall(height / weight), notes[1])
 
 
-def describe(target: Path, cells: list[list[int]]) -> None:
+def describe(target: Path, cells: list[list[int]], sway: np.ndarray) -> None:
     """All that the client has to know, with y as in the simulation: towards the camera."""
     x, y, wide, high = PICTURE
     known = {
@@ -117,8 +119,17 @@ def describe(target: Path, cells: list[list[int]]) -> None:
             for (a, b), piece in zip(buildings(), ruined(), strict=True)
         ],
         "fires": [[side * a, -b] for side in (-1, 1) for a, b in FIRES],
+        "treetops": treetops(sway),
     }
     (target / "place.json").write_text(json.dumps(known) + "\n")
+
+
+def treetops(sway: np.ndarray) -> list[list[float]]:
+    """Where leaves come loose: spots of the picture, from 0 to 1, that move in the wind."""
+    spots = np.argwhere(sway > 0.4)[:, ::-1]
+    count = round(PICTURE[2] * PICTURE[3] * LEAVES)
+    chosen = np.random.default_rng(1).choice(spots, count, replace=False)
+    return (chosen / sway.shape[::-1]).round(3).tolist()
 
 
 def tall(height: np.ndarray) -> list[list[int]]:
