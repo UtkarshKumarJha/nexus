@@ -2,6 +2,7 @@
 
 from collections import Counter
 from collections.abc import Iterator
+from itertools import chain
 
 import numpy as np
 import pytest
@@ -153,7 +154,7 @@ def test_what_a_mask_allows_really_happens(name: str) -> None:
 def test_a_bots_order_comes_back_as_the_closest_possible_decision() -> None:
     wanted, given = np.zeros(2, COMMAND)
     seen: Counter[int] = Counter()
-    for state in situations(seed=6):
+    for state in chain(situations(seed=6), situations(seed=10)):  # one alone lacks a recall
         for slot in (BLUE_HERO, RED_HERO):
             enemies, moves, actions, targets = choices(state, slot)
             pusher(state.entities, state.rules, state.tick, slot, 6, wanted)

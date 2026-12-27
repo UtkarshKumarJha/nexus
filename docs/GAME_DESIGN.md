@@ -63,8 +63,8 @@ A lane bends instead of using walls, so there is nothing to walk around except b
 - **Basic attack:** hits instantly, then the hero stands still for 0.25 s. Without that cost, running while shooting would beat everything else.
 - **Targets of towers and bases:** the nearest minion, or a hero if there is none, until the target dies or leaves. A tower switches at once to a hero in its reach who hurts its own hero.
 - **Protected base:** takes no damage while its tower stands.
-- **Death:** respawn at the start point, one unit beside the middle, after 8 s, and 2 s more for every level after the first.
-- **Fountain:** behind the base, within 3 units of the start point, a hero recovers 10% of maximum hp and mana per second. Retreating has to be worth something.
+- **Death:** respawn at the start point, one unit beside the middle, after 20 s, and 2 s more for every level after the first. It was 8 s until 0.11.25: dying was the quickest way home.
+- **Fountain:** behind the base, within 3 units of the start point, a hero recovers 30% of maximum hp and mana per second. Retreating has to be worth something. At 10%, until 0.11.25, a hurt hero stood there longer than it would have been dead.
 - **Mana:** 4 per second everywhere.
 
 ### Heroes

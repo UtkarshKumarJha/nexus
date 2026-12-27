@@ -77,12 +77,12 @@ class MatchConfig:
     spawn_jitter: float = 1.0
     time_limit: float = 300.0
 
-    respawn_time: float = 8.0
+    respawn_time: float = 20.0
     respawn_per_level: float = 2.0  # longer for every level after the first
     attack_lock: float = 0.25  # a hero stands still this long after an attack
     mana_regen: float = 4.0  # per second
     fountain_radius: float = 3.0  # around the hero spawn
-    fountain_rate: float = 0.1  # share of maximum hp and mana per second
+    fountain_rate: float = 0.3  # share of maximum hp and mana per second
 
     max_level: int = 6
     level_experience: float = (

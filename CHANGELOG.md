@@ -21,6 +21,22 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.25 - 2026-12-27: dying costs time, going home is quick
+
+- **A dead hero comes back after 20 s** (8 before), and 2 s more for every level after the first, as it was.
+- **Home heals 30% of hp and mana per second** (10% before): from almost nothing to full in little more than three seconds. Before, a badly hurt hero healed for 10 s, while a dead one was back at full strength after 8.
+- Both hold on both maps. They are `respawn_time` and `fountain_rate` in `simulation/config.py`.
+- **What it changes,** 100 duels per pair, same seeds, old rules and new:
+
+| | Won, old rules | Won, new rules | Own deaths a match |
+|---|---|---|---|
+| `b4-far103` against the hunter | 99% | 80% | 4.0 to 3.2 |
+| `b4-far103` against the pusher | 100% | 100% | 0.4 to 0.3 |
+| Hunter against the pusher | 6% | 24% | 2.9 to 2.2 |
+| Pusher against a bot that does nothing | 100%, after 2.1 min | 100%, after 2.1 min | none |
+
+- A death costs the enemy more time now, which is probably why the hunter got stronger. The trained agent learned under the old rules and dies too easily for the new ones. New training follows.
+
 ### 0.11.24 - 2026-12-27: moss, fallen leaves, clean edges, and a crest for the winner
 
 - **Smooth edges for figures only.** MSAA treats the whole screen and cost 2.1 ms. Now the rim of each figure looks at the picture drawn so far and works out how much of each pixel the figure would cover with a straight edge (`contour.gdshader`). To know what is a figure, the last bit of blue is 1 for figures and 0 for the world (`marked.gdshaderinc`).
