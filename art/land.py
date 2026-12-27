@@ -44,6 +44,7 @@ from place import (
     TOWERS,
     WARDENS,
     WIDER,
+    buildings,
     from_lanes,
     from_paths,
     from_spots,
@@ -362,6 +363,9 @@ def build(fine: float, crowd: float, ruined: bool = False) -> None:
     ys = np.arange(-10.2 - WIDER, 12.8 + WIDER, fine)
     z, notes = field(xs, ys)
     x, y = np.meshgrid(xs, ys)
+    if ruined:  # the light in the ground goes out with the building that it fed
+        for a, b in buildings():
+            notes["rune"] = notes["rune"] * smooth(3.4, 4.6, np.hypot(x - a, y - b))
     # At its rim the fine ground turns into the coarse country.
     inside = np.minimum(FIELD[1] + 1.3 - np.abs(y), FIELD[0] + 4.0 - np.abs(x))
     inside = np.maximum(inside, np.where(y > 0, 2.6 - np.abs(np.abs(x) - CASTLE[0]), -1))
@@ -578,6 +582,22 @@ def _rocks(x: Array, y: Array, h: Array, slope: Array, seen: Array) -> None:
         [chance.normal(0, 0.2, n), chance.normal(0, 0.2, n), chance.uniform(0, 6.3, n)], 1
     )
     scatter("boulders", kinds, spots, turn, sizes, chance.integers(6, size=n))
+    # Walls are steep, so they get as many as their own size asks for, not that of the ground below.
+    chance = np.random.default_rng(62)
+    river = (np.abs(x - river_x(y)) < 3.6) & (np.abs(y) < 9.4 + WIDER)
+    walls = np.argwhere((slope > 0.9) & ~river & (np.abs(x) + np.abs(y) < 78 + BEYOND))
+    area = np.hypot(1, slope[*walls.T]) * 0.0256
+    n = int(area.sum() * 1.15)
+    pick = walls[chance.choice(len(walls), size=n, p=area / area.sum())]
+    size = chance.choice([0.35, 0.55, 0.85, 1.25], n, p=[0.3, 0.3, 0.25, 0.15])
+    # None reaches into the field, where units walk.
+    outside = np.maximum(np.abs(x[*pick.T]) - FIELD[0], np.abs(y[*pick.T]) - FIELD[1])
+    size = np.minimum(size * chance.uniform(0.8, 1.25, n), 0.2 + 0.8 * np.clip(outside, 0, None))
+    at = np.stack([x[*pick.T], y[*pick.T], h[*pick.T] - 0.35 * size], 1)
+    turn = np.stack(
+        [chance.normal(0, 0.25, n), chance.normal(0, 0.25, n), chance.uniform(0, 6.3, n)], 1
+    )
+    scatter("walls", kinds + tall, at, turn, size, chance.integers(10, size=n))
 
 
 def _crystals(x: Array, y: Array, h: Array) -> None:
@@ -666,14 +686,21 @@ def _plants(
             fresh=(0.075, 0.215, 0.115),
             drying=0.0,
         ),
-        paint("leaf", through=0.35, deep=(0.022, 0.060, 0.010), fresh=(0.130, 0.225, 0.035)),
         paint(
             "leaf",
             through=0.35,
-            deep=(0.070, 0.026, 0.008),
-            fresh=(0.290, 0.125, 0.022),
-            dry=(0.30, 0.035, 0.012),
-            drying=0.32,
+            deep=(0.022, 0.060, 0.010),
+            fresh=(0.130, 0.225, 0.035),
+            other=(1.7, 1.15, 0.8),
+        ),
+        paint(
+            "leaf",
+            through=0.35,
+            deep=(0.075, 0.020, 0.007),
+            fresh=(0.300, 0.085, 0.018),
+            dry=(0.30, 0.030, 0.012),
+            drying=0.25,
+            other=(1.25, 2.6, 1.2),
         ),
     ]
     needles = [

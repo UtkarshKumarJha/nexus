@@ -82,10 +82,11 @@ def broadleaf(
     leaf,
     tall: float = 7.0,
     wide: float = 0.62,
-    many: int = 26000,
-    big: float = 0.17,
+    many: int = 64000,
+    big: float = 0.115,
+    clumps: int = 210,
 ):
-    """An old tree with a wide crown. Its height is about `tall`."""
+    """An old tree with a wide crown of leaves in clumps. Its height is about `tall`."""
     chance = np.random.default_rng(seed)
     wood = Heap()
     ends: list[Array] = []
@@ -140,12 +141,15 @@ def broadleaf(
         0,
     )
     dots = np.concatenate(ends)
-    pick = dots[chance.integers(len(dots), size=many)] + chance.normal(0, 0.030 * tall, (many, 3))
+    which = chance.integers(clumps, size=many)
+    out = _unit(chance.normal(size=(many, 3)))  # from the middle of its clump
+    round_ = 0.082 * tall * chance.uniform(0.65, 1.3, clumps)[which] * chance.random(many) ** 0.35
+    pick = dots[chance.integers(len(dots), size=clumps)][which]
+    pick = pick + out * round_[:, None] * [1.0, 1.0, 0.72]
     middle = np.array([0, 0, dots[:, 2].mean() - 0.10 * tall])
-    out = _unit(pick - middle)
-    ahead = _unit(out * 0.7 + chance.normal(0, 0.6, (many, 3)) + np.array([0, 0, -0.15]))
+    ahead = _unit(out * 0.9 + chance.normal(0, 0.5, (many, 3)) + np.array([0, 0, -0.25]))
     reach = np.linalg.norm((pick - middle) / (np.abs(dots - middle).max(0) + 1e-6), axis=1)
-    shade = np.clip(0.15 + 0.95 * reach + 0.25 * out[:, 2], 0, 1)
+    shade = np.clip(0.05 + 0.60 * reach + 0.50 * out[:, 2], 0, 1)
     size = big * chance.uniform(0.7, 1.35, many)
     return _tree_of(
         name, wood, _leaves(pick, ahead, size, chance), bark, leaf, chance.random(many), shade

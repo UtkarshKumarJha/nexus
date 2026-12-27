@@ -34,15 +34,18 @@ blender -b --factory-startup --python art/compose.py -- /tmp/view.exr /tmp/view.
 
 `--map threes` anywhere in the command makes it the 3v3 map instead of the duel.
 
-The finished map is rendered in pieces, 24 for the duel and 48 for the 3v3 map, then once more around the fallen buildings, and joined. That takes some hours on a laptop and goes on where it stopped:
+The finished map is rendered in pieces, 24 for the duel and 48 for the 3v3 map, then once more around the fallen buildings, and joined. `--part K N` builds and renders only part K of N, which takes much less memory. For the duel, six parts one after the other need 3.5 GB and about 40 minutes on a laptop. It goes on where it stopped:
 
 ```bash
-blender -b --factory-startup --python art/world.py -- PIECES --tiles --fine 60 --samples 20 --relief 0.035
+for k in 0 1 2 3 4 5; do
+  blender -b --factory-startup --python art/world.py -- PIECES --tiles --part $k 6 --fine 60 --samples 20 --relief 0.035
+done
+blender -b --factory-startup --python art/world.py -- PIECES --sun --crowd 0.01 --relief 0.12
 blender -b --factory-startup --python art/world.py -- PIECES --tiles --ruined --fine 60 --samples 20 --relief 0.035
 blender -b --factory-startup --python art/finish.py -- PIECES godot_client/assets/world/duel
 ```
 
-The 3v3 map does not fit into the memory of a laptop with 16 GB. `--part 0 8` to `--part 7 8` build and render an eighth of it each, with a third of the memory. `--sun` then renders the sunlight on the ground, which otherwise comes at the end:
+The 3v3 map takes eight parts. `--sun` is the sunlight on the ground, which comes at the end by itself if there are no parts:
 
 ```bash
 blender -b --factory-startup --python art/world.py -- PIECES --map threes --tiles --part 0 8 --fine 50 --samples 20 --relief 0.05

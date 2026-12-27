@@ -1,12 +1,24 @@
 extends SceneTree
 ## Only the building that is destroyed breaks down, and all stand again in the next match. Who comes
-## late sees what has fallen before. The same holds for cracks.
+## late sees what has fallen before. The same holds for cracks. No field of the ground is drawn twice.
 
 
 func _initialize() -> void:
 	for lanes: int in [1, 3]:
 		var ground := Backdrop.new({"lanes": range(lanes)})
 		root.add_child(ground)
+		var drawn := {}
+		for piece: MeshInstance3D in ground.get_children().filter(func(child: Node) -> bool: return child is MeshInstance3D):
+			if piece.material_override.shader in [Backdrop.FALLS, Backdrop.FLAT, Backdrop.TALL]:
+				var spots: PackedVector2Array = piece.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+				for k in range(0, spots.size(), 6):  # the first corner of each field
+					if drawn.has(spots[k]):
+						printerr("drawn twice: %s" % spots[k])
+						return quit(1)
+					drawn[spots[k]] = true
+		if drawn.size() != int(Backdrop.room.get_area() / Backdrop.CELL ** 2):
+			printerr("%d fields drawn" % drawn.size())
+			return quit(1)
 		var shares := func() -> Array:
 			return ground._falls.map(func(one: ShaderMaterial) -> float: return one.get_shader_parameter("fallen"))
 		for which in ground._ruins.size():

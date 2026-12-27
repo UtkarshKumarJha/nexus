@@ -13,6 +13,8 @@ const WAITS := Rect2(64, 104, 64, 64)
 const COIN := Rect2(128, 104, 64, 64)
 const GLOSS := Rect2(204, 106, 8, 60)
 const PLAIN := Rect2(228, 108, 8, 8)
+const TOWER := Rect2(248, 104, 64, 64)
+const NEXUS := Rect2(316, 104, 64, 64)
 const SIGNS: Array[String] = [  ## the abilities, in the order of their pictures
 	"Lance", "Slipstep", "Lancefall", "Quake", "Bulwark", "Avalanche", "Snare", "Mend", "Wildbloom",
 	"Renew", "Wellspring", "Recall",
@@ -104,10 +106,6 @@ static func ability(on: CanvasItem, box: Rect2, name: String, wait: float, full:
 		text(on, key, box.position + Vector2(5, 13), 12, Palette.GOLD)
 
 
-## A small tower, or a castle.
-static func building(on: CanvasItem, at: Vector2, castle: bool, color: Color) -> void:
-	on.draw_rect(Rect2(at + Vector2(-3.5, -3), Vector2(7, 9)), color)
-	var roof := [at + Vector2(-5.5, -3), at + Vector2(0, -10), at + Vector2(5.5, -3)]
-	on.draw_colored_polygon(PackedVector2Array(roof), color)
-	if castle:
-		on.draw_rect(Rect2(at + Vector2(-8, 0), Vector2(16, 6)), color)
+## The sign of a tower, or of a base.
+static func building(on: CanvasItem, middle: Vector2, castle: bool, color: Color) -> void:
+	on.draw_texture_rect_region(Plate.SHEET, Rect2(middle - Vector2(10, 10), Vector2(20, 20)), NEXUS if castle else TOWER, color)

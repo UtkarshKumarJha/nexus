@@ -434,6 +434,7 @@ func fall(hurry: float) -> void:
 	create_tween().tween_property(_model, "position", there, 0.35 / maxf(hurry, 1.0)).set_ease(Tween.EASE_OUT)
 	var end := create_tween()
 	end.tween_interval(1.5 / maxf(hurry, 1.0))
+	end.tween_callback(func() -> void: _skin.next_pass = _passes[2])  # no contour: it would show through the ground
 	end.tween_property(self, "position:y", -1.2, 0.8 / maxf(hurry, 1.0))
 	end.tween_callback(queue_free)
 

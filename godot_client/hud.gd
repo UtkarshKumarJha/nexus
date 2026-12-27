@@ -201,7 +201,7 @@ func _score(on: CanvasItem) -> void:
 		for i in 2:
 			var share: float = [towers, bases][i][team]
 			var start := middle.x + out * (112 + 88 * i)
-			Kit.building(on, Vector2(start, 48), i == 1, color if share > 0.0 else Color("59616b"))
+			Kit.building(on, Vector2(start, 46), i == 1, color if share > 0.0 else Color("59616b"))
 			var left := start + 12 if team == 1 else start - 12 - 58
 			Kit.bar(on, Rect2(left, 44, 58, 6), share, color)
 	_clock(on, middle)
@@ -308,7 +308,7 @@ func _row(on: CanvasItem, id: int, y: float, watched: bool) -> void:
 ## Everyone plays Kestrel in a duel, so there the player's name says enough.
 func _name_of(hero: Dictionary) -> String:
 	var player: String = names[int(hero.id)].get_file()
-	return player if names.size() == 2 else "%s  %s" % [hero.hero.capitalize(), player.left(9)]
+	return player if names.size() == 2 else "%s (%s)" % [hero.hero.capitalize(), player.left(9)]
 
 
 func _doing(hero: Dictionary) -> String:

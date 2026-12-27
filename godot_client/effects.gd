@@ -47,6 +47,8 @@ func _process(delta: float) -> void:
 	shaking = maxf(shaking - 3.5 * delta, 0.0)
 	for word in words:
 		word.age += delta
+		if is_instance_valid(word.on):
+			word.at = word.on.position + Vector3.UP * OVER_BARS
 	words = words.filter(func(word: Dictionary) -> bool: return word.age < word.life)
 
 
@@ -114,7 +116,7 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 					_beam(Vector3.ZERO, Palette.GOLD, 1.0, to)
 				_wave(_spot(target, 0.1), 2.6, Palette.GOLD)
 				_rise(_spot(target, 0.2), Palette.GOLD, 18)
-				_say("LEVEL %d" % event.amount, _spot(target, OVER_BARS), Palette.GOLD, 21, 1.5)
+				_say("LEVEL %d" % event.amount, _spot(target, OVER_BARS), Palette.GOLD, 21, 1.5, to)
 		"cast":
 			if source.is_empty() or from == null:
 				return
@@ -628,12 +630,13 @@ func _beam(at: Vector3, color: Color, size := 1.0, on: Node3D = self) -> void:
 	end.chain().tween_callback(light.queue_free)
 
 
-func _say(text: String, at: Vector3, color: Color, points: int, life := 0.9) -> void:
+## Words float up from a place, or go along with somebody.
+func _say(text: String, at: Vector3, color: Color, points: int, life := 0.9, on: Node3D = null) -> void:
 	var taken := words.filter(func(word: Dictionary) -> bool: return word.age < 0.6 and word.at.distance_to(at) < 1.5).map(func(word: Dictionary) -> int: return word.lane)
 	var lane := 0
 	while lane in taken:
 		lane = -lane if lane > 0 else 1 - lane  # 0, 1, -1, 2, -2: to the right and the left in turn
-	words.append({"text": text, "at": at, "color": color, "points": points, "age": 0.0, "life": life, "lane": lane})
+	words.append({"text": text, "at": at, "color": color, "points": points, "age": 0.0, "life": life, "lane": lane, "on": on})
 
 
 func _spot(unit: Dictionary, height: float) -> Vector3:

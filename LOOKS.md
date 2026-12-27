@@ -2,7 +2,23 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the streaky cliffs and the glowing ring that a fallen tower leaves.
+**Next:** the same rock and trees for the 3v3 map.
+
+## 0.11.22 - 27 December 2026: cliffs of rock, and a forest of single trees
+
+**The map of the duel**
+- **Cliffs are rock.** The slopes around the field looked like the bark of a tree. Now they are broken into blocks with moss in between, and crags and boulders stand out of them.
+- **You can tell the trees apart.** The leaves were large squares that ran together into one mass. Each tree has two and a half times as many now, small and pointed, in clumps with shadow between them.
+- **No two trees have quite the same colour.** The forest of red goes from crimson to gold, it was all one orange. Some trees of the green side turn yellow.
+- **The light in the ground goes out with its building.** Fallen towers still stood in a glowing ring.
+- **Ruins are whole.** A line ran through the fallen red tower with a piece of its old shadow behind it, and one horn of the red base stayed standing.
+- **No black specks where a soldier has died.**
+- **"LEVEL 4" goes along with the hero,** who used to walk into the words.
+
+**Panels**
+- Towers and bases have small signs of embossed metal at the top of the screen, instead of flat arrows.
+
+![Cliff, forest and fallen tower: before on the left, now on the right](docs/images/looks/0.11.22.webp)
 
 ## 0.11.21 - 27 December 2026: a fight that you can read
 

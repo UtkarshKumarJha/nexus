@@ -21,6 +21,15 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.22 - 2026-12-27: cliffs of rock, and a forest of single trees
+
+- **The world of the duel is painted anew.** Slopes have a new paint and rocks by the size of the wall (`land._rocks`), none of which reaches into the field. Trees carry 64,000 leaves in 210 clumps instead of 26,000, and the paint of leaves has a second hue for some trees. Runes go dark in the pictures of fallen buildings.
+- The picture has the same size as before, so the game needs no more than before.
+- `art/README.md` tells how to render the duel in parts, with 3.5 GB of memory.
+- **Fixed:** black dots and lines on the ground where a dead body had just sunk in. Its contour showed through the ground, so it goes before the body sinks.
+- **Fixed:** a seam through ruins. Where the pictures of two fallen buildings meet, their fields were drawn twice, once by each. Now a field belongs to the building with the larger share, and a test counts them.
+- `panels.webp` holds signs for towers and bases. The kill feed writes a player's name in brackets.
+
 ### 0.11.21 - 2026-12-27: a fight that you can read
 
 - **Numbers have lanes** (`Effects._say`): a number takes the first free place beside those that were just written near it. A test covers it. They begin above the health bars.

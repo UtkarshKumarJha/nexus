@@ -116,6 +116,34 @@ def gloss() -> Array:
     return made
 
 
+def tower(x: Array, y: Array) -> Array:
+    """How far outside of its outline each spot is, as for the next one."""
+    shaft = np.maximum(abs(x) - 7 - 5 * smooth(-10, -24, y), abs(y + 5) - 19)
+    crown = np.maximum(abs(x) - 12.5 + 0.35 * np.clip(14 - y, 0, 9), abs(y - 11) - 5)
+    teeth = np.maximum(abs(abs(x) - 9.5 * (abs(x) > 5)) - 3, abs(y - 18) - 5)
+    return np.minimum(np.minimum(shaft, crown), teeth)
+
+
+def nexus(x: Array, y: Array) -> Array:
+    crystal = (abs(x) * 2.2 + abs(y - 5) - 19) / 2.4
+    bowl = np.maximum(abs(x) - 17 - 0.25 * y, abs(y + 17) - 6)
+    horn = np.maximum(np.hypot(abs(x) - 2, y - 2) - 20, 16 - np.hypot(abs(x) - 1, y - 6))
+    horn = np.maximum(np.maximum(horn, y - 16), -12 - y)
+    return np.minimum(np.minimum(crystal, bowl), horn)
+
+
+def sign(shape) -> Array:
+    """A small sign in relief, white. The game gives it the colour of its team."""
+    x, y = grid(SLOT)
+    far = shape(x, y)
+    down, right = np.gradient(far, 1 / FINE)
+    facing = (-0.55 * right - 0.83 * down) * smooth(-4.5, -2.5, far)
+    light = 0.62 + 0.10 * smooth(-24, 24, y) + 0.40 * facing
+    made = np.zeros((*x.shape, 4))
+    made[..., 3] = 0.85 * smooth(4.5, 1.5, far)
+    return over(made, np.clip(light, 0.12, 1)[..., None] * np.ones(3), smooth(0.4, -0.4, far))
+
+
 def main() -> None:
     folder = Path(sys.argv[sys.argv.index("--") + 1])
     folder.mkdir(parents=True, exist_ok=True)
@@ -142,6 +170,8 @@ def main() -> None:
     put(coin(), 2 * SLOT, BELOW)
     put(gloss(), 3 * SLOT + 8, BELOW)
     sheet[BELOW : BELOW + 16, 3 * SLOT + 32 : 3 * SLOT + 48] = 1  # plain white
+    for k, shape in enumerate((tower, nexus)):
+        put(sign(shape), 4 * PLATE - (2 - k) * (SLOT + 4), BELOW)
     save(folder / "panels.webp", sheet, 96)
 
 

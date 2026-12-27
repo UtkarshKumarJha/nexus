@@ -54,12 +54,15 @@ func _init(map: Dictionary) -> void:
 	var fields := {}  # field -> what it is: nothing for flat ground, TALL, or the number of a building
 	for cell: Array in place.tall:
 		fields[Vector2i(cell[0], cell[1])] = TALL
+	var shares := {}  # field -> how much of it lies under that building; two can want the same
 	for i: int in place.ruins.size():
 		var ruin: Array = place.ruins[i]
 		var size := Vector2(ruin[4], ruin[5])
 		var corner := Vector2(ruin[2] - room.position.x, room.end.y - ruin[3]) - size / 2.0
 		for cell: Vector2i in fields:
-			if Rect2(corner, size).intersects(Rect2(cell * CELL, Vector2.ONE * CELL)):
+			var share := Rect2(corner, size).intersection(Rect2(cell * CELL, Vector2.ONE * CELL)).get_area()
+			if share > shares.get(cell, 0.0):
+				shares[cell] = share
 				fields[cell] = i
 		var ground := _ground(FALLS)
 		ground.set_shader_parameter("ruin_at", Vector4(corner.x, corner.y, size.x, size.y) / Vector4(room.size.x, room.size.y, room.size.x, room.size.y))
@@ -67,7 +70,8 @@ func _init(map: Dictionary) -> void:
 		ground.set_shader_parameter("sheet", Vector2(2, (place.ruins.size() + 1) / 2))
 		_ruins.append(Vector2(ruin[0], ruin[1]))
 		_falls.append(ground)
-		add_child(Shapes.thing(_fields(fields, i), ground))
+	for i in _falls.size():  # only now it is clear which fields are whose
+		add_child(Shapes.thing(_fields(fields, i), _falls[i]))
 	var flat := _ground(FLAT)
 	flat.render_priority = -100  # without a depth of its own it must come before all that is not solid
 	add_child(Shapes.thing(_fields(fields, null), flat))
