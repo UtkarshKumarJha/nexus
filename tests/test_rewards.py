@@ -204,12 +204,14 @@ class Pairs:
         self.minion = len(self.units) - 1
         self.units["kind"][self.minion], self.units["team"][self.minion] = Kind.MINION, Team.RED
         self.hurt, self.assists = np.full((len(self.units), 4), NEVER), np.zeros(4)
+        self.share = 1.0
 
     def play(self, tick: int, *events: tuple[EventKind, int, int, float]) -> list[list[float]]:
         """What the heroes earn, and what they lose for themselves, in points."""
         earned, own = np.zeros((2, 4, len(ACHIEVEMENTS)))
         log = np.array(list(events), EVENT)
-        teamwork(self.units, log, len(log), tick, self.hurt, self.assists, earned, own)
+        seen = self.hurt, self.assists
+        teamwork(self.units, log, len(log), tick, *seen, earned, own, self.share)
         return [(paid.sum(axis=1) / POINT).round(6).tolist() for paid in (earned, own)]
 
 
@@ -223,6 +225,10 @@ def test_only_teammates_who_hurt_the_victim_share_in_a_kill() -> None:
     team.play(500, (EventKind.DAMAGE, 2, 1, 50.0))
     assert team.play(501, (EventKind.DEATH, team.minion, 1, 0.0))[0] == [0.0, 0.0, 2.0, 0.0]
     assert team.assists.tolist() == [0.0, 0.0, 2.0, 0.0]
+    team.share = 0.0  # a training without these rewards still counts
+    team.play(600, (EventKind.DAMAGE, 2, 1, 50.0))
+    assert team.play(601, kill)[0] == [0.0] * 4
+    assert team.assists.tolist() == [0.0, 0.0, 3.0, 0.0]
 
 
 def test_who_hurt_a_minion_gets_a_little_even_if_somebody_else_kills_it() -> None:

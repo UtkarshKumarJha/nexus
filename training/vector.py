@@ -102,6 +102,7 @@ class Matches:
         self.home = 0.0  # reward for each second at home, for beginners: training/run.py
         self.on_time = 1.0  # what a win on time is worth, if a destroyed base is worth 1
         self.kill = PRICES[ACHIEVEMENTS.index("kills")]  # points, on trial in training
+        self.together = 1.0  # share of the rewards for teamwork that is paid
         self.players = np.tile(np.array(players, np.int64), self.config.heroes_per_team)
         self._seeds = np.random.default_rng(seed)
 
@@ -150,6 +151,7 @@ class Matches:
             self.home,
             self.on_time,
             self.kill,
+            self.together,
             self.reward_parts,
             self.stats,
             self.hurt,
@@ -230,6 +232,7 @@ def _play(
     home: float,
     on_time: float,
     kill: float,
+    together: float,
     parts: Array,
     stats: Array,
     hurt: Array,
@@ -250,6 +253,7 @@ def _play(
             home,
             on_time,
             kill,
+            together,
             parts[i],
             stats[i],
             hurt[i],
@@ -280,6 +284,7 @@ def _play_one(
     home: float,
     on_time: float,
     kill: float,
+    together: float,
     parts: Array,
     stats: Array,
     hurt: Array,
@@ -312,7 +317,7 @@ def _play_one(
         if rewards == Rewards.CAREFUL:
             abilities(units, events, used, rules, tick, shields, earned)
         if seats > 2:
-            teamwork(units, events, used, tick, hurt, stats[:, ASSISTS], earned, own)
+            teamwork(units, events, used, tick, hurt, stats[:, ASSISTS], earned, own, together)
         pushing(units, events, used, own)
         following_up(units, events, used, rules, own)
         tick += 1

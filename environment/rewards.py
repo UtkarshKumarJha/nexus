@@ -146,15 +146,18 @@ def teamwork(
     assists: Parts,
     earned: Parts,
     own: Parts,
+    share: float,
 ) -> None:
     """Pay teammates for what they did together in one tick, and count assists.
+
+    `share` of the prices is paid: 0 pays nothing and still counts.
 
     Being there is not enough: only who hurt the victim shares in it. `hurt` remembers when, shape
     (unit, hero). Who stood by while an enemy hero killed a teammate, and hurt no enemy hero, loses
     points in `own`, so that no enemy is paid for it.
     """
     # shortcut: healing or shielding a teammate is no help yet, needed once Willow plays in teams.
-    heroes = len(earned)
+    heroes, point = len(earned), POINT * share
     for event in events[:used]:
         if event["kind"] == EventKind.DAMAGE and 0 <= event["source"] < heroes:
             hurt[event["target"], event["source"]] = tick
@@ -172,11 +175,11 @@ def teamwork(
                     and entities[hero]["team"] != victim["team"]
                     and tick - hurt[target, hero] <= RECENT
                 ):
-                    earned[hero, 3 if is_hero else 4] += POINT * (TOGETHER if is_hero else SHARE)
+                    earned[hero, 3 if is_hero else 4] += point * (TOGETHER if is_hero else SHARE)
                     assists[hero] += is_hero
                     helpers += 1
             if is_hero and by_hero and helpers:
-                earned[source, 3] += POINT * TOGETHER
+                earned[source, 3] += point * TOGETHER
         if is_hero and by_hero:
             for hero in range(heroes):
                 ally = entities[hero]
@@ -187,7 +190,7 @@ def teamwork(
                     and gap(ally, victim) <= CLOSE
                     and tick - hurt[:heroes, hero].max() > RECENT
                 ):
-                    own[hero, 3] -= POINT * WATCHED
+                    own[hero, 3] -= point * WATCHED
         if not is_hero:  # the next minion takes its place. A hero stays away longer than RECENT
             hurt[target] = NEVER
 
