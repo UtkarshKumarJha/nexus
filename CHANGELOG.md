@@ -21,6 +21,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.24 - 2026-12-27: moss, fallen leaves, clean edges, and a crest for the winner
+
+- **Smooth edges for figures only.** MSAA treats the whole screen and cost 2.1 ms. Now the rim of each figure looks at the picture drawn so far and works out how much of each pixel the figure would cover with a straight edge (`contour.gdshader`). To know what is a figure, the last bit of blue is 1 for figures and 0 for the world (`marked.gdshaderinc`).
+- **No separate pass for depth any more.** The engine drew everything solid twice, the first time only for its depth. For a painted world that costs more than it saves: 0.5 ms of the chip in the duel, 0.7 ms in 3v3. That pays for the edges: a picture of the duel takes 4.8 ms now (4.6 before), one of 3v3 7.0 ms as before, measured at 1920 x 1080 on an Intel UHD chip.
+- **The duel's world is painted anew:** moss with cushions and an edge (`cushion` in `paint.osl`), and `_litter` in `land.py` for the leaves.
+- **A crest for the winner,** made by `art/icons.py -- FOLDER Crest`. It is only loaded when a match has ended.
+- When a match started within three seconds after the end of another, the client could show the result at once. It does not any more.
+
 ### 0.11.23 - 2026-12-27: a title, the large map in rock and leaves, and a stun you can see
 
 - **The world of 3v3 is painted anew** with the paints and rocks of 0.11.22, at the same size.

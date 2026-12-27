@@ -2,7 +2,22 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** moss with a real edge on slabs and bridges.
+**Next:** the same moss and leaves on the map of 3v3.
+
+## 0.11.24 - 27 December 2026: moss, fallen leaves, clean edges, and a crest for the winner
+
+**Characters**
+- **Figures have clean edges.** Their outline was made of steps and black dots, which crawled when somebody walked. Now it is a smooth line, also on weak computers that draw fewer pixels.
+
+**The map of the duel**
+- **Moss is moss.** It lay on the slabs like green mist. Now it grows out of the seams in small cushions with a sharp edge, on the bridge, the pavement, walls and rocks.
+- **Leaves have fallen.** Red and gold below the red forest, some on the green side, blown together at the edges of the pavement. In the lane there are fewer, so that fighters stand out.
+
+**The end of a match**
+- **The winner gets a crest:** a shield with the castle of Bastion, the wings of Kestrel, the laurel of Willow, and the crystal that all of them fight for. It falls onto the ribbon with the name.
+- The lists of the teams go away then. The ribbon cut through them, and the table has it all.
+
+![Edges, moss, leaves and the end of a match: before on the left, now on the right](docs/images/looks/0.11.24.webp)
 
 ## 0.11.23 - 27 December 2026: a title, the large map in rock and leaves, and a stun you can see
 

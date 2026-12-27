@@ -148,7 +148,7 @@ func _build_body(look: Dictionary, team: int) -> void:
 	Backdrop.tell(_skin)
 	body.material_override = _skin
 	_passes = [_skin]
-	_add_pass(CONTOUR)
+	_add_pass(CONTOUR).render_priority = -55  # it shows the ground, so shadows, marks and fog come later
 	var shadow := _add_pass(SHADOW)  # the same shape again, pressed flat onto the ground
 	Backdrop.tell(shadow)
 	shadow.set_shader_parameter("to_sun", Backdrop.TO_SUN)

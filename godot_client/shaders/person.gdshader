@@ -4,6 +4,7 @@ render_mode unshaded, shadows_disabled;
 // the sun, the shine of metal, the colour of the team, and what the game has to say.
 
 #include "res://shaders/person.gdshaderinc"
+#include "res://shaders/marked.gdshaderinc"
 
 uniform sampler2D skin : filter_linear_mipmap, repeat_enable; // alpha: share of the team's colour
 uniform sampler2D notes : filter_linear, repeat_disable, hint_default_white; // red: sun on the ground
@@ -33,5 +34,5 @@ void fragment() {
 	color += shine * (0.05 + 1.3 * COLOR.r * own.rgb);
 	color += edge * edge * vec3(0.20, 0.24, 0.30) * (0.4 + 0.6 * strong);
 	color += COLOR.g * color * (1.1 + 0.3 * sin(TIME * 2.6));
-	ALBEDO = mix(color, vec3(1.0, 0.95, 0.9), hit * (0.18 + 0.6 * edge));
+	ALBEDO = marked(mix(color, vec3(1.0, 0.95, 0.9), hit * (0.18 + 0.6 * edge)), 1.0);
 }

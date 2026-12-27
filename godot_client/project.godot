@@ -24,6 +24,8 @@ display_server/driver.linuxbsd="wayland"
 
 [rendering]
 
+driver/depth_prepass/enable=false
+
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 mesh_lod/lod_change/threshold_pixels=2.0

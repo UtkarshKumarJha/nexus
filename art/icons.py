@@ -3,7 +3,7 @@
 blender -b --factory-startup --python art/icons.py -- godot_client/assets/panels [NAME ...]
 
 With names it only shows those, in tries.webp. `Nexus` alone is the sign of the game itself, in
-icon.webp.
+icon.webp, and `Crest` what the winner gets, in crest_0.webp for blue and crest_1.webp for red.
 """
 
 import math
@@ -54,9 +54,9 @@ def wood():
     return stuff((0.16, 0.085, 0.04), 0.6)
 
 
-def pipe(path, radius, paint, sides=12):
+def pipe(path, radius, paint, sides=12, flat=None):
     path = np.asarray(path, float)
-    points, faces, _ = forge.tube(path, np.broadcast_to(radius, len(path)), sides)
+    points, faces, _ = forge.tube(path, np.broadcast_to(radius, len(path)), sides, flat)
     return forge.mesh("pipe", points, faces, paint)
 
 
@@ -524,22 +524,30 @@ def recall():
         )
 
 
-def nexus():
-    """The heart of a base: a crystal over its bowl, held by four horns of gold."""
+def gem(middle, size, hue=(0.03, 0.20, 0.95), more=(0.0, 0.12, 0.0)):
+    """A crystal whose faces shine unequally."""
     chance = np.random.default_rng(4)
     turn = np.arange(6) * math.tau / 6 + chance.uniform(-0.15, 0.15, 6)
     belt = [
         np.stack([far * np.cos(turn), far * np.sin(turn), 0 * turn + up], 1)
         for far, up in ((0.40, -0.10), (0.36, 0.42))
     ]
-    points = np.concatenate([[[0.02, 0, -0.72]], *belt, [[-0.03, 0, 1.06]]])
-    lights = (0.04, 0.45, 1.3)
-    glass = [stuff((0.03, 0.20 + 0.12 * g, 0.95), 0.08, 0.0, g) for g in lights]
+    points = np.concatenate([[[0.02, 0, -0.72]], *belt, [[-0.03, 0, 1.06]]]) * size + middle
+    glass = [
+        stuff(tuple(np.array(hue) + g * np.array(more)), 0.08, 0.0, g) for g in (0.04, 0.45, 1.3)
+    ]
     for i in range(6):
         j = (i + 1) % 6
         rows = [0, 1 + j, 1 + i], [1 + i, 1 + j, 7 + i], [1 + j, 7 + j, 7 + i], [7 + i, 7 + j, 13]
         for k, face in enumerate(rows):
             forge.mesh("facet", points[face], np.arange(3)[None], glass[(2 * i + k) % 3])
+
+
+def nexus():
+    """The heart of a base: a crystal over its bowl, held by four horns of gold."""
+    chance = np.random.default_rng(4)
+    chance.uniform(size=6)
+    gem((0, 0, 0), 1.0)
     for side in (-1, 1):
         for front in (-1, 1):
             t = np.linspace(0, 1, 30)
@@ -558,6 +566,80 @@ def nexus():
         a = chance.uniform(0, math.tau)
         spot = np.array([0.62 * math.cos(a), -0.3, 0.2 + 0.75 * math.sin(a)])
         streak(spot - [0, 0, 0.09], spot + [0, 0, 0.09], 0.022, stuff((0.5, 0.8, 1.0), glow=8))
+
+
+def crest(red: bool):
+    """What the winner gets. It has something of everyone: the castle of Bastion on the shield, the
+    wings of Kestrel, the laurel of Willow, and the crystal that all of them fight for."""
+    silver, brass = stuff((0.62, 0.66, 0.72), 0.32, 0.9), gold()
+    coat = stuff((0.36, 0.012, 0.010) if red else (0.010, 0.065, 0.36), 0.22, 0.35)
+    for side in (-1, 1):
+        # A wing: an arm that rises from behind the shield, and three rows of feathers along it.
+        for row, (count, long, wide, paint) in enumerate(
+            ((13, 1.0, 0.085, silver), (11, 0.62, 0.075, silver), (9, 0.34, 0.065, brass))
+        ):
+            for k in range(count):
+                s = k / (count - 1)
+                turn = math.radians(-38 + 112 * s)
+                way = np.array([side * math.cos(turn), 0.02 * (k % 2), math.sin(turn)])
+                root = np.array(
+                    [side * (0.36 + 0.30 * s), 0.30 - 0.07 * row, -0.02 + 0.36 * s**1.5]
+                )
+                leaf(root, root + way * long * (0.50 + 0.24 * s), wide, paint, 0.05, full=0.70)
+        t = np.linspace(0, 1, 24)
+        branch = np.stack([side * 0.98 * np.sin(1.3 * t), 0 * t - 0.12, 0.80 * t**1.7 - 1.12], 1)
+        pipe(branch[:20], 0.020 * (1 - 0.6 * t[:20]), brass, 8, FRONT)
+        for k in range(9):
+            at, way = branch[2 + 2 * k], branch[4 + 2 * k] - branch[2 + 2 * k]
+            way = way / np.linalg.norm(way)
+            for turn in (-0.75, 0.75):
+                bent = np.array(
+                    [
+                        way[0] * math.cos(turn) - way[2] * math.sin(turn),
+                        -0.25,
+                        way[0] * math.sin(turn) + way[2] * math.cos(turn),
+                    ]
+                )
+                leaf(at, at + bent * 0.23, 0.055, stuff((0.10, 0.24, 0.05), 0.4), 0.12, brass)
+    # The shield: straight at the top, then round to a point, and bent towards us.
+    down = np.linspace(0.52, -0.92, 30)
+    half = 0.60 * np.cos(np.clip((0.10 - down) / 1.02, 0, 1) * math.pi / 2) ** 0.85
+    top = np.linspace(-0.60, 0.60, 14)[1:-1]
+    rim = np.concatenate(
+        [
+            np.stack([top, 0.52 - 0.05 * np.cos(top / 0.60 * math.pi / 2)], 1),
+            np.stack([half, down], 1),
+            np.stack([-half, down], 1)[::-1][1:],
+        ]
+    )
+    share = np.linspace(0.02, 1, 12)[:, None, None]
+    net = share * (rim - [0, -0.1]) + [0, -0.1]
+    bulge = np.broadcast_to(-0.34 + 0.20 * share[..., 0] ** 2, net.shape[:2])
+    points = np.stack([net[..., 0], bulge, net[..., 1]], -1)
+    forge.mesh("shield", points.reshape(-1, 3), forge.squares(12, len(rim), ring=True), coat)
+    for ring_, thick in ((11, 0.050), (9, 0.012)):
+        pipe(
+            np.concatenate([points[ring_], points[ring_, :1]]) + 0.01 * FRONT,
+            thick,
+            brass,
+            10,
+            FRONT,
+        )
+    front, pale = -0.40, stuff((0.80, 0.70, 0.46), 0.38, 0.35)
+    block((0, front, -0.20), (0.20, 0.06, 0.19), pale, 0, 0.012)
+    block((0, front - 0.05, -0.28), (0.065, 0.02, 0.11), stuff((0.02, 0.02, 0.03)), 0, 0.02)
+    for side in (-1, 1):
+        block((side * 0.24, front, -0.10), (0.085, 0.07, 0.29), pale, 0, 0.012)
+        block((side * 0.24, front - 0.06, 0.02), (0.018, 0.02, 0.06), stuff((0.02, 0.02, 0.03)))
+        for k in (-1, 0, 1):
+            block((side * 0.24 + 0.066 * k, front, 0.225), (0.022, 0.07, 0.045), pale, 0, 0.008)
+    for k in (-1, 0, 1):
+        block((0.085 * k, front, 0.025), (0.026, 0.06, 0.045), pale, 0, 0.008)
+    gem((0, -0.15, 0.84), 0.27, *(((0.95, 0.06, 0.02), (0, 0.12, 0.02)) if red else ()))
+    for side in (-1, 1):
+        t = np.linspace(0, 1, 16)
+        horn = np.stack([side * (0.05 + 0.20 * np.sin(2.4 * t)), 0 * t - 0.2, 0.50 + 0.50 * t], 1)
+        pipe(horn, 0.045 * (1 - t) ** 0.7 + 0.004, brass, 10, FRONT)
 
 
 # The name of the ability, how it is made, and the colour behind it.
@@ -603,7 +685,8 @@ def lamps(colour) -> None:
         bpy.context.scene.collection.objects.link(thing)
 
 
-def shown(name: str, raw: Path, side: int = SIDE) -> Array:
+def shown(name: str, raw: Path, side: int = SIDE, bare: bool = False) -> Array:
+    """The picture of a scene. A `bare` one has nothing behind it, and says how much one sees."""
     scene, colour = SCENES[name]
     forge.studio(4, 48)
     view = bpy.context.scene
@@ -627,19 +710,26 @@ def shown(name: str, raw: Path, side: int = SIDE) -> Array:
     far, turn = np.hypot(x, z), np.arctan2(z, x)
     rays = fbm(2.2 * np.cos(turn), 2.2 * np.sin(turn), 0.35 * far, octaves=4, seed=7)
     behind = np.array(colour) * (1.25 * np.exp(-2.2 * far**2) * (1 + 1.3 * rays) + 0.10)[..., None]
-    picture = behind * (1 - body[..., 3:]) + body[..., :3]
-    for reach, share in ((3, 0.16), (9, 0.16), (26, 0.20)):
+    picture = (0 if bare else behind) * (1 - body[..., 3:]) + body[..., :3]
+    for reach, share in ((3, 0.16), (9, 0.16), (26, 0.20))[: 2 if bare else 3]:
         picture = picture + share * np.stack(
             [blur(bright[..., i], reach * side // SIDE) for i in range(3)], -1
         )
-    picture = picture * (1 - 0.55 * smooth(0.80, 1.35, far))[..., None]
+    if not bare:
+        picture = picture * (1 - 0.55 * smooth(0.80, 1.35, far))[..., None]
     # Bright light keeps its colour: the strongest channel is held down, and the others with it.
     top = np.maximum(picture.max(-1, keepdims=True), 1e-4)
     picture = picture / top * (1 - np.exp(-1.15 * top))
     picture = mix(picture, 1 - np.exp(-1.15 * picture), 0.25)
     picture = np.clip(picture + 0.35 * smooth(2.5, 9.0, top), 0, 1) ** (1 / 2.2)
     picture = mix(picture, smooth(0, 1, picture), 0.45)  # more contrast
-    return smaller(picture, FINE)
+    if not bare:
+        return smaller(picture, FINE)
+    seen = np.maximum(body[..., 3:], picture.max(-1, keepdims=True))  # light hides what is behind
+    picture = smaller(np.concatenate([picture, seen], -1), FINE)
+    return np.concatenate(
+        [picture[..., :3] / np.maximum(picture[..., 3:], 1e-3), picture[..., 3:]], -1
+    )
 
 
 def main() -> None:
@@ -649,6 +739,12 @@ def main() -> None:
         SCENES["Nexus"] = nexus, (0.04, 0.10, 0.26)
         icon = shown("Nexus", Path(folder) / "raw.exr", 2 * SIDE)
         return save(Path(folder) / "icon.webp", icon, 92)
+    if wanted == ["Crest"]:
+        for team in range(2):
+            SCENES["Crest"] = lambda red=team: crest(red), (0.10, 0.10, 0.12)
+            made = shown("Crest", Path(folder) / "raw.exr", 4 * SIDE, bare=True)
+            save(Path(folder) / f"crest_{team}.webp", made, 90)
+        return None
     names = wanted or list(SCENES)
     rows = math.ceil(len(names) / COLUMNS)
     sheet = np.zeros((rows * SIDE, COLUMNS * SIDE, 3), np.float32)

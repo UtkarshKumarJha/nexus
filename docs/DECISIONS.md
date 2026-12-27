@@ -199,7 +199,7 @@ Since 0.10.0 the 1v1 map is a single picture of 5040 x 3840 pixels. `art/world.p
 
 **Since 0.10.4 the 3v3 map is painted as well,** 120 x 88 units instead of 84 x 64. The scripts read from `art/place.py` which map it is, so both have the same stones, trees and light. The old scenery and its models are gone.
 
-**No smoothing of edges for the whole picture any more.** It cost a third of all the time, and a painted world has smooth edges already. Characters get a thin soft contour instead.
+**No smoothing of edges for the whole picture any more.** It cost a third of all the time, and a painted world has smooth edges already. Since 0.11.24 a rim around each figure smooths only its edge. It needs one copy of the picture (0.5 ms), and one bit of blue in it tells figures from the world.
 
 ## D-024 Our own characters are made by a script, on a free body with free movements
 

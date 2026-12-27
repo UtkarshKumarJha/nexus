@@ -31,6 +31,7 @@ var _faces := {}  ## [hero, team] -> its portrait
 var _waits := {}  ## [hero, ability] -> how long the wait was when it began
 var _drawn := 0  ## when, in milliseconds
 var _pieces := {}  ## name -> Piece
+var _crest: TextureRect  ## of the winner, while the result is shown
 
 
 func _ready() -> void:
@@ -45,6 +46,7 @@ func start(welcome: Dictionary) -> void:
 	recall_time = welcome.recall_time
 	lanes = welcome.map.lanes.size()
 	outcome = "ongoing"
+	_forget_end()
 	stats = []
 	_feed.clear()
 
@@ -63,7 +65,7 @@ func show_snapshot(snapshot: Dictionary) -> void:
 	var news: bool = outcome != snapshot.outcome
 	outcome = snapshot.outcome
 	if news:
-		_ended = false
+		_forget_end()
 	towers = [0.0, 0.0]
 	bases = [0.0, 0.0]
 	heroes = {}
@@ -84,8 +86,33 @@ func show_snapshot(snapshot: Dictionary) -> void:
 func _end_after(seconds: float) -> void:
 	if seconds > 0.0:
 		await get_tree().create_timer(seconds).timeout
+	if outcome == "ongoing":  # the next match began in the meantime
+		return
 	_ended = true
+	if outcome != "draw":
+		_show_crest(0 if outcome == "blue_win" else 1)
 	_refresh()
+
+
+func _forget_end() -> void:
+	_ended = false
+	if _crest:
+		_crest.queue_free()
+		_crest = null
+
+
+## It comes down on the ribbon with the name of the winner.
+func _show_crest(team: int) -> void:
+	_crest = TextureRect.new()
+	_crest.texture = load("res://assets/panels/crest_%d.webp" % team)
+	_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_crest.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_crest)
+	_crest.modulate.a = 0.0
+	_crest.scale = 1.7 * Vector2.ONE
+	var falls := _crest.create_tween().set_parallel()
+	falls.tween_property(_crest, "modulate:a", 1.0, 0.25)
+	falls.tween_property(_crest, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func show_seats(seats: Array) -> void:
@@ -123,7 +150,7 @@ func _show_pieces(gone: Dictionary) -> void:
 			var state := _state_of(heroes[id])
 			if names.size() == 2 or id == watched:
 				_piece(gone, "card %d" % id, _card.bind(id), state + _doings(heroes[id]))
-			if names.size() > 2:
+			if names.size() > 2 and not _ended:  # the result has a table with all of them
 				_piece(gone, "row %d" % id, _row.bind(id, y, id == watched), state + _waiting(heroes[id], 0.5) + [y, id == watched])
 				y += ROW.y + 7.0
 
@@ -339,7 +366,11 @@ func _scores(top: float) -> void:
 func _result() -> void:
 	var team := 0 if outcome == "blue_win" else 1
 	var table := Scoreboard.height(heroes.size())
-	var middle := size / 2.0 - Vector2(0, table / 2.0 + 20.0)
+	var middle := size / 2.0 + Vector2(0, 20.0 - table / 2.0)
+	if _crest:
+		_crest.size = minf(210.0, middle.y - 118.0) * Vector2.ONE
+		_crest.position = middle - Vector2(_crest.size.x / 2.0, _crest.size.y + 52.0)
+		_crest.pivot_offset = _crest.size / 2.0
 	_scores(middle.y + 88.0)
 	var color := Palette.TEXT if outcome == "draw" else Palette.TEAM[team]
 	draw_rect(Rect2(0, middle.y - 74, size.x, 148), Color(0.02, 0.03, 0.05, 0.62))
@@ -352,10 +383,9 @@ func _result() -> void:
 	if mine >= 0:
 		title = "VICTORY" if team == mine % 2 else "DEFEAT"
 	_words(title, middle - Vector2(0, 18), 68, color.lightened(0.15))
-	var how := "destroyed the base" if bases[1 - team] <= 0.0 else "healthier buildings when time ran out"
-	if names.size() == 2:
-		how = "%s, %s" % [names[team], how]
-	_words(how, middle + Vector2(0, 42), 19, Palette.TEXT)
+	var how := "destroyed the base" if bases[1 - team] <= 0.0 else "had healthier buildings when time ran out"
+	var who: String = names[team] if names.size() == 2 else ["Blue", "Red"][team]
+	_words("%s %s" % [who, how], middle + Vector2(0, 42), 19, Palette.TEXT)
 
 
 ## In the plain font, which is easier to read when it is small.

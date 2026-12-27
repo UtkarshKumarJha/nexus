@@ -300,12 +300,18 @@ def stones(
     )
 
 
-def tube(path: Array, radius: Array, sides: int = 8) -> tuple[Array, Array, Array]:
-    """Points, faces and the way along it (0 to 1) of a pipe that follows a path."""
+def tube(
+    path: Array, radius: Array, sides: int = 8, flat: Array | None = None
+) -> tuple[Array, Array, Array]:
+    """Points, faces and the way along it (0 to 1) of a pipe that follows a path.
+
+    A path that is both level and steep twists where it changes, unless it lies in a plane and
+    `flat` is what stands upright on that plane.
+    """
     along = np.gradient(path, axis=0)
     along /= np.linalg.norm(along, axis=1, keepdims=True) + 1e-9
     helper = np.where(np.abs(along[:, 2:3]) > 0.9, [[1.0, 0, 0]], [[0, 0, 1.0]])
-    u = np.cross(along, helper)
+    u = np.cross(along, helper if flat is None else flat)
     u /= np.linalg.norm(u, axis=1, keepdims=True) + 1e-9
     v = np.cross(along, u)
     angle = np.linspace(0, 2 * math.pi, sides, endpoint=False)

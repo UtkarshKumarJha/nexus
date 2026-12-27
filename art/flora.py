@@ -350,6 +350,32 @@ def flower(name: str, seed: int, leaf, petal, many: int = 7):
     return one
 
 
+def fallen(name: str, seed: int, leaf, many: int = 7):
+    """A handful of leaves that lie on the ground, each a little curled."""
+    chance = np.random.default_rng(seed)
+    turn = chance.uniform(0, 2 * math.pi, many)
+    lean = chance.uniform(-0.25, 0.25, (2, many))
+    ahead = np.stack([np.cos(turn), np.sin(turn), lean[0]], 1)
+    side = np.stack([-np.sin(turn), np.cos(turn), lean[1]], 1) * 0.36
+    at = np.column_stack([chance.normal(0, 0.30, (many, 2)), np.full(many, 0.02)])
+    size = chance.uniform(0.09, 0.15, many)[:, None]
+    up = np.array([0, 0, 0.2])
+    points = np.stack(
+        [
+            at,
+            at + (ahead * 0.45 + side + up) * size,
+            at + (ahead + up) * size,
+            at + (ahead * 0.45 - side + up) * size,
+            at + ahead * 0.5 * size,
+        ],
+        1,
+    ).reshape(-1, 3)
+    shape = np.array([[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]])
+    faces = (shape[None] + 5 * np.arange(many)[:, None, None]).reshape(-1, 3)
+    tone = np.repeat(chance.random(many), 5)
+    return mesh(name, points, faces, leaf, soft=False, show=False, tone=tone, shade=1.0 + 0 * tone)
+
+
 def mushroom(name: str, seed: int, light):
     """A stalk and a cap that shines."""
     chance = np.random.default_rng(seed)

@@ -5,6 +5,7 @@ render_mode unshaded, shadows_disabled;
 #define TALL
 #define FALLS
 #include "res://shaders/backdrop.gdshaderinc"
+#include "res://shaders/marked.gdshaderinc"
 
 void fragment() {
 	ALBEDO = painted(UV);
@@ -24,6 +25,7 @@ void fragment() {
 		high *= 1.0 - rubble.a * fallen;
 	}
 #endif
+	ALBEDO = marked(ALBEDO, 0.0);
 	// The same pixel, but as near to the camera as what is painted there.
 	DEPTH = FRAGCOORD.z + 0.5 * (PROJECTION_MATRIX * vec4(0.0, 0.0, high / sin(PITCH), 0.0)).z;
 }

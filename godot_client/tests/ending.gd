@@ -1,6 +1,6 @@
 extends SceneTree
 ## The title gives way to the match. Then a nexus falls: the camera goes there, it bursts, and only
-## then the result covers the picture.
+## then the result covers the picture, with the crest of the winner. A new match takes it away.
 
 
 func _initialize() -> void:
@@ -31,6 +31,14 @@ func _initialize() -> void:
 	var panels := [main.bars, main.get_node("Screen/Sheet")].map(func(panel: CanvasItem) -> Color: return panel.modulate)
 	if title.get_ref() or panels != [Color.WHITE, Color.WHITE]:
 		printerr("the title is still there, or the panels are not: %s" % [panels])
+		return quit(1)
+	var crest: WeakRef = weakref(main.hud._crest)
+	var shown: bool = crest.get_ref() != null
+	main.receive(JSON.parse_string(lines[0]))
+	await process_frame
+	await process_frame
+	if not shown or crest.get_ref():
+		printerr("the crest came: %s, and stayed in the next match: %s" % [shown, crest.get_ref() != null])
 		return quit(1)
 	print("the end works")
 	quit()

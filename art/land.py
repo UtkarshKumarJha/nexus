@@ -871,8 +871,33 @@ def _plants(
     )
     kind = np.where(bloom, 6 + np.where(side < -0.2, 0, np.where(side < 0.6, 1, 2)), kind)
     scatter("grass", tufts + flowers, at, chance.uniform(0, 6.3, len(at)), size, kind, room=3.0)
+    _litter(fx, fy, z, notes["stone"])
     if LARGE:
         _jungle(chance, fx, fy, z, free & (lush > 0.05), greens)
+
+
+def _litter(x: Array, y: Array, z: Array, stone: Array) -> None:
+    """Fallen leaves: many below the red forest, few on the green side, and in drifts."""
+    chance = np.random.default_rng(86)
+    paints = [
+        paint("leaf", deep=a, fresh=b, dry=c, drying=0.3)
+        for a, b, c in (
+            ((0.090, 0.080, 0.012), (0.250, 0.190, 0.030), (0.20, 0.10, 0.03)),
+            ((0.130, 0.018, 0.006), (0.330, 0.080, 0.016), (0.36, 0.17, 0.03)),
+        )
+    ]
+    handfuls = [flora.fallen(f"fallen {i}", 200 + i, paints[i // 2]) for i in range(4)]
+    much = 0.10 + 0.75 * smooth(-8, 16 + LONGER / 2, x)
+    much = much * smooth(-0.12, 0.30, fbm(x * 0.4, y * 0.4, octaves=4, seed=87))
+    much = much * np.where(from_lanes(x, y) < LANE, 0.25, 1.0)  # who walks there must stand out
+    dry = (z > WATER + 0.25) & (np.abs(y) < 9.6 + WIDER)
+    found = np.argwhere(dry & (chance.random(x.shape) < much))
+    pick = found[chance.integers(len(found), size=int(5000 * MORE))]
+    at = np.stack([x[*pick.T], y[*pick.T], z[*pick.T] + 0.05 - 0.04 * stone[*pick.T]], 1)
+    red = (at[:, 0] / 12 + chance.normal(0, 0.5, len(at)) > -0.1) * 2
+    kind = red + chance.integers(2, size=len(at))
+    size = chance.uniform(0.8, 1.3, len(at))
+    scatter("litter", handfuls, at, chance.uniform(0, 6.3, len(at)), size, kind, room=3.0)
 
 
 def _jungle(chance, x: Array, y: Array, z: Array, good: Array, greens: list) -> None:
