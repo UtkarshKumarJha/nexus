@@ -21,6 +21,7 @@ const DUST := Color("d6cab2")
 const LEAF := Color("5d9c34")
 const LIFE := Color("9dff8a")  ## the light of healing
 const ROCK := Color("8b857d")
+const OVER_BARS := 3.9  ## how high the numbers of heroes and creatures begin
 enum { GLINT, PUFF, BURST, ORB, FOLIAGE, FEATHER }  ## shapes of spark.gdshader
 
 static var SHRINKING := _curve(1.0, 0.0)
@@ -76,9 +77,8 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				_glints(chest, Color("fff0d0"), 7, 5.5)
 			if target.kind != "minion":
 				var mine: bool = int(event.source) >= 0
-				var beside := Vector3(randf_range(-0.7, 0.7), 0, 0)  # so that numbers do not cover each other
 				var points := clampi(15 + int(event.amount) / 12, 17, 28)
-				_say("%d" % event.amount, _spot(target, 2.4) + beside, Palette.GOLD if mine else Palette.TEXT, points)
+				_say("%d" % event.amount, _spot(target, 2.4 if target.kind in ["tower", "base"] else OVER_BARS), Palette.GOLD if mine else Palette.TEXT, points)
 		"death":
 			if target.is_empty():
 				return
@@ -95,7 +95,7 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 			if target.is_empty():
 				return
 			if target.kind == "hero":
-				_say("+%d" % event.amount, _spot(target, 2.4), Color("8ff0a0"), 17)
+				_say("+%d" % event.amount, _spot(target, OVER_BARS), Color("8ff0a0"), 17)
 			if target.kind != "hero" or _is_in_place(int(event.source), target):  # many at once
 				_rise(_spot(target, 0.2), LIFE, 4)
 			else:
@@ -110,10 +110,11 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				_rise(_spot(target, 0.2), Palette.TEAM[int(target.team)], 16)
 		"level_up":
 			if not target.is_empty():
-				_beam(_spot(target, 0.0), Palette.GOLD)
+				if to:
+					_beam(Vector3.ZERO, Palette.GOLD, 1.0, to)
 				_wave(_spot(target, 0.1), 2.6, Palette.GOLD)
 				_rise(_spot(target, 0.2), Palette.GOLD, 18)
-				_say("LEVEL %d" % event.amount, _spot(target, 3.4), Palette.GOLD, 21, 1.5)
+				_say("LEVEL %d" % event.amount, _spot(target, OVER_BARS), Palette.GOLD, 21, 1.5)
 		"cast":
 			if source.is_empty() or from == null:
 				return
@@ -611,7 +612,7 @@ func _wave(at: Vector3, radius: float, color: Color) -> void:
 	_let_go(_sheet(_plane(2.2 * radius), WAVE, {"color": color, "picture": NOISE}, 0.6), at)
 
 
-func _beam(at: Vector3, color: Color, size := 1.0) -> void:
+func _beam(at: Vector3, color: Color, size := 1.0, on: Node3D = self) -> void:
 	var tube := CylinderMesh.new()
 	tube.top_radius = 0.95 * size
 	tube.bottom_radius = 0.75 * size
@@ -620,15 +621,19 @@ func _beam(at: Vector3, color: Color, size := 1.0) -> void:
 	tube.cap_bottom = false
 	var light := Shapes.thing(tube, Shapes.paint(BEAM, {"color": color, "left": 1.0, "picture": NOISE}).duplicate())
 	light.position = at + Vector3(0, 2.5 * size, 0)
-	add_child(light)
-	var end := create_tween().set_parallel()
+	on.add_child(light)
+	var end := light.create_tween().set_parallel()
 	end.tween_property(light, "scale", Vector3(0.5, 1.2, 0.5), 0.9).set_ease(Tween.EASE_IN)
 	end.tween_property(light.material_override, "shader_parameter/left", 0.0, 0.9).set_ease(Tween.EASE_IN)
 	end.chain().tween_callback(light.queue_free)
 
 
 func _say(text: String, at: Vector3, color: Color, points: int, life := 0.9) -> void:
-	words.append({"text": text, "at": at, "color": color, "points": points, "age": 0.0, "life": life})
+	var taken := words.filter(func(word: Dictionary) -> bool: return word.age < 0.6 and word.at.distance_to(at) < 1.5).map(func(word: Dictionary) -> int: return word.lane)
+	var lane := 0
+	while lane in taken:
+		lane = -lane if lane > 0 else 1 - lane  # 0, 1, -1, 2, -2: to the right and the left in turn
+	words.append({"text": text, "at": at, "color": color, "points": points, "age": 0.0, "life": life, "lane": lane})
 
 
 func _spot(unit: Dictionary, height: float) -> Vector3:

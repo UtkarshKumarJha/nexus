@@ -2,7 +2,19 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** smoke over burning buildings, the marks on the ground, and the numbers that fly up in a fight.
+**Next:** README pictures with the new display, the streaky cliffs, and the glowing ring that a fallen tower leaves.
+
+## 0.11.21 - 27 December 2026: a fight that you can read
+
+**Fights**
+- **Numbers stand side by side.** Two hits at once wrote one number over the other. They also start above the health bar now instead of crossing it.
+- **Heroes stand out from their soldiers.** A hero has a ring with a second line and four darts. Soldiers have a soft glow in the colour of their team instead of a drawn circle.
+- **The light of a new level stays with the hero,** who used to walk out of it. It also fades into the ground, where it ended like a drum.
+
+**Buildings**
+- **Smoke rises almost twice as high** from a burning tower or base, leans with the wind and thins out.
+
+![Two hits, a new level and a burning tower: before on the left, now on the right](docs/images/looks/0.11.21.webp)
 
 ## 0.11.20 - 27 December 2026: a display of slate and metal
 

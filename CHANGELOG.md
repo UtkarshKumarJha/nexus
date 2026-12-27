@@ -21,6 +21,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.21 - 2026-12-27: a fight that you can read
+
+- **Numbers have lanes** (`Effects._say`): a number takes the first free place beside those that were just written near it. A test covers it. They begin above the health bars.
+- **Marks on the ground:** `ring.gdshader` can be ornate, for heroes, or only a glow, for soldiers.
+- The light of a new level belongs to the figure and moves with it.
+- Smoke has 12 puffs instead of 9 and rises 7 units instead of 4.6.
+- The cost stays the same: 7.0 ms of the graphics chip and 3.9 ms of the processor in a 3v3 fight, 7.2 ms and 4.0 ms with burning buildings, 4.6 ms and 2.3 ms in a duel.
+
 ### 0.11.20 - 2026-12-27: a display of slate and metal
 
 - **Twelve icons** are small scenes that Blender paints (`art/icons.py`, 47 kB), and **plates, frames, coin and bar** are computed (`art/panels.py`, 10 kB). `Kit` draws all of the display with them, and its hundred lines of drawn signs are gone.

@@ -1,5 +1,5 @@
 extends SceneTree
-## Checks that the bars of heroes who stand together never stay on each other.
+## Checks that the bars of heroes who stand together never stay on each other, nor do numbers.
 
 const Bars := preload("res://bars.gd")
 
@@ -25,6 +25,12 @@ func _initialize() -> void:
 		tags[k].position = spots[k]
 	Bars.part(tags.duplicate(), 1.0 / 60.0)
 	ok = ok and absf(tags[0].position.y - before) < 5.0 and tags[1].position == spots[1]
+	var effects := Effects.new()
+	for i in 5:
+		effects._say("7", Vector3(0.1 * i, 0, 0), Color.WHITE, 17)
+	effects._say("8", Vector3(9, 0, 0), Color.WHITE, 17)  # far from the others
+	ok = ok and effects.words.map(func(word: Dictionary) -> int: return word.lane) == [0, 1, -1, 2, -2, 0]
+	effects.free()
 	print("bars work" if ok else "bars fail")
 	for tag in tags:
 		tag.free()

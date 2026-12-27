@@ -117,7 +117,9 @@ func _init(unit: Dictionary) -> void:
 	_calm_step = 0.0 if unit.kind == "hero" else 1.0 / 32.0
 	_wait = randf() * _calm_step  # not all in the same frame
 	if unit.kind == "hero":
-		add_child(_at(0.05, Shapes.ring(0.85, Color(Palette.TEAM[team], 0.9), 0.022, 0.7)))
+		var mark := Shapes.ring(0.88, Color(Palette.TEAM[team], 0.95), 0.016, 0.7)
+		mark.material_override.set_shader_parameter("ornate", true)
+		add_child(_at(0.05, mark))
 		_shield = _at(1.1, Shapes.bubble(1.45, Color(Palette.PALE[team], 0.9)))
 		_power = _at(0.06, Shapes.ring(1.3, Palette.GOLD, 0.05, 0.8, 8.0))
 		_thorns = Shapes.thing(Shapes.thorns(), THINGS)
@@ -154,7 +156,7 @@ func _build_body(look: Dictionary, team: int) -> void:
 		_model.scale *= Vector3(stout, randf_range(0.92, 1.08), stout)
 		_skin.set_shader_parameter("team", Palette.TEAM[team].lerp(Palette.DEEP[team], randf_range(0.35, 0.85)))
 		_skin.set_shader_parameter("worn", randf_range(0.8, 1.12))
-		add_child(_at(0.04, Shapes.ring(0.62, Color(Palette.TEAM[team], 0.7), 0.018, 0.6, 0.0, 0.5)))
+		add_child(_at(0.04, Shapes.ring(0.62, Color(Palette.TEAM[team], 0.42), 0.0, 1.0, 0.0, 0.5)))
 
 
 func _add_pass(shader: Shader) -> ShaderMaterial:
@@ -192,7 +194,7 @@ func _build_wounds(fires: Array[Vector3], smoke: Vector3, size: float) -> void:
 	flame.center_offset = Vector3(0, 0.62, 0) * size
 	_fires = _several(flame, Shapes.paint(Backdrop.FLAME, {"fire": Backdrop.FIRE, "soot": 0.7}), fires)
 	var puffs: Array[Vector3] = []
-	puffs.resize(9)
+	puffs.resize(12)
 	puffs.fill(smoke)
 	_smoke = _several(QuadMesh.new(), Shapes.paint(SMOKE, {"picture": PUFFS}), puffs)
 	_smoke.extra_cull_margin = 8.0
