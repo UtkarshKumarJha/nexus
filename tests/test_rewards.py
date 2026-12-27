@@ -4,27 +4,41 @@ import pytest
 from agents.scripted import Bot, hunter, pusher, random
 from environment.rewards import (
     ACHIEVEMENTS,
+    EMPTY,
     HINTS,
+    INVADER,
+    LOW,
+    MANA,
     NEVER,
+    OUTNUMBERED,
     PARTS,
     POINT,
     RECENT,
+    REFILL,
     SHARE,
+    UPPER_HAND,
+    WASTED,
     WATCHED,
+    WEAK,
     WEIGHTS,
     compete,
+    defending,
     following_up,
+    outnumbering,
     points,
     pushing,
     recovery,
+    refill,
     reward,
     standing,
     teamwork,
+    thrift,
 )
 from simulation import (
     COMMAND,
     DECISION_TICKS,
     EVENT,
+    Action,
     EventKind,
     Kind,
     MatchConfig,
@@ -346,3 +360,73 @@ def test_healing_pays_only_at_home_and_while_hp_is_low(match: MatchState) -> Non
         place(match, BLUE_HERO, x, 0.0)
         hero["hp"] = now
         assert recovery(hero, before, match.rules) / POINT == pytest.approx(0.2 * tenths)
+
+
+def test_wise_minions_at_the_tower_cost_what_hurting_them_wins_back() -> None:
+    match = pair_match()
+    units, minion = match.entities, len(match.entities) - 1
+    units["kind"][minion], units["team"][minion] = Kind.MINION, Team.RED
+    units["hp"][minion] = units["max_hp"][minion] = 300.0
+    debts = np.zeros(len(units))
+
+    def play(x: float, hp: float, *events: tuple[EventKind, int, int, float]) -> list[float]:
+        own, log = np.zeros((4, len(ACHIEVEMENTS))), np.array(list(events), EVENT)
+        units["x"][minion], units["hp"][minion] = x, hp
+        defending(units, log, len(log), debts, own)
+        return (own.sum(axis=1) / POINT / INVADER).round(6).tolist()
+
+    assert play(0.0, 300.0) == [0.0] * 4  # in the middle
+    assert play(-10.0, 300.0) == [-0.5, 0.0, -0.5, 0.0]  # at the tower of blue
+    assert play(-10.0, 300.0) == [0.0] * 4  # once is enough
+    assert play(-10.0, 150.0, (EventKind.DAMAGE, 2, minion, 150.0)) == [0.0, 0.0, 0.5, 0.0]
+    assert play(-10.0, 0.0, (EventKind.DAMAGE, 0, minion, 999.0)) == [0.5, 0.0, 0.0, 0.0]
+    assert play(-10.0, 300.0) == [-0.5, 0.0, -0.5, 0.0]  # the next one
+    assert play(0.0, 300.0) == [0.5, 0.0, 0.5, 0.0]  # it went away again
+
+
+def test_wise_odds_of_two_against_one() -> None:
+    team, log = Pairs(), np.array([(EventKind.DEATH, 0, 1, 0.0)], EVENT)
+    team.hurt[1, [0, 2]] = 99
+
+    def play() -> list[list[float]]:
+        earned, own = np.zeros((2, 4, len(ACHIEVEMENTS)))
+        outnumbering(team.units, log, 1, 100, team.hurt, earned, own)
+        return [(paid.sum(axis=1) / POINT).round(6).tolist() for paid in (earned, own)]
+
+    team.units["x"][:4] = [0.0, 1.0, 2.0, 25.0]
+    assert play() == [[UPPER_HAND, 0.0, UPPER_HAND, 0.0], [0.0, -OUTNUMBERED, 0.0, 0.0]]
+    team.units["x"][3] = 3.0  # two against two
+    assert play() == [[0.0] * 4, [0.0] * 4]
+
+
+def test_wise_weak_heroes_waste_and_refills() -> None:
+    match = pair_match()
+    units, rules = match.entities, match.rules
+    hit = np.array([(EventKind.DAMAGE, 0, 1, 60.0)], EVENT)
+    paid = []
+    for hp in (500.0, 200.0, 50.0):  # after the blow
+        units["hp"][1], earned = hp, np.zeros((4, len(ACHIEVEMENTS)))
+        points(units, hit, 1, False, earned, 5.0, WEAK)
+        paid.append(earned[0, 2] / POINT)
+    assert paid == pytest.approx([0.5, 0.75, 1.0])
+
+    def lost(action: Action, *more: tuple[EventKind, int, int, float]) -> float:
+        own = np.zeros((4, len(ACHIEVEMENTS)))
+        log = np.array([(EventKind.CAST, 0, -1, float(action)), *more], EVENT)
+        thrift(units, log, len(log), rules, own)
+        return float(-own[0].sum() / POINT)
+
+    units["ultimate_x"][0], units["ultimate_y"][0] = units["x"][1], units["y"][1]
+    assert lost(Action.ULTIMATE) == pytest.approx(MANA / 3)
+    units["ultimate_x"][0] -= 10.0
+    assert lost(Action.ULTIMATE) == pytest.approx(MANA / 3 + EMPTY)
+    assert lost(Action.RECALL) == 0.0
+    full = units["max_hp"][2] * rules["wellspring_share"]
+    unneeded = lost(Action.AREA_HEAL)
+    assert unneeded - lost(Action.AREA_HEAL, (EventKind.HEAL, 0, 2, full)) == pytest.approx(WASTED)
+
+    hero = units[0]
+    hero["x"], hero["hp"], hero["mana"] = -rules["hero_spawn_x"], 600.0, 300.0
+    assert refill(hero, 60.0, 150.0, rules) / POINT == pytest.approx((1 - LOW) * REFILL + MANA / 2)
+    hero["x"] = 0.0
+    assert refill(hero, 60.0, 150.0, rules) == 0.0

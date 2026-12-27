@@ -19,6 +19,7 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit
 
+from simulation.abilities import price, touches
 from simulation.combat import gap, is_building
 from simulation.config import DT, to_ticks
 from simulation.contracts import NEUTRAL, Action, EventKind, Hero, Kind, Outcome, Records, Team
@@ -59,6 +60,16 @@ SHARED = 1.5  # for a teammate, twice that below half of its hp, and three times
 ABSORBED = 4.0  # by a Bulwark. The enemy is paid for this damage although it did nothing
 HELD = 0.4  # points for each second in which an enemy hero can do nothing. Half, if it can fight
 CLOSE = 8.0  # between two bodies: about as far as a hero can strike
+# Ideas of the owner, for `wise` rewards.
+WEAK = 0.5  # damage to a hero pays so much more below half of its hp, and twice that below 30%
+INVADER = (
+    1.6  # points lost when an enemy minion comes to an own building. Hurting it wins them back
+)
+OUTNUMBERED = 3.0  # points lost for dying with more enemy heroes close by than own ones
+UPPER_HAND = 1.0  # points for everyone with a hand in such a kill, on top of TOGETHER
+REFILL = 1.0  # points for the full hp of healing at home, above LOW
+MANA = 0.5  # points for all mana: abilities cost it, and home gives it back
+EMPTY = 1.0  # points lost for an ultimate that reaches nobody
 
 
 @njit(cache=True)
@@ -98,6 +109,12 @@ def reward(
 
 
 @njit(cache=True)
+def need(share: float) -> int:
+    """How badly a hero with this share of its hp needs healing: 0, 1 or 2."""
+    return int(share < 0.5) + int(share < 0.3)
+
+
+@njit(cache=True)
 def points(
     entities: Records,
     events: Records,
@@ -105,8 +122,11 @@ def points(
     losses: bool,
     earned: Parts,
     kill: float = PRICES[3],
+    weak: float = 0.0,
 ) -> None:
     """Add what each hero achieved in one tick to `earned`, shape (hero, achievement).
+
+    `weak` makes damage to a hero who is low on hp worth more, see WEAK.
 
     Buildings pay the whole team, a minion or hero whoever killed it. `teamwork` pays who helped.
     With `losses`, a team pays the same for its own buildings, and a hero for its own death.
@@ -118,7 +138,9 @@ def points(
             continue
         victim, by_hero = entities[target], 0 <= source < heroes
         if event["kind"] == EventKind.DAMAGE and by_hero and victim["kind"] == Kind.HERO:
-            earned[source, 2] += POINT * PRICES[2] * event["amount"] / victim["max_hp"]
+            before = (victim["hp"] + event["amount"]) / victim["max_hp"]
+            worth = PRICES[2] * (1.0 + weak * need(before))
+            earned[source, 2] += POINT * worth * event["amount"] / victim["max_hp"]
         elif event["kind"] == EventKind.DEATH:
             if victim["kind"] in (Kind.BASE, Kind.TOWER):
                 column = 0 if victim["kind"] == Kind.BASE else 1
@@ -193,12 +215,6 @@ def teamwork(
                     own[hero, 3] -= point * WATCHED
         if not is_hero:  # the next minion takes its place. A hero stays away longer than RECENT
             hurt[target] = NEVER
-
-
-@njit(cache=True)
-def need(share: float) -> int:
-    """How badly a hero with this share of its hp needs healing: 0, 1 or 2."""
-    return int(share < 0.5) + int(share < 0.3)
 
 
 @njit(cache=True)
@@ -339,3 +355,135 @@ def recovery(hero: np.void, hp_before: float, rules: np.void) -> float:
         return 0.0
     healed = min(hero["hp"], LOW * hero["max_hp"]) - hp_before
     return float(POINT * RECOVERY * max(healed, 0.0) / hero["max_hp"])
+
+
+@njit(cache=True)
+def outnumbering(
+    entities: Records, events: Records, used: int, tick: int, hurt: Ticks, earned: Parts, own: Parts
+) -> None:
+    """Dying alone against two costs more, and two who kill one alone earn more. After `teamwork`,
+    which keeps `hurt` up to date."""
+    heroes = len(earned)
+    for event in events[:used]:
+        target = event["target"]
+        if event["kind"] != EventKind.DEATH or not 0 <= target < heroes:
+            continue
+        victim, near = entities[target], np.zeros(2, np.int64)
+        near[victim["team"]] = 1
+        for hero in range(heroes):
+            if (
+                hero != target
+                and entities[hero]["hp"] > 0.0
+                and gap(entities[hero], victim) <= CLOSE
+            ):
+                near[entities[hero]["team"]] += 1
+        if near[1 - victim["team"]] <= near[victim["team"]]:
+            continue
+        own[target, 3] -= POINT * OUTNUMBERED
+        for hero in range(heroes):
+            if entities[hero]["team"] != victim["team"] and tick - hurt[target, hero] <= RECENT:
+                earned[hero, 3] += POINT * UPPER_HAND
+
+
+@njit(cache=True)
+def is_invader(entities: Records, unit: int) -> bool:
+    """Whether this is where a minion can be shot by a tower or base of its enemies."""
+    minion = entities[unit]
+    if minion["kind"] != Kind.MINION:
+        return False
+    for building in entities:
+        if (
+            is_building(building)
+            and building["hp"] > 0.0
+            and building["team"] != minion["team"]
+            and gap(building, minion) <= building["attack_range"]
+        ):
+            return True
+    return False
+
+
+@njit(cache=True)
+def defending(entities: Records, events: Records, used: int, debts: Parts, own: Parts) -> None:
+    """Every enemy minion that comes to an own building costs the team points, and hurting it there
+    wins them back. `debts` remembers for each minion what is left to win, as a share of its hp.
+
+    Only so much is won as was lost, so letting waves come in to farm them never pays. The price is
+    due once: if it was due every second, losing quickly would be better than defending.
+    """
+    heroes = len(own)
+    for event in events[:used]:
+        source, target = event["source"], event["target"]
+        if event["kind"] == EventKind.DAMAGE and 0 <= source < heroes and debts[target] > 0.0:
+            won = min(event["amount"] / entities[target]["max_hp"], debts[target])
+            own[source, 4] += POINT * INVADER * won
+            debts[target] = max(debts[target] - won, 1e-12)  # still there
+    for unit in range(heroes, len(entities)):
+        minion = entities[unit]
+        now = minion["hp"] > 0.0 and is_invader(entities, unit)
+        if now == (debts[unit] > 0.0):
+            continue
+        share = minion["hp"] / max(minion["max_hp"], 1.0)  # nothing, if it is dead
+        change = -share if now else min(share, debts[unit])
+        for hero in range(heroes):
+            if entities[hero]["team"] != minion["team"]:
+                own[hero, 4] += POINT * INVADER * change / (heroes // 2)
+        debts[unit] = share if now else 0.0
+
+
+@njit(cache=True)
+def thrift(entities: Records, events: Records, used: int, rules: np.void, own: Parts) -> None:
+    """Abilities cost their mana, and more if nobody is there for an ultimate or a Wellspring."""
+    for i in range(used):
+        event = events[i]
+        action, slot = int(event["amount"]), event["source"]
+        if event["kind"] != EventKind.CAST or action == Action.RECALL:
+            continue
+        me = entities[slot]
+        mana, _ = price(me["hero"], action, rules)
+        lost = MANA * mana / me["max_mana"]
+        if action == Action.ULTIMATE and not is_of_use(entities, slot, rules):
+            lost += EMPTY
+        elif action == Action.AREA_HEAL:
+            best = 0.0
+            for heal in events[i + 1 : used]:
+                if heal["kind"] == EventKind.HEAL and heal["source"] == slot:
+                    unit = entities[heal["target"]]
+                    if unit["kind"] == Kind.HERO:
+                        best = max(best, heal["amount"] / unit["max_hp"])
+            lost += WASTED * (1.0 - min(best / rules["wellspring_share"], 1.0))
+        own[slot, 5] -= POINT * lost
+
+
+@njit(cache=True)
+def is_of_use(entities: Records, slot: int, rules: np.void) -> bool:
+    """Whether an ultimate that has just begun has an enemy hero in its place or one step away from
+    it, or for Willow, a hurt hero of its own team."""
+    me = entities[slot]
+    radius = rules["lancefall_radius"]
+    if me["hero"] == Hero.BASTION:
+        radius = rules["avalanche_radius"]
+    elif me["hero"] == Hero.WILLOW:
+        radius = rules["wildbloom_radius"]
+    for unit in entities:
+        if unit["kind"] != Kind.HERO or unit["hp"] <= 0.0:
+            continue
+        healed = me["hero"] == Hero.WILLOW and unit["hp"] < unit["max_hp"]
+        if (unit["team"] != me["team"] or healed) and touches(
+            unit, me["ultimate_x"], me["ultimate_y"], radius + 1.0
+        ):
+            return True
+    return False
+
+
+@njit(cache=True)
+def refill(hero: np.void, hp_before: float, mana_before: float, rules: np.void) -> float:
+    """What a hero earns at home for hp above LOW and for mana: something to do when nothing else
+    is. A wave of minions pays more."""
+    if hp_before <= 0.0 or not at_home(hero, rules):
+        return 0.0
+    healed = hero["hp"] - max(hp_before, LOW * hero["max_hp"])
+    filled = hero["mana"] - mana_before
+    return float(
+        POINT
+        * (REFILL * max(healed, 0.0) / hero["max_hp"] + MANA * max(filled, 0.0) / hero["max_mana"])
+    )

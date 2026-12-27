@@ -21,15 +21,20 @@ from environment.rewards import (
     NEVER,
     PARTS,
     PRICES,
+    WEAK,
     abilities,
     compete,
+    defending,
     following_up,
+    outnumbering,
     points,
     pushing,
     recovery,
+    refill,
     reward,
     standing,
     teamwork,
+    thrift,
 )
 from simulation import (
     COMMAND,
@@ -53,7 +58,7 @@ from training.telemetry import ASSISTS, STATS, record
 type Array = npt.NDArray[np.generic]
 
 TEAMS = len(Team)
-STATE = ("entities", "projectiles", "ticks", "seeds", "outcomes", "stats", "hurt")
+STATE = ("entities", "projectiles", "ticks", "seeds", "outcomes", "stats", "hurt", "debts")
 
 
 class Player(IntEnum):
@@ -75,6 +80,7 @@ class Rewards(IntEnum):
     CONTEST = 2  # the same, minus what the enemies achieved
     STAKES = 3  # points, and own deaths and lost buildings cost some
     CAREFUL = 4  # contest, and what helps to win: tower damage, going home when low, abilities
+    WISE = 5  # careful, and weak heroes first, defence, fair odds, no idle time, no waste
 
 
 HELD_OUT = Player.HUNTER  # only for evaluation: training against it would spoil the evidence
@@ -122,6 +128,8 @@ class Matches:
         self.final_stats = np.zeros_like(self.stats)
         # When each hero last hurt each unit, for the rewards of teams.
         self.hurt = np.full((count, len(units), seats), NEVER, np.int64)
+        # What can be won back from minions at a building of their enemies, for `wise` rewards.
+        self.debts = np.zeros((count, len(units)))
 
         self.observations = np.zeros((count, seats, len(feature_names(units))), np.float32)
         self.move_masks = np.zeros((count, seats, len(MOVES)), np.bool_)
@@ -155,6 +163,7 @@ class Matches:
             self.reward_parts,
             self.stats,
             self.hurt,
+            self.debts,
         )
         over: npt.NDArray[np.bool_] = self.outcomes != Outcome.ONGOING
         for match in np.flatnonzero(over):
@@ -187,7 +196,7 @@ class Matches:
     def restore(self, state: dict[str, Any]) -> None:
         """Continue from what `state` returned, for matches made with the same settings."""
         for name in STATE:
-            if name in state:  # runs before 0.11.26 had no `hurt`
+            if name in state:  # older runs had no `hurt` or `debts`
                 getattr(self, name)[:] = state[name]
         self._seeds.bit_generator.state = state["random"]
         self._look()
@@ -195,7 +204,7 @@ class Matches:
     def _restart(self, match: int) -> None:
         seed = int(self._seeds.integers(2**63))
         self.seeds[match], self.ticks[match], self.stats[match] = seed, 0, 0.0
-        self.hurt[match] = NEVER
+        self.hurt[match], self.debts[match] = NEVER, 0.0
         self.entities[match] = new_match(self.config, seed).entities
         self.projectiles[match] = np.zeros(self.projectiles.shape[1], self.projectiles.dtype)
 
@@ -236,6 +245,7 @@ def _play(
     parts: Array,
     stats: Array,
     hurt: Array,
+    debts: Array,
 ) -> None:
     for i in prange(len(entities)):
         outcomes[i], ticks[i] = _play_one(
@@ -257,6 +267,7 @@ def _play(
             parts[i],
             stats[i],
             hurt[i],
+            debts[i],
         )
 
 
@@ -288,13 +299,15 @@ def _play_one(
     parts: Array,
     stats: Array,
     hurt: Array,
+    debts: Array,
 ) -> tuple[Outcome, int]:
     """One decision of every seat, held for DECISION_TICKS. Returns the outcome and the tick."""
     seats = len(players)
     commands, events = np.zeros(seats, COMMAND), np.zeros(MAX_EVENTS, EVENT)
     before, after = np.zeros((seats, len(HINTS))), np.zeros((seats, len(HINTS)))
     earned, own = np.zeros((seats, len(ACHIEVEMENTS))), np.zeros((seats, len(ACHIEVEMENTS)))
-    hp, shields = units["hp"][:seats].copy(), np.zeros(seats)
+    hp, mana, shields = units["hp"][:seats].copy(), units["mana"][:seats].copy(), np.zeros(seats)
+    careful, wise = rewards in (Rewards.CAREFUL, Rewards.WISE), rewards == Rewards.WISE
     for seat in range(seats):
         standing(units, rules, seat, before[seat])
         _choose(
@@ -308,27 +321,34 @@ def _play_one(
             rows[seat],
             commands[seat],
         )
-    outcome = Outcome.ONGOING
+    outcome, weak = Outcome.ONGOING, WEAK if wise else 0.0
     for _ in range(DECISION_TICKS):
         shields[:] = units["shield"][:seats]
         outcome, used = advance(units, projectiles, wave, commands, events, rules, tick)
         record(units, commands, events, used, rules, stats)
-        points(units, events, used, rewards == Rewards.STAKES, earned, kill)
-        if rewards == Rewards.CAREFUL:
+        points(units, events, used, rewards == Rewards.STAKES, earned, kill, weak)
+        if careful:
             abilities(units, events, used, rules, tick, shields, earned)
         if seats > 2:
             teamwork(units, events, used, tick, hurt, stats[:, ASSISTS], earned, own, together)
+        if wise:
+            defending(units, events, used, debts, own)
+            thrift(units, events, used, rules, own)
+            if seats > 2:
+                outnumbering(units, events, used, tick, hurt, earned, own)
         pushing(units, events, used, own)
         following_up(units, events, used, rules, own)
         tick += 1
         if outcome != Outcome.ONGOING:
             break
-    if rewards in (Rewards.CONTEST, Rewards.CAREFUL):
+    if careful or rewards == Rewards.CONTEST:
         compete(units, earned)
-    if rewards == Rewards.CAREFUL:
+    if careful:
         earned += own
         for seat in range(seats):
             earned[seat, 2] += recovery(units[seat], hp[seat], rules)
+            if wise:
+                earned[seat, 2] += refill(units[seat], hp[seat], mana[seat], rules)
     late = outcome != Outcome.ONGOING and not _base_fell(units)
     for seat in range(seats):
         standing(units, rules, seat, after[seat])

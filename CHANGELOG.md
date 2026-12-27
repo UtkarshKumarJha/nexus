@@ -30,6 +30,7 @@ All mechanics come before the next training: agents that learn half the abilitie
 - **Vines instead of thorns** for whoever is held (`Shapes.thorns`), one mesh for all heroes.
 - **Ready for the next painting of the maps, not painted yet:** glowing coals in the bowls (`coals` in `paint.osl`), mushrooms with round caps and spots (`cap`), and the moss of the duel for 3v3.
 - After this version: a bot that fights like an archer (`archer`). The owner asked why Kestrel walks up to enemies: the hunter stops at 4 of the 5 units it can shoot, never steps back, and dashes towards its prey. The archer keeps its distance and shoots while it steps back. In 40 matches of 2v2 between the two, an enemy hero was nearer than 3 units to the archer's Kestrel in 12% of the decisions with one around, and to the hunter's in 38%. The archer won 23 and lost 16. In 60 duels it won 35. The hunter stays as it is, because every agent was measured against it.
+- After this version: `--rewards wise`, five ideas of the owner for the rewards: minions at the own tower first, weak heroes first, fair odds, regeneration in idle time, no wasted abilities ([prices](docs/RL_DESIGN.md#wise-rewards-on-trial), [trial](docs/experiments/2026-12-28-wise-rewards.md)). `--together` sets the share of the rewards for teamwork.
 
 ### 0.11.25 - 2026-12-27: dying costs time, going home is quick
 

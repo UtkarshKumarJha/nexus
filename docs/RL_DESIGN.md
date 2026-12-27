@@ -102,6 +102,19 @@ The best agent so far was trained with these, without the bold lines. Fixed pric
 - **Recall** has no line. What it is for, healing at home and coming back alive, is paid already.
 - **At full health** the game refuses Renew, so there is nothing to punish. The penalty starts where part of the heal is wasted.
 
+### Wise rewards, on trial
+
+`--rewards wise` is `careful` with five ideas of the owner, in points like above. The [trial](experiments/2026-12-28-wise-rewards.md) decides whether they stay.
+
+| Idea | Price | How it could be cheated, and why it does not pay |
+|---|---|---|
+| **Minions at an own tower or base first** | -1.6 when one arrives, shared by the team, and up to +1.6 for hurting it there | Paying for these kills would teach agents to let waves come in and farm them. So hurting them only wins back what their arrival cost. It is due once and not every second, or losing quickly would be better than defending |
+| **Weak heroes first** | Damage to a hero pays one and a half times below half of its hp, twice below 30% | Healing pays less than half of that, so nobody gains from being weak |
+| **Dying outnumbered** | -3 for dying with more enemy heroes than own ones within 8 units | Only a death counts, not standing there |
+| **Killing with numbers** | +1 for everyone with a hand in such a kill, on top of 2 for the kill together | Only who hurt the victim is paid |
+| **Idle time** | +1 for the full hp of healing at home above 40%, +0.5 for all mana | A wave of minions pays 4, so it is worth it only when nothing else is to do |
+| **No waste** | -0.5 for all mana that abilities use, -1 for an ultimate that reaches nobody, up to -0.4 for a Wellspring that nobody needs | A Lance costs 0.08 and pays 1.1 when it hits a hero |
+
 Until 0.11.1 a hero was paid for damage that a Bulwark had absorbed, and Bastion got nothing for it.
 
 The time limit is a rule of the game and the clock is visible, so a timeout is a real ending (`terminated`), not an interrupted episode (`truncated`).
