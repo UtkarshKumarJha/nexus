@@ -157,4 +157,6 @@ Watched in every evaluation:
 
 The held-out bot is the *hunter*, which chases the enemy hero instead of pushing. `training/run.py` refuses to train against it.
 
+The *archer* is for watching: it hunts as well, but whoever shoots far keeps a distance, steps back while shooting, and dashes only to get away. It is a bot of its own because every agent so far was measured against the hunter. Training and evaluation do not use it yet.
+
 Every run saves its config, seed, code version, checkpoints and evaluation results together.

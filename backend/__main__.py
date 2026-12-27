@@ -19,7 +19,7 @@ from simulation.config import MAPS
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m backend", description="Show live matches.")
-    who = "human, a scripted bot (idle, random, pusher, hunter), a run, or run@update. "
+    who = "human, a scripted bot (idle, random, pusher, hunter, archer), a run, or run@update. "
     who += "One name for the whole team, or one for each hero: a,b"
     parser.add_argument("--blue", default="pusher", help=who)
     parser.add_argument("--red", default="hunter", help=who)

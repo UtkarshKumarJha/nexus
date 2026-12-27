@@ -150,7 +150,7 @@ Press **Enter** in the client to take your seat.
 Watch teams, or mix people and bots:
 
 ```bash
-uv run python -m backend --heroes 2 --blue hunter --red hunter   # Kestrel and Bastion on the lane
+uv run python -m backend --heroes 2 --blue archer --red archer   # Kestrel and Bastion on the lane
 uv run python -m backend --map three-lanes --heroes 5 --blue hunter --red pusher,hunter,pusher,hunter,hunter
 uv run python -m backend --map three-lanes --heroes 3 --blue human,hunter,hunter --red hunter
 ```

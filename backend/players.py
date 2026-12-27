@@ -6,13 +6,19 @@ import numpy as np
 
 from agents.actor import Actor, load_actor
 from agents.checkpoints import find_checkpoint
-from agents.scripted import Bot, hunter, idle, pusher, random
+from agents.scripted import Bot, archer, hunter, idle, pusher, random
 from backend.human import Human
 from environment.seat import Seat
 from simulation import MatchState
 
 HUMAN = "human"
-BOTS: dict[str, Bot] = {"idle": idle, "random": random, "pusher": pusher, "hunter": hunter}
+BOTS: dict[str, Bot] = {
+    "idle": idle,
+    "random": random,
+    "pusher": pusher,
+    "hunter": hunter,
+    "archer": archer,
+}
 
 # (match, seat, seed of the match, command to fill in)
 type Controller = Callable[[MatchState, Seat, int, np.void], None]

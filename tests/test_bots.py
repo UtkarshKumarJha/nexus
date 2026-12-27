@@ -5,9 +5,9 @@ import pytest
 from numba import njit
 
 from agents.arena import play_match
-from agents.scripted import Bot, hunter, idle, pusher, random
+from agents.scripted import Bot, archer, hunter, idle, pusher, random
 from simulation import COMMAND, DECISION_TICKS, Kind, MatchConfig, Outcome, new_match, step
-from simulation.config import three_lanes
+from simulation.config import TEAM, three_lanes
 from tests.helpers import Records
 from tests.test_match import assert_exact_mirror
 
@@ -24,7 +24,7 @@ def test_the_pusher_beats_the_random_bot() -> None:
     assert wins >= 19
 
 
-@pytest.mark.parametrize("bot", [pusher, hunter])
+@pytest.mark.parametrize("bot", [pusher, hunter, archer])
 @pytest.mark.parametrize("config", [MatchConfig(), three_lanes(3)])
 def test_bots_find_the_way_past_their_own_base_and_back(config: MatchConfig, bot: Bot) -> None:
     match, slots = new_match(config, seed=0), range(2 * config.heroes_per_team)
@@ -57,6 +57,20 @@ def test_the_hunter_reaches_an_enemy_beyond_the_river() -> None:
         hunter(units, match.rules, match.tick, 0, 0, commands[0])
         step(match, commands)
     assert units["hp"][1] < units["max_hp"][1]
+
+
+def test_the_archer_shoots_while_it_steps_back() -> None:
+    """The owner saw Kestrel let Bastion walk up to it. Bastion itself has to come close."""
+    match = new_match(MatchConfig(heroes_per_team=2, roster=TEAM), seed=0)
+    units, commands = match.entities, np.zeros(4, COMMAND)
+    units["x"][:4], units["y"][:4] = (-2.0, 25.0, -25.0, 1.5), 0.0  # blue Kestrel, red Bastion
+    units["ability_2_ready"][0] = 10_000  # only steps, no dash
+    for _ in range(20):
+        for slot in (0, 3):
+            archer(units, match.rules, match.tick, slot, 0, commands[slot])
+        step(match, commands)
+    assert units["x"][0] < -2.5 and units["x"][3] < 0.5  # one goes back, the other comes after it
+    assert units["hp"][3] < units["max_hp"][3]
 
 
 def test_every_match_has_its_own_character() -> None:

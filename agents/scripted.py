@@ -33,6 +33,9 @@ HEAL_BELOW = 0.6  # share of maximum hp
 WOUNDED = 3  # so many friends have to need a Wellspring
 SAVES = 1.3  # recall only if the way home on foot takes so many times as long
 CALM = 4.0  # recall only if every enemy is this much further away than it can strike
+FAR_SHOT = 3.0  # whoever strikes further than this fights from a distance
+STAND_OFF = 1.5  # an enemy hero this much closer than it has to be is too close
+CAUGHT = 2.0  # as near as this, steps are not enough to get away
 
 
 @njit(cache=True)
@@ -313,6 +316,45 @@ def hunter(
         command["action"], command["target"] = Action.ATTACK, enemy
     elif me["hero"] == Hero.KESTREL and distance <= me["attack_range"] + rules["slipstep_distance"]:
         command["action"], command["aim_x"], command["aim_y"] = Action.ABILITY_2, x, y
+
+
+@njit(cache=True)
+def archer(
+    entities: Records,
+    rules: np.void,
+    tick: int,
+    slot: int,
+    seed: int,
+    command: np.void,
+) -> None:
+    """Hunt from a distance: shoot, step back from who comes near, and dash only to get away.
+
+    Heroes who strike from near fight like the hunter, which stays as it is: every agent so far was
+    measured against it.
+    """
+    hunter(entities, rules, tick, slot, seed, command)
+    me, enemy = entities[slot], nearest_enemy_hero(entities, rules, slot)
+    healthy = me["hp"] / me["max_hp"] >= retreats_below(seed, slot)
+    if me["attack_range"] < FAR_SHOT or enemy < 0 or not healthy or me["recall_at"] > 0:
+        return
+    target = entities[enemy]
+    distance = gap(me, target)
+    kestrel = me["hero"] == Hero.KESTREL
+    if kestrel and command["action"] == Action.ABILITY_2:
+        near = best_target(entities, slot)
+        command["action"], command["target"] = Action.ATTACK if near >= 0 else Action.NONE, near
+    if distance >= me["attack_range"] - STAND_OFF:
+        return
+    x, y, home = me["x"] - target["x"], me["y"] - target["y"], side(me)
+    away = max(math.hypot(x, y), 1e-6)
+    x, y = x / away + 0.5 * home, y / away  # rather towards home than into a corner
+    if kestrel and distance < CAUGHT and is_ready(me, Action.ABILITY_2, rules, tick):
+        command["action"], command["aim_x"], command["aim_y"] = Action.ABILITY_2, x, y
+    limit, _ = tower_limit(entities, rules, slot, seed)
+    command["move_x"] = max((me["x"] + 3.0 * x) * home, limit) * home - me["x"]
+    command["move_y"] = 3.0 * y
+    walk_over_bridge(me, rules, command)
+    leave_lancefall(entities, rules, tick, slot, command)
 
 
 @njit(cache=True)
