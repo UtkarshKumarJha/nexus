@@ -19,7 +19,7 @@ static func draw(
 	on: CanvasItem, corner: Vector2, heroes: Dictionary, stats: Array, name_of: Callable
 ) -> void:
 	var box := Rect2(corner, Vector2(WIDTH, height(heroes.size())))
-	Kit.panel(on, box, Color(1, 1, 1, 0.16), Color(Palette.PANEL, 0.95))
+	Kit.panel(on, box, Kit.GOLD)
 	var y := corner.y + 21.0
 	_right(on, "Level", corner.x + 212, y, Palette.MUTED)
 	_right(on, "Kills / deaths", corner.x + 306, y, Palette.MUTED)

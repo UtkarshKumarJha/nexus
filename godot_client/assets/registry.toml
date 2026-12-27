@@ -55,11 +55,18 @@ licence = "own"
 changed = "Repeats without a seam. Red: distance to the gap between paving stones. Green: a number for each stone. Blue and alpha: noise"
 
 [[work]]
-title = "Lilita One"
-files = ["fonts/LilitaOne-Regular.ttf"]
-author = "Juan Montoreano"
-source = "https://github.com/google/fonts/tree/main/ofl/lilitaone"
-version = "0b0341118873"
+title = "Cinzel"
+files = ["fonts/Cinzel.ttf"]
+author = "The Cinzel Project Authors"
+source = "https://github.com/google/fonts/tree/main/ofl/cinzel"
+version = "c64935d1d8d5"
 licence = "OFL-1.1"
-text = "licences/lilita-one.txt"
-changed = "Nothing. A changed version would need another name"
+text = "licences/cinzel.txt"
+changed = "Nothing. The client asks it for a weight of 800"
+
+[[work]]
+title = "Icons of abilities, plates and frames of the display"
+files = ["panels/*", "fonts/engraved.tres"]
+author = "NEXUS"
+licence = "own"
+changed = "Made from numbers by art/icons.py, which Blender 5.1.2 paints, and by art/panels.py"

@@ -20,7 +20,7 @@ from backend.app import create_app
 from backend.arena import Arena, contest, lineup
 from backend.live import LiveMatch
 from backend.players import controller
-from backend.protocol import PROTOCOL, Message, snapshot, welcome
+from backend.protocol import ABILITIES, PROTOCOL, Message, snapshot, welcome
 from simulation import MatchConfig, Outcome
 from simulation.config import three_lanes
 
@@ -46,6 +46,16 @@ def test_client_and_server_speak_the_same_protocol() -> None:
     script = (CLIENT / "connection.gd").read_text()
     versions = re.findall(r"^const PROTOCOL := (\d+)$", script, re.MULTILINE)
     assert versions == [str(PROTOCOL)]
+
+
+def test_every_ability_has_its_own_picture() -> None:
+    listed = (
+        (CLIENT / "kit.gd").read_text().split("const SIGNS: Array[String] = [")[1].split("\n]")[0]
+    )
+    signs = re.findall(r'"(\w+)"', listed)
+    assert sorted(signs) == sorted({name for names in ABILITIES.values() for name in names})
+    # They are in the sheet in the order in which they were painted.
+    assert signs == re.findall(r'^    "(\w+)": \(', (ROOT / "art" / "icons.py").read_text(), re.M)
 
 
 @needs_godot

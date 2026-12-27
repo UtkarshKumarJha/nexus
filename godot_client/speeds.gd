@@ -51,13 +51,9 @@ func _add(label: String, hint: String, action: Callable) -> Button:
 	button.focus_mode = Control.FOCUS_NONE  # the keys belong to the game
 	button.add_theme_font_override("font", Kit.FONT)
 	button.add_theme_font_size_override("font_size", 14)
-	for look: Array in [["normal", 0.0], ["hover", 0.14], ["pressed", 0.35], ["hover_pressed", 0.35]]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = Palette.PANEL.blend(Color(Palette.GOLD, look[1]))
-		box.border_color = Color(Palette.GOLD, 0.9) if look[1] > 0.2 else Color(1, 1, 1, 0.12)
-		box.set_border_width_all(2)
-		box.set_corner_radius_all(6)
-		button.add_theme_stylebox_override(look[0], box)
+	for look: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		var kind := Kit.GOLD if "pressed" in look else Kit.IRON
+		button.add_theme_stylebox_override(look, Kit.plate(kind, Color(1.3, 1.3, 1.3) if look == "hover" else Color.WHITE))
 	button.pressed.connect(action)
 	add_child(button)
 	return button

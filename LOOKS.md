@@ -2,7 +2,17 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the panels, bars and buttons around the game, seen from as close.
+**Next:** smoke over burning buildings, the marks on the ground, and the numbers that fly up in a fight.
+
+## 0.11.20 - 27 December 2026: a display of slate and metal
+
+**Panels and buttons**
+- **Every ability has its own painting:** a spear in the wind, a wing, spears that rain, a hammer on breaking ground, a tower shield, falling rocks, a ring of thorns, a sprout, a flower, a ruby heart, a drop over a spring, and a gate of light. Before, they were flat white signs on blue.
+- **Plates of dark slate with metal edges** instead of round blue boxes. Blue and red have their own metal, the clock and the hero you watch have gold.
+- **Letters as if cut in stone** instead of the round comic ones.
+- **A button that is ready has a golden frame,** one that waits has an iron one. Faces are larger, in rings of metal.
+
+![The display before on the left and now on the right, and below them all twelve paintings](docs/images/looks/0.11.20.webp)
 
 ## 0.11.19 - 27 December 2026: real fire, and walls that crack
 

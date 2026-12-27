@@ -27,7 +27,7 @@ func _init(unit: Dictionary) -> void:
 	sun.light_energy = 0.95
 	_studio.add_child(sun)
 	var camera := Camera3D.new()
-	camera.fov = 22.0
+	camera.fov = 18.5
 	var face := Vector3(0, figure.face, 0)
 	camera.look_at_from_position(face + Vector3(1.3, 0.55, 3.0), face)
 	_studio.add_child(camera)

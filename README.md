@@ -268,4 +268,4 @@ uv run python -m benchmarks.simulation     # speed of the game, about 15 s
 
 ## Credits
 
-All characters stand on the body of **MakeHuman** and move with clips of **Mesh2Motion** (both CC0). The typeface is **Lilita One** by Juan Montoreano (OFL 1.1). The [registry](godot_client/assets/registry.toml) lists every file with its origin and licence.
+All characters stand on the body of **MakeHuman** and move with clips of **Mesh2Motion** (both CC0). The typeface is **Cinzel** by the Cinzel Project Authors (OFL 1.1). The [registry](godot_client/assets/registry.toml) lists every file with its origin and licence.

@@ -35,6 +35,7 @@ var _pieces := {}  ## name -> Piece
 
 func _ready() -> void:
 	resized.connect(_refresh)
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # pictures are finer than the screen
 
 
 func start(welcome: Dictionary) -> void:
@@ -182,7 +183,7 @@ func _draw() -> void:
 	elif open_seats:
 		_notice("Waiting for the other players", 18, Palette.TEXT)
 	elif mine >= 0:
-		_notice("Right click: walk, attack     Q W R: abilities     D F: heal     B: recall     S: stop", 14, Palette.MUTED)
+		_notice("Right click: walk, attack   Q W R: abilities   D F: heal   B: recall   S: stop", 12, Palette.MUTED)
 
 
 ## Names, kills and buildings of both sides, with the clock in the middle.
@@ -192,7 +193,7 @@ func _score(on: CanvasItem) -> void:
 		var out := -1.0 if team == 0 else 1.0
 		var color := Palette.TEAM[team]
 		var wing := Rect2(middle + Vector2(-292 if team == 0 else 40, -22), Vector2(252, 46))
-		Kit.panel(on, wing, Color(color, 0.75), Palette.PANEL.lerp(Color(Palette.DEEP[team], 0.9), 0.55))
+		Kit.panel(on, wing, team)
 		Kit.text(on, str(_kills(team)), middle + Vector2(out * 78, 12), 32, Palette.TEXT, Kit.MIDDLE)
 		var end := Kit.RIGHT if team == 0 else Kit.LEFT
 		var who: String = names[team].get_file() if names.size() == 2 else ["Blue team", "Red team"][team]
@@ -208,7 +209,7 @@ func _score(on: CanvasItem) -> void:
 
 func _clock(on: CanvasItem, middle: Vector2) -> void:
 	var left := _left()
-	Kit.panel(on, Rect2(middle - Vector2(54, 26), Vector2(108, 54)), Color(Palette.GOLD, 0.75))
+	Kit.panel(on, Rect2(middle - Vector2(54, 26), Vector2(108, 54)), Kit.GOLD)
 	var color := Palette.GOLD if left <= 30 else Palette.TEXT
 	Kit.text(on, "%d:%02d" % [left / 60, left % 60], middle + Vector2(0, 11), 30, color, Kit.MIDDLE)
 
@@ -219,7 +220,7 @@ func _card(on: CanvasItem, id: int) -> void:
 	var team := id % 2
 	var color := Palette.TEAM[team]
 	var corner := Vector2(MARGIN if team == 0 else size.x - MARGIN - CARD.x, size.y - MARGIN - CARD.y)
-	Kit.panel(on, Rect2(corner, CARD), Color(color, 0.7), Palette.PANEL.lerp(Color(Palette.DEEP[team], 0.9), 0.4), 14)
+	Kit.panel(on, Rect2(corner, CARD), team)
 	var alive: bool = hero.get("hp", 0.0) > 0.0
 	var face := corner + Vector2(54 if team == 0 else CARD.x - 54, 52)
 	Kit.portrait(on, face, 41.0, _face(hero), alive or not hero.has("hp"))
@@ -257,7 +258,7 @@ func _ability(on: CanvasItem, hero: Dictionary, i: int, box: Rect2) -> void:
 		full = _waits[key]
 	var from := ultimate_level if i == 2 and hero.level < ultimate_level else 0
 	var button: String = KEYS[i] if int(hero.id) == mine and box.size.x >= 40.0 else ""
-	Kit.ability(on, box, title, wait, full, int(hero.team), button, from)
+	Kit.ability(on, box, title, wait, full, button, from)
 
 
 func _face(hero: Dictionary) -> Texture2D:
@@ -283,8 +284,7 @@ func _row(on: CanvasItem, id: int, y: float, watched: bool) -> void:
 	var hero: Dictionary = heroes[id]
 	var team := id % 2
 	var corner := Vector2(MARGIN if team == 0 else size.x - MARGIN - ROW.x, y)
-	var edge := Palette.GOLD if watched else Color(Palette.TEAM[team], 0.55)
-	Kit.panel(on, Rect2(corner, ROW), edge, Color(Palette.PANEL.lerp(Palette.DEEP[team], 0.4), 0.82), 12)
+	Kit.panel(on, Rect2(corner, ROW), Kit.GOLD if watched else team)
 	var alive: bool = hero.get("hp", 0.0) > 0.0
 	var face := corner + Vector2(28 if team == 0 else ROW.x - 28, ROW.y / 2.0)
 	Kit.portrait(on, face, 19.0, _face(hero), alive)

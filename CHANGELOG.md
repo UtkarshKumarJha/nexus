@@ -21,6 +21,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.20 - 2026-12-27: a display of slate and metal
+
+- **Twelve icons** are small scenes that Blender paints (`art/icons.py`, 47 kB), and **plates, frames, coin and bar** are computed (`art/panels.py`, 10 kB). `Kit` draws all of the display with them, and its hundred lines of drawn signs are gone.
+- **The font is Cinzel** (OFL) instead of Lilita One.
+- **The display got cheaper:** a picture of a 3v3 fight takes 3.9 ms of the processor instead of 4.2 ms, because a finished painting replaces many drawn lines. The graphics chip (7.0 ms) and the memory (352 MB) stay the same.
+- A test checks that every ability of the server has its own picture, in the right order.
+- The picture of a player's view in the README is new.
+
 ### 0.11.19 - 2026-12-27: real fire, and walls that crack
 
 - **Fire is a small simulation of burning gas** (`fire` in `art/effects.py`), stored as 32 moments that repeat without a seam. `flame.gdshader` reads two of them instead of making a flame from noise. The file has 38 kB.
