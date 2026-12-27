@@ -147,9 +147,10 @@ Press **Enter** in the client to take your seat.
 | Tab | Scoreboard |
 | Buttons at the bottom | While only agents play: speed from 0.5x to 100x |
 
-Watch teams on the large map, or mix people and bots:
+Watch teams, or mix people and bots:
 
 ```bash
+uv run python -m backend --heroes 2 --blue hunter --red hunter   # Kestrel and Bastion on the lane
 uv run python -m backend --map three-lanes --heroes 5 --blue hunter --red pusher,hunter,pusher,hunter,hunter
 uv run python -m backend --map three-lanes --heroes 3 --blue human,hunter,hunter --red hunter
 ```

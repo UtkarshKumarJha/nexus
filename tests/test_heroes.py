@@ -8,7 +8,7 @@ import pytest
 from environment.observation import feature_names, observation
 from environment.seat import Seat
 from simulation import COMMAND, Action, EventKind, MatchConfig, MatchState, new_match, step
-from simulation.config import three_lanes
+from simulation.config import MAPS, three_lanes
 from simulation.contracts import Hero
 from tests.helpers import Order, attack, order, place
 
@@ -41,6 +41,11 @@ def test_the_roster_decides_who_plays_and_both_teams_get_the_same(match: MatchSt
         MatchConfig(roster=("dragon",))
     with pytest.raises(ValueError, match="roster"):
         MatchConfig(roster=())
+
+
+def test_the_lane_is_a_duel_of_kestrels_and_gives_teams_a_bastion() -> None:
+    assert MAPS["lane"](1).lineup() == MatchConfig().lineup() == ("kestrel",)
+    assert MAPS["lane"](2).lineup() == ("kestrel", "bastion")
 
 
 def test_quake_hurts_and_stuns_everyone_near_from_the_next_tick(match: MatchState) -> None:

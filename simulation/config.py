@@ -337,6 +337,14 @@ class MatchConfig:
         return tuple(self.roster[i % len(self.roster)] for i in range(self.heroes_per_team))
 
 
+TEAM = ("kestrel", "bastion", "willow")  # in this order, over and over
+
+
+def one_lane(heroes_per_team: int = 1) -> MatchConfig:
+    """The small map. A duel is Kestrel against Kestrel, and in 2v2 each has a Bastion."""
+    return MatchConfig(heroes_per_team=heroes_per_team, roster=TEAM)
+
+
 def three_lanes(heroes_per_team: int = 5) -> MatchConfig:
     """The larger map, with a tower in each lane. A base is open once any of its towers falls."""
     return MatchConfig(
@@ -345,7 +353,7 @@ def three_lanes(heroes_per_team: int = 5) -> MatchConfig:
         jungle=1,
         fog=1,
         passives=1,
-        roster=("kestrel", "bastion", "willow"),
+        roster=TEAM,
         half_length=43.0,
         half_width=22.0,
         base_x=35.0,
@@ -356,7 +364,7 @@ def three_lanes(heroes_per_team: int = 5) -> MatchConfig:
     )
 
 
-MAPS: dict[str, Callable[[int], MatchConfig]] = {"lane": MatchConfig, "three-lanes": three_lanes}
+MAPS: dict[str, Callable[[int], MatchConfig]] = {"lane": one_lane, "three-lanes": three_lanes}
 
 
 DURATIONS = frozenset(
