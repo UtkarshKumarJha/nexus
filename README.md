@@ -9,9 +9,9 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-CPU%20only-EE4C2C?logo=pytorch&logoColor=white)
 ![PettingZoo](https://img.shields.io/badge/PettingZoo-environment-44cad9)
 
-![Two trained agents fight at the bridge. A Lance hits, one of them dies](docs/images/fight.webp)
+![A trained agent chases a bot over the bridge while spears rain, and defeats it](docs/images/fight.webp)
 
-*Two trained agents, one against one. A Lance hits, and one of them falls at the bridge.*
+*A trained agent, in blue, against a bot that hunts heroes. It slips out of the rain of spears and strikes back: first blood.*
 
 </div>
 
@@ -55,7 +55,7 @@ What agents are still bad at:
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/bridge.webp" alt="Two heroes and their minions on the bridge over a gorge"><br><b>One way across.</b> The river stops heroes, and the lane is the only crossing.</td>
+<td width="50%"><img src="docs/images/bridge.webp" alt="Two heroes and their minions on the bridge, where a Lancefall comes down"><br><b>One way across.</b> The river stops heroes, and the lane is the only crossing.</td>
 <td width="50%"><img src="docs/images/level-up.webp" alt="A hero levels up in a pillar of light"><br><b>Kills pay.</b> Experience brings levels: more hp, more damage.</td>
 </tr>
 <tr>
@@ -66,7 +66,7 @@ What agents are still bad at:
 
 ![An agent brings down a tower, which falls in a cloud of dust](docs/images/tower-falls.webp)
 
-*An agent brings down the first tower.*
+*The agent brings down the first tower and recalls with little health left.*
 
 | Ability | Key | What it does |
 |---|---|---|
@@ -89,12 +89,12 @@ The rules, the code, the shaders, the painted worlds and all characters are orig
 <summary><b>The larger map: three lanes, up to five against five</b></summary>
 <br>
 
-![The whole large map, five minutes into a match between bots](docs/images/three-lanes.webp)
+![The whole large map in a match of five against five bots](docs/images/three-lanes.webp)
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/fog.webp" alt="The map as the blue team sees it, with mist over the red half"><br><b>Fog of war.</b> You see what your team sees. Hidden enemies are never sent to your screen.</td>
-<td width="50%"><img src="docs/images/team-fight.webp" alt="Two teams clash on the middle bridge: shields go up and the ground breaks"><br><b>Three heroes.</b> Two Bastions raise their Bulwarks and break the bridge with Quake.</td>
+<td width="50%"><img src="docs/images/fog.webp" alt="The same moment as the blue team sees it: the red half lies in the dark, and two enemies are out of sight"><br><b>Fog of war.</b> The same moment through the eyes of the blue team. Hidden enemies are never sent to your screen.</td>
+<td width="50%"><img src="docs/images/team-fight.webp" alt="A red Willow stands in a garden that heals it, while a blue Kestrel shoots and soldiers strike"><br><b>Three heroes.</b> Willow lets a garden grow on the bridge that heals its team. Kestrel shoots into it.</td>
 </tr>
 </table>
 

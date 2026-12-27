@@ -2,7 +2,7 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** README pictures with the new display, the streaky cliffs, and the glowing ring that a fallen tower leaves.
+**Next:** the streaky cliffs and the glowing ring that a fallen tower leaves.
 
 ## 0.11.21 - 27 December 2026: a fight that you can read
 
