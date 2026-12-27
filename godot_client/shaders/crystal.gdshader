@@ -13,5 +13,5 @@ void fragment() {
 	float glint = pow(clamp(dot(reflect(-VIEW, NORMAL), normalize(vec3(-0.35, 0.80, 0.45))), 0.0, 1.0), 12.0);
 	float light = 0.12 + 0.55 * sky * sky + 0.45 * cloud + 0.35 * crack;
 	vec3 deep = color * color * 0.38;
-	ALBEDO = mix(deep, color * 1.15, smoothstep(0.05, 0.75, light)) + (0.35 + 0.65 * color) * (0.75 * smoothstep(0.80, 1.5, light) + 0.55 * glint);
+	ALBEDO = mix(deep, color * 1.05, smoothstep(0.05, 1.05, light)) + (0.35 + 0.65 * color) * (0.75 * smoothstep(0.80, 1.5, light) + 0.55 * glint);
 }

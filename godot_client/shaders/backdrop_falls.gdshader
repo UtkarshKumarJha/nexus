@@ -16,11 +16,7 @@ void fragment() {
 	vec2 right = dFdx(spot), down = dFdy(spot); // inside the condition they are wrong at its edge
 	if (max(fallen, worn) > 0.0 && inside == clamp(inside, 0.0, 1.0)) {
 		vec4 rubble = textureGrad(ruins, spot, right, down);
-		if (worn > 0.15) {
-			// The packed picture mixes steps of height in a checkerboard. Its neighbour evens that out.
-			float even = 0.5 * (high + texture(height, UV + vec2(1.0 / float(textureSize(height, 0).x), 0.0)).r * HIGHEST);
-			ALBEDO = battered(ALBEDO, UV * size, rubble.a * smoothstep(0.3, 1.3, even));
-		}
+		if (worn > 0.15) ALBEDO = battered(ALBEDO, UV * size, rubble.a * smoothstep(0.3, 1.3, high));
 		ALBEDO = mix(ALBEDO, rubble.rgb, rubble.a * fallen);
 		high *= 1.0 - rubble.a * fallen;
 	}

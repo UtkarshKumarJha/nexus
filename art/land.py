@@ -920,10 +920,10 @@ def _jungle(chance, x: Array, y: Array, z: Array, good: Array, greens: list) -> 
                 u, v = chance.normal(0, 0.24, 2)
                 spots.append([x[i, j] + u, y[i, j] + v, z[i, j] - 0.02])
     at = np.array(spots)
-    lights = ((0.25, 0.95, 0.70), (0.95, 0.80, 0.25))
+    looks = ((0.015, 0.085, 0.100), (0.10, 0.95, 0.75)), ((0.200, 0.035, 0.012), (1.0, 0.50, 0.09))
     caps = [
-        flora.mushroom(f"mushroom {i}", 190 + i, paint("plain", glow=1.0, one=c, two=c, shine=0.5))
-        for i, c in enumerate(lights)
+        flora.mushroom(f"mushroom {i}", 190 + i, paint("cap", glow=1.0, skin=skin, light=light))
+        for i, (skin, light) in enumerate(looks)
     ]
     size = chance.uniform(0.6, 1.5, len(at))
     warm = (at[:, 0] > 0).astype(int)

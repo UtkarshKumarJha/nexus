@@ -148,45 +148,78 @@ static func spear(light: Color) -> ArrayMesh:
 	return made.commit(mesh)
 
 
-## Thorns that grow out of the ground around somebody and hold them.
+static var _vines: ArrayMesh  ## one for all heroes
+
+
+## Vines that break out of the ground, wind around somebody and hold them.
 static func thorns() -> ArrayMesh:
-	const SIDES := 5
-	const STEPS := 6
+	if _vines:
+		return _vines
+	const VINES := 9
+	const SIDES := 6
+	const STEPS := 18
 	var made := SurfaceTool.new()
 	made.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var chance := RandomNumberGenerator.new()
-	chance.seed = 3
-	for i in 11:
-		var way := Vector3.RIGHT.rotated(Vector3.UP, (i + chance.randf_range(-0.3, 0.3)) * TAU / 11)
-		var high := chance.randf_range(1.0, 1.9)
-		var lean := chance.randf_range(-0.5, 0.5)
-		var rings: Array[PackedVector3Array] = []
+	chance.seed = 4
+	var put := func(spot: Vector3, out: Vector3, color: Color) -> void:
+		made.set_color(color)
+		made.set_normal(out)
+		made.add_vertex(spot)
+	for i in VINES:
+		var from := (i + chance.randf_range(-0.3, 0.3)) * TAU / VINES
+		var turn := chance.randf_range(2.4, 4.0) * (1 if i % 2 else -1)  # they cross each other
+		var high := chance.randf_range(0.55, 1.7)
+		var thick := chance.randf_range(0.06, 0.10)
+		var path := func(u: float) -> Vector3:
+			var far := 1.0 + 0.14 * sin(minf(5.0 * u, PI)) - 0.42 * smoothstep(0.1, 0.6, u) + 0.2 * smoothstep(0.85, 1.0, u) + 0.05 * sin(11.0 * u + i)
+			var up := high * (0.62 * smoothstep(-0.08, 0.28, u) + 0.38 * u) + 0.05 * sin(13.0 * u + 2.0 * i)
+			return Vector3(far, 0, 0).rotated(Vector3.UP, from + turn * smoothstep(-0.1, 1.1, u) * u) + Vector3.UP * (up - 0.12)
+		var rings: Array = []  # of [spot, normal, color] for each side
 		for k in STEPS + 1:
-			var share := k / float(STEPS)
-			var middle := way.rotated(Vector3.UP, lean * share) * (1.05 - 0.55 * share * share) + Vector3.UP * high * sin(share * 1.8)
-			var ring := PackedVector3Array()
+			var u := k / float(STEPS)
+			var middle: Vector3 = path.call(u)
+			var along: Vector3 = (path.call(u + 0.02) - path.call(u - 0.02)).normalized()
+			var first := (Vector3(middle.x, 0, middle.z) - along * along.dot(Vector3(middle.x, 0, middle.z))).normalized()
+			var color := Color("46321f").lerp(Color("5f7a2c"), smoothstep(0.25, 0.95, u))
+			var ring: Array = []
 			for s in SIDES:
-				var out := way * cos(s * TAU / SIDES) + way.cross(Vector3.UP) * sin(s * TAU / SIDES)
-				ring.append(middle + out * (0.03 + 0.12 * (1.0 - share)))
+				var angle := s * TAU / SIDES + 1.6 * u * TAU  # ridges of the bark twist around the stem
+				var out := first * cos(angle) + first.cross(along) * sin(angle)
+				ring.append([middle + out * thick * (1.0 - 0.85 * u) * (1.0 if s % 2 else 0.78), out, color.darkened(0.0 if s % 2 else 0.5)])
 			rings.append(ring)
 		for k in STEPS:
-			var color := Color("4a3a26").lerp(Color("86b04a"), k / float(STEPS))
 			for s in SIDES:
 				var next := (s + 1) % SIDES
-				made.set_color(color)
-				for corner: Vector3 in [rings[k][s], rings[k][next], rings[k + 1][s], rings[k][next], rings[k + 1][next], rings[k + 1][s]]:
-					made.add_vertex(corner)
+				for corner: Array in [rings[k][s], rings[k][next], rings[k + 1][s], rings[k][next], rings[k + 1][next], rings[k + 1][s]]:
+					put.callv(corner)
 			if k == 0:
 				continue
-			var side := k * 2 % SIDES  # and a thorn at each step, on another side
-			var foot := [rings[k][side], rings[k + 1][side], rings[k][(side + 1) % SIDES]]
-			var middle: Vector3 = (rings[k][(side + 2) % SIDES] + rings[k][(side + 4) % SIDES]) / 2.0
-			var tip: Vector3 = foot[0] + (foot[0] - middle).normalized() * 0.26 + Vector3(0, 0.1, 0)
-			made.set_color(Color("d8c79a"))
-			for corner: Vector3 in [foot[0], tip, foot[1], foot[2], tip, foot[0], foot[1], tip, foot[2]]:
-				made.add_vertex(corner)
-	made.generate_normals()
-	return made.commit()
+			var root: Array = rings[k][(3 * k + 1) % SIDES]  # a thorn, bent backwards
+			var out: Vector3 = root[1]
+			var down: Vector3 = (rings[k - 1][0][0] - rings[k][0][0]).normalized()
+			var across := out.cross(down) * 0.022
+			var tip: Vector3 = root[0] + out * chance.randf_range(0.09, 0.16) + down * 0.05
+			for corner: Vector3 in [root[0] + across, tip, root[0] - across, root[0] + down * 0.05, tip, root[0] + across, root[0] - across, tip, root[0] + down * 0.05]:
+				put.call(corner, out, Color("e0cfa0") if corner == tip else Color("5a3220"))
+			if k > 4 and k % 3 == i % 3:  # a leaf
+				var way := (out + Vector3.UP * 0.6 + down * chance.randf_range(-0.8, 0.8)).normalized() * chance.randf_range(0.16, 0.24)
+				var wide := way.cross(Vector3.UP).normalized() * 0.07
+				var fold: Vector3 = root[0] + way * 0.5 - Vector3.UP * 0.02
+				for corner: Vector3 in [root[0], fold + wide, root[0] + way, root[0], root[0] + way, fold - wide, root[0], root[0] + way, fold + wide, root[0], fold - wide, root[0] + way]:
+					put.call(corner, Vector3.UP, Color("9cc24a") if corner == root[0] + way else Color("3f6a24"))
+		var hole: Vector3 = path.call(0.0)
+		for s in 6:  # pieces of the pavement around its foot
+			var spot := Vector3(hole.x, 0, hole.z) + Vector3(chance.randf_range(0.10, 0.24), 0, 0).rotated(Vector3.UP, s * TAU / 6 + chance.randf())
+			var size := chance.randf_range(0.05, 0.11)
+			var turned := chance.randf_range(0.0, TAU)
+			var tip := spot + Vector3(chance.randf_range(-0.04, 0.04), size, chance.randf_range(-0.04, 0.04))
+			for k in 4:
+				var ends: Array = [k, k + 1].map(func(n: int) -> Vector3: return spot + Vector3(size, 0, 0).rotated(Vector3.UP, turned + n * TAU / 4))
+				for corner: Vector3 in [tip, ends[1], ends[0]]:
+					put.call(corner, (ends[0] + ends[1] - 2.0 * spot + Vector3.UP * size).normalized(), Color("8a8478") if corner == tip else Color("4d483f"))
+	_vines = made.commit()
+	return _vines
 
 
 ## Three sparks that chase each other around the head of somebody who is stunned. All light is bright in

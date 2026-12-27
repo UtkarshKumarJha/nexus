@@ -55,7 +55,9 @@ def join(source: Path, target: Path) -> None:
     fine = first.shape[1] / pieces[0][2]
     wide, high = round(PICTURE[2] * fine), round(PICTURE[3] * fine)
     light = np.zeros((high, wide, 3), dtype=np.float32)
-    height, sway, water, weight = (np.zeros((high, wide), dtype=np.float32) for _ in range(4))
+    height, sway, water, falls, weight = (
+        np.zeros((high, wide), dtype=np.float32) for _ in range(5)
+    )
     for i, (x, y, w, h) in enumerate(pieces):
         found = read(source / f"piece_{i:02d}.exr")
         spot, kind = found["Position"], found["IndexMA" if "IndexMA" in found else "Material Index"]
@@ -74,13 +76,12 @@ def join(source: Path, target: Path) -> None:
         )
         kind = np.round(kind[..., 0])
         falling = sum(((spot[..., 1] > low) & (spot[..., 1] < top_)) for low, top_ in FALLS)
+        wet = (kind == WATER) * smooth(-7, -3, spot[..., 2])
         for total, value in (
             (height, np.where(spot[..., 2] > 0.35, spot[..., 2], 0)),
             (sway, np.where(kind == LEAF, 1.0, np.where(kind == CLOTH, 0.6, 0.0))),
-            (
-                water,
-                np.where(kind == WATER, 0.5 + 0.5 * falling, 0.0) * smooth(-7, -3, spot[..., 2]),
-            ),
+            (water, wet),
+            (falls, wet * falling),
             (weight, np.ones_like(share)),
         ):
             total[rows, columns] += (value * share)[inner]
@@ -89,7 +90,9 @@ def join(source: Path, target: Path) -> None:
     weight = np.maximum(weight, 1e-6)
     picture = light / weight[..., None]
     save(target / "world.webp", picture, 93)
-    write(target / "height.png", smaller(height / weight, 2) / HIGHEST)
+    # Only red: then Godot packs it with eight steps for each 16 spots, and otherwise with four.
+    packed = smaller(height / weight, 2) / HIGHEST
+    write(target / "height.png", np.stack([packed, packed * 0, packed * 0], -1))
     sun = read(source / "sun.exr")["Combined"][..., 0]
     sun = np.clip(blur(sun, 2) / np.percentile(sun, 97), 0, 1)
     size = (high // 4, wide // 4)
@@ -104,6 +107,9 @@ def join(source: Path, target: Path) -> None:
         blur(smaller(sway / weight, 4), 1),
         blur(smaller(water / weight, 4), 1),
     ]
+    # How much of the water near a spot is falling: a rock in the fall has no rim of calm river.
+    wet, down = (blur(smaller(field / weight, 4), 5) for field in (water, falls))
+    notes.append(down / np.maximum(wet, 1e-3))
     write(target / "notes.png", np.stack(notes, -1))
     describe(target, tall(height / weight), notes[1])
 

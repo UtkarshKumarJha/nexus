@@ -121,10 +121,11 @@ func _light_fires(fires: Array) -> void:
 	all.mesh = quad
 	all.instance_count = fires.size()
 	for i in fires.size():
-		all.set_instance_transform(i, Transform3D(World.FACING, Vector3(fires[i][0], 1.05, fires[i][1])))
+		var spot := Vector3(fires[i][0], 1.05, fires[i][1]) + 0.6 * World.FACING.z  # before the rim of its bowl
+		all.set_instance_transform(i, Transform3D(World.FACING, spot))
 	var made := MultiMeshInstance3D.new()
 	made.multimesh = all
-	made.material_override = Shapes.paint(FLAME, {"fire": FIRE})
+	made.material_override = Shapes.paint(FLAME, {"fire": FIRE, "pattern": preload("res://assets/world/pattern.png")})
 	made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(made)
 

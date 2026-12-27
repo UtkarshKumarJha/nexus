@@ -6,7 +6,7 @@ import bmesh
 import numpy as np
 from bastion import frame
 from body import NAMES
-from forge import squares
+from forge import noise, squares
 from mathutils.bvhtree import BVHTree
 from tailor import AHEAD, UP, Outfit, folds, unit, unrolled
 from wardrobe import ARMS, ROUND, bare, mantle, pipe
@@ -52,6 +52,45 @@ def boulder(
         coat, spots, [np.array(inner), np.array(quads)], bone,
         edge=np.array(edge), tone=chance.random(), **where,
     )  # fmt: skip
+
+
+def lump(o: Outfit, middle, half, bone=None, seed: int = 0, fine: int = 2) -> None:
+    """A cushion of moss, with smaller ones in it."""
+    made = bmesh.new()
+    bmesh.ops.create_icosphere(made, subdivisions=fine, radius=1.0)
+    out = np.array([v.co for v in made.verts])
+    faces = np.array([[v.index for v in f.verts] for f in made.faces])
+    made.free()
+    x, y, z = out.T
+    swell = 1 + 0.30 * noise(2.1 * x, 2.1 * y, 2.1 * z, seed=seed)
+    swell += 0.12 * noise(5.2 * x, 5.2 * y, 5.2 * z, seed=seed + 1)
+    spots = np.asarray(middle) + out * swell[:, None] * np.asarray(half, dtype=float)
+    o.add("moss", spots, faces, bone, tone=(seed * 0.37) % 1)
+
+
+def rind(o: Outfit, a, b, bones: tuple[str, str], lift: float, many: int, seed: int) -> None:
+    """Bark around a limb: long plates that end where they like, and dark gaps between them.
+
+    It hangs on the first of `bones`; the second meets it at the joint, where both have skin.
+    """
+    along = unit(np.asarray(b, dtype=float) - a)
+    chance = np.random.default_rng(seed)
+    for i in range(many):
+        middle = 2 * math.pi * (i + chance.uniform(-0.15, 0.15)) / many
+        half = math.pi / many * chance.uniform(0.95, 1.2)
+        low, high = chance.uniform(-0.08, 0.12), chance.uniform(0.80, 0.97)
+        far = lift * chance.uniform(0.75, 1.3)
+        outline = [(low, -0.01), (low + 0.10, 0.9 * far), (0.5, 1.1 * far), (high - 0.12, far)]
+
+        def curl(q, middle=middle, half=half, far=far):  # its long sides go down to the skin
+            return -1.1 * far * np.abs((q[:, 1] - middle) / half) ** 3
+
+        net = o.cuff(
+            "rind", a, b, bones, [*outline, (high, -0.01)], 5, (middle - half, middle + half),
+            ripple=curl, bone=bones[0], tone=chance.random(),
+        )  # fmt: skip
+        away = np.linalg.norm(np.cross(net - a, along), axis=-1).max()
+        assert away < 0.26, f"bark {away:.2f} m away from {bones[0]}"
 
 
 def shared(o: Outfit, first: int, **bones: float) -> None:
@@ -259,19 +298,11 @@ def mossback(o: Outfit, _hands: dict) -> None:
     for k, s in enumerate("lr"):
         out = 1 if s == "l" else -1
         elbow, wrist = j[f"lowerarm.{s}"], j[f"hand.{s}"]
-        rim = [(0, 0.01), (0.1, 0.050), (0.5, 0.062), (0.95, 0.048), (1, 0.01)]
-        o.cuff("trunk", elbow, elbow + (wrist - elbow) * 0.90, (f"lowerarm.{s}",), rim, 11)
+        fore = f"lowerarm.{s}", f"upperarm.{s}"
+        rind(o, elbow - 0.06 * (wrist - elbow), wrist, fore, 0.056, 7, 20 + k)
         bare(o, "knag", f"hand.{s}", 0.10, 0.012)
         knee, foot = j[f"lowerleg.{s}"], j[f"foot.{s}"]
-        rim = [(0, 0.01), (0.12, 0.060), (0.35, 0.068), (0.7, 0.054), (1, 0.062), (1, 0.01)]
-        o.cuff(
-            "trunk",
-            knee + (foot - knee) * 0.10,
-            knee + (foot - knee) * 0.90,
-            (f"lowerleg.{s}",),
-            rim,
-            11,
-        )
+        rind(o, knee, foot, (f"lowerleg.{s}", f"upperleg.{s}"), 0.060, 8, 24 + k)
         toes = (foot + j[f"toes.{s}"]) / 2 * [1, 0, 1]
         boulder(
             o, "trunk", toes + [0.01 * out, 0.052, 0], (0.080, 0.056, 0.155), None, f"foot.{s}", k
@@ -281,7 +312,7 @@ def mossback(o: Outfit, _hands: dict) -> None:
             boulder(o, "bone", tip, (0.017, 0.019, 0.045), None, f"toes.{s}", 4 + i)
         first = len(o.parts)
         top = j[f"upperarm.{s}"] + [0.030 * out, 0.055, -0.015]
-        boulder(o, "mossy", top, (0.128, 0.098, 0.130), None, None, 6 + k)
+        lump(o, top, (0.138, 0.104, 0.138), None, 6 + k, 3)
         weeds(o, top + [0.08 * out, -0.02, 0.0], [out, 0, 0.1], 0.24, 0.11, "chest", 8 + k, 5)
         shared(o, first, **{f"shoulder_{s}": 0.5, f"upperarm_{s}": 0.5})
     # A hill grows on its back, with mushrooms that shine at night.
@@ -289,7 +320,7 @@ def mossback(o: Outfit, _hands: dict) -> None:
         (0.0, 1.475, -0.165, 0.185, 0.125, 0.120), (0.125, 1.345, -0.195, 0.120, 0.120, 0.085),
         (-0.130, 1.330, -0.190, 0.115, 0.125, 0.085), (0.0, 1.235, -0.185, 0.120, 0.100, 0.070),
     )):  # fmt: skip
-        boulder(o, "mossy", (x, y, z), half, None, "chest", 12 + i)
+        lump(o, (x, y, z), half, "chest", 12 + i, 3 if i == 0 else 2)
     mantle(o, [(0.165, 0.20, 0.044, 16), (0.115, 0.17, 0.040, 13)], "weed", 5)
     for x, y, z, size in (
         (0.05, 1.605, -0.170, 1.3), (-0.045, 1.600, -0.205, 0.9), (0.155, 1.470, -0.215, 1.1),
@@ -373,7 +404,7 @@ def club(o: Outfit) -> None:
     ]
     pipe(o, "horn", line, [0.022, 0.026, 0.038, 0.060], "handslot.r", 8, tone=0.3)
     head = fist + up * 0.66
-    boulder(o, "mossy", head, (0.125, 0.150, 0.118), turn, "handslot.r", 3)
+    lump(o, head, (0.125, 0.150, 0.125), "handslot.r", 3)
     for i in range(5):  # its fingers hold the stone
         a = 2 * math.pi * i / 5 + 0.3
         out = ahead * math.cos(a) + flat * math.sin(a)

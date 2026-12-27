@@ -4,7 +4,7 @@ import math
 
 import bpy
 import numpy as np
-from forge import Array, Heap, mesh, noise, paint, squares, tube
+from forge import Array, Heap, mesh, noise, paint, smooth, squares, tube
 
 GOLDEN = math.pi * (3 - math.sqrt(5))
 
@@ -377,7 +377,7 @@ def fallen(name: str, seed: int, leaf, many: int = 7):
 
 
 def mushroom(name: str, seed: int, light):
-    """A stalk and a cap that shines."""
+    """A stalk, and a round cap that shines at its rim. `light` is the paint of the cap."""
     chance = np.random.default_rng(seed)
     pale = paint("plain", one=(0.42, 0.38, 0.30), two=(0.30, 0.26, 0.20))
     angle = np.arange(9) * 2 * math.pi / 9
@@ -385,13 +385,18 @@ def mushroom(name: str, seed: int, light):
     both = Heap()
     for rows, mark in (
         (((0.030, 0.0), (0.020, 0.10), (0.018, 0.17)), 0),
-        (((0.020, 0.150), (0.085, 0.150), (0.075, 0.185), (0.045, 0.215), (0.004, 0.225)), 1),
-    ):
+        (
+            ((0.020, 0.145), (0.086, 0.135), (0.088, 0.155), (0.076, 0.200), (0.050, 0.238),
+             (0.022, 0.256), (0.002, 0.260)),
+            1,
+        ),
+    ):  # fmt: skip
         points = np.concatenate([r * ring + [0.12 * z, 0, z] for r, z in rows])
         both.add(
             points + chance.normal(0, 0.002, points.shape),
             squares(len(rows), 9, ring=True),
             mark=float(mark),
+            edge=np.repeat([smooth(0.260, 0.150, z) for _, z in rows], 9),
         )
     made = both.done(name, light, show=False)
     made.data.materials.append(pale)

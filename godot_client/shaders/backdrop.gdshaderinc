@@ -3,7 +3,7 @@
 
 uniform sampler2D world : filter_linear_mipmap, repeat_disable;
 uniform vec2 size; // of the picture, in world units
-uniform sampler2D notes : filter_linear, repeat_disable; // sun, wind, water: see art/finish.py
+uniform sampler2D notes : filter_linear, repeat_disable; // sun, wind, water, and how much of that falls: see art/finish.py
 uniform sampler2D pattern : filter_linear_mipmap, repeat_enable; // blue and alpha: noise
 #ifdef TALL
 uniform sampler2D height : filter_linear, repeat_disable;
@@ -20,18 +20,20 @@ uniform float worn = 0.0; // share of its health that is gone
 const float HIGHEST = 12.0;
 const float PITCH = 0.87;
 
-vec3 flowing(vec2 uv, float water, float sun) {
+vec3 flowing(vec2 uv, float water, float falls, float sun, vec2 right, vec2 down) {
 	// Two copies of the picture slide downstream, and each is faded out before it jumps back.
-	float falls = smoothstep(0.55, 0.9, water);
-	vec2 way = mix(vec2(0.70, 0.54) * 0.55, vec2(0.05, 1.0) * 1.3, falls) / size;
-	float time = TIME * mix(0.55, 1.1, falls);
-	float one = fract(time), two = fract(time + 0.5);
-	vec3 waves = mix(texture(world, uv - way * (one - 0.5)).rgb, texture(world, uv - way * (two - 0.5)).rgb, abs(1.0 - 2.0 * one));
+	vec2 way = mix(vec2(0.35, 0.27) * 0.55, vec2(0.02, 0.4), falls) / size;
+	float one = fract(TIME * 1.1), two = fract(TIME * 1.1 + 0.5);
+	vec3 waves = mix(textureGrad(world, uv - way * (one - 0.5), right, down).rgb, textureGrad(world, uv - way * (two - 0.5), right, down).rgb, abs(1.0 - 2.0 * one));
+	vec2 p = uv * size;
+	if (falls > 0.0) { // strands of foam rush down, some faster than others
+		float strand = 0.6 * texture(pattern, vec2(p.x * 0.31, p.y * 0.050 - 0.105 * TIME)).a + 0.4 * texture(pattern, vec2(p.x * 0.83 + 0.4, p.y * 0.085 - 0.190 * TIME)).b;
+		waves = mix(waves, waves * (0.55 + 0.9 * strand) + 0.55 * (0.4 + 0.6 * sun) * smoothstep(0.52, 0.80, strand), falls);
+	}
 	if (falls > 0.99) return waves;
 	// The river: its depth is the same picture without detail, and of its waves mostly the light ones stay.
-	vec3 deep = texture(world, uv, 3.5).rgb;
+	vec3 deep = textureGrad(world, uv, right * 11.0, down * 11.0).rgb;
 	vec3 crest = waves - deep;
-	vec2 p = uv * size;
 	vec2 q = vec2(dot(p, vec2(0.79, 0.61)), dot(p, vec2(-0.61, 0.79))); // along the river and across
 	vec2 bend = texture(pattern, q * vec2(0.021, 0.034) - vec2(0.012, 0.0) * TIME).ba - 0.5;
 	float a = texture(pattern, q * vec2(0.060, 0.105) - vec2(0.034, 0.004) * TIME + 0.045 * bend).r;
@@ -39,7 +41,7 @@ vec3 flowing(vec2 uv, float water, float sun) {
 	float net = pow(1.0 - 0.5 * (a + b), 2.5) * (0.35 + smoothstep(-0.25, 0.35, bend.x)); // light on the bottom, in lines
 	vec3 river = deep * (1.12 + 0.5 * bend.y) + max(crest, 0.0) * 1.2 + min(crest, 0.0) * 0.3;
 	river += (0.3 + 0.7 * sun) * vec3(0.09, 0.22, 0.20) * net;
-	return mix(waves, river, smoothstep(0.2, 0.45, water) * (1.0 - falls));
+	return mix(waves, river, smoothstep(0.4, 0.9, water) * (1.0 - falls));
 }
 
 #ifdef FALLS
@@ -64,11 +66,13 @@ vec3 battered(vec3 color, vec2 p, float wall) {
 #endif
 
 vec3 painted(vec2 uv) {
-	vec3 note = texture(notes, uv).rgb;
+	vec4 note = texture(notes, uv);
 	vec2 p = uv * size;
 	float gust = sin(TIME * 0.9 + p.x * 0.35 + p.y * 0.22);
 	uv += note.g * vec2(gust * 0.045 + 0.018 * sin(TIME * 3.1 + p.x * 2.7 + p.y * 1.9), 0.014 * sin(TIME * 2.3 + p.x * 1.7)) / size;
-	vec3 color = note.b > 0.08 ? mix(texture(world, uv).rgb, flowing(uv, note.b, note.r), smoothstep(0.08, 0.3, note.b)) : texture(world, uv).rgb;
+	vec2 right = dFdx(uv), down = dFdy(uv); // inside the condition they are wrong at its edge
+	vec3 color = texture(world, uv).rgb;
+	if (note.b > 0.15) color = mix(color, flowing(uv, note.b, smoothstep(0.4, 0.9, note.a), note.r, right, down), smoothstep(0.15, 0.6, note.b));
 	// Shadows of clouds drift over the land.
 	return color * (1.0 - 0.20 * smoothstep(0.50, 0.68, texture(pattern, p * 0.0075 + vec2(0.0035, 0.002) * TIME).b));
 }

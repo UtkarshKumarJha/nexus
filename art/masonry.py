@@ -67,6 +67,7 @@ class Style:
         self.lamp = paint(
             "plain", glow=1.0, one=(1.0, 0.40, 0.09), two=(1.0, 0.50, 0.15), shine=3.0
         )
+        self.coals = paint("coals", bump=0.03, glow=1.0)
         self.cloth = paint("banner", bump=0.004, through=0.18, field_=cloth[0], sign=cloth[1])
 
 
@@ -776,7 +777,7 @@ def brazier(at: Array, style: Style, power: float = 60) -> None:
         style.iron,
         20,
     ).location = at
-    spun("coals", [(0.31, 0.95), (0.18, 1.02), (0.0, 1.05)], style.lamp, 14).location = at
+    spun("coals", [(0.31, 0.95), (0.18, 1.02), (0.0, 1.05)], style.coals, 14).location = at
     lamp(at + [0, 0, 1.45], style, power, 0.2, (1.0, 0.50, 0.17))
 
 

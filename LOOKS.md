@@ -2,7 +2,24 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the same moss and leaves on the map of 3v3.
+**Next:** the map of 3v3 with the moss and fallen leaves of the duel, glowing coals in the bowls of both maps, and mushrooms with round caps. The scripts are ready, the painting is not done. Then new pictures in the README.
+
+## 0.11.26 - 27 December 2026: the creature of the jungle, water that falls, vines, and fire
+
+**Characters**
+- **The Mossback is made of bark and moss.** It had smooth green lumps on its shoulders and pipes for arms and legs. Now cushions of moss grow on it, and plates of split bark with moss and lichen lie around its limbs.
+- **Dark clothes stay dark.** A grey film lay over legs, robes and boots at their edges.
+
+**The maps**
+- **Water falls.** The waterfalls stood nearly still, with a jagged line along their upper edge and around each rock. Now strands of foam rush down, and the rocks stand clean in them.
+
+**Abilities and buildings**
+- **Willow's snare is a thicket of thorny vines.** They break through the pavement, wind around the victim in both directions, and have leaves and thorns. Before, it was a ring of thick green spikes.
+- **Flames lick and tear.** On burning towers and bases they looked like dripping wax.
+- **The crystal of the red base has facets.** It was one flat red.
+- No black specks any more where fire or fighters stand close to a building.
+
+![The Mossback, the waterfall, the snare and a burning base: before on the left, now on the right](docs/images/looks/0.11.26.webp)
 
 ## 0.11.24 - 27 December 2026: moss, fallen leaves, clean edges, and a crest for the winner
 

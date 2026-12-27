@@ -21,6 +21,15 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.26 - 2026-12-27: the creature of the jungle, water that falls, vines, and fire
+
+- **A new Mossback** (`lump` and `rind` in `creatures.py`, the paints `moss` and `rind`).
+- **River and waterfall have a value each.** One number said both what is water and how fast it falls, so every rim of a waterfall was drawn as river. `notes.png` has a fourth channel for what falls. The speed also depended on that number while the clock ran, which made the edge more jagged the longer the client was open.
+- **Heights in the finer packing.** `height.png` keeps its value in red only, and Godot then packs it with eight steps for each block instead of four, at the same size. A second look at the picture that evened out the steps is gone.
+- **Flames** are bent and torn by noise that rises through them (`flame.gdshader`). Those of the bowls stand before the rim, which cut them off.
+- **Vines instead of thorns** for whoever is held (`Shapes.thorns`), one mesh for all heroes.
+- **Ready for the next painting of the maps, not painted yet:** glowing coals in the bowls (`coals` in `paint.osl`), mushrooms with round caps and spots (`cap`), and the moss of the duel for 3v3.
+
 ### 0.11.25 - 2026-12-27: dying costs time, going home is quick
 
 - **A dead hero comes back after 20 s** (8 before), and 2 s more for every level after the first, as it was.

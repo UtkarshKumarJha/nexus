@@ -142,6 +142,32 @@ shader bark(
 }
 
 // Leaves and blades of grass. `shade` is 0 deep in a crown and 1 at its outside, `way` runs along a blade.
+shader rind(
+	color dark = color(0.014, 0.010, 0.007), color bright = color(0.205, 0.140, 0.090), float moss = 0.18,
+	vector cell = 0, float tone = 0.5,
+	output color Col = 0, output float Rough = 0.9, output float Height = 0, output color Glow = 0, output float Dye = 0
+) { // plates of bark, see `rind` in creatures.py: cell is the way along the limb and around it
+	point q = point(cell[0] * 1.6 + tone * 30, cell[1] * 3.4, tone * 50);
+	float rib = ridge(q + 0.12 * fbm(q * 3, 3), 5);
+	float gap = ramp(0.045, 0.0, fabs(fbm(point(cell[0] * 6 + tone * 9, cell[1] * 1.2, tone * 20), 3)));
+	Col = mix(dark, bright * (0.75 + 0.5 * tone), clamp(0.22 + 1.1 * rib + 0.5 * fbm(P * 34, 3), 0, 1)) * (1 - 0.65 * gap);
+	Col = mix(Col, color(0.27, 0.31, 0.22), 0.6 * ramp(0.20, 0.27, fbm(P * 15 + 40, 5))); // lichen
+	float tuft = cushion(P * 4);
+	float green = ramp(0.50, 0.58, 0.42 * N[2] + moss + 0.55 * fbm(P * 6 + 3, 4) + 0.3 * tuft);
+	Col = mix(Col, moss_color(P * 6) * (0.8 + 1.5 * tuft), green);
+	Height = 1.4 * rib - 1.2 * gap + green * (0.5 + tuft);
+}
+
+shader moss(
+	float tone = 0.5,
+	output color Col = 0, output float Rough = 1, output float Height = 0, output color Glow = 0, output float Dye = 0
+) {
+	float tuft = cushion(P * 3.4), small = fbm(P * 120, 3);
+	Col = moss_color(P * 6 + tone * 9) * clamp(0.85 + 2.0 * tuft + 0.7 * small, 0.15, 2.6);
+	Col = mix(Col, color(0.21, 0.23, 0.045), 0.6 * ramp(0.14, 0.34, tuft + 0.3 * small)); // young tips
+	Height = 1.5 * tuft + 0.5 * small;
+}
+
 shader leaf(
 	color deep = color(0.020, 0.055, 0.012), color fresh = color(0.12, 0.21, 0.035), color dry = color(0.30, 0.20, 0.05), float drying = 0.06,
 	color other = color(1, 1, 1), float tone = 0.5, float shade = 0.7,
@@ -161,6 +187,26 @@ shader plain(
 	float n = fbm(P * grain, 5);
 	Col = mix(one, two, clamp(0.5 + 1.2 * n + 0.6 * (tone - 0.5), 0, 1));
 	Rough = clamp(rough + 0.25 * n, 0.05, 1); Height = n; Glow = Col * shine;
+}
+
+shader coals(
+	output color Col = 0, output float Rough = 0.9, output float Height = 0, output color Glow = 0
+) { // black lumps in the bowl of a fire, and the heat between them
+	float gap, who; cells(P * 11 + 0.5 * fbm(P * 16, 3), gap, who);
+	float breath = ramp(-0.12, 0.22, fbm(P * 5, 3)), heat = ramp(0.10 + 0.16 * breath, 0.0, gap);
+	Col = color(0.010, 0.008, 0.007) * (0.5 + who);
+	Glow = color(1.0, 0.13, 0.008) * (0.45 * who * who * breath + (0.35 + 0.9 * breath) * heat) + color(1.0, 0.45, 0.08) * heat * heat * breath;
+	Height = gap;
+}
+
+shader cap(
+	color skin = color(0.02, 0.10, 0.11), color light = color(0.25, 0.95, 0.70), float edge = 0,
+	output color Col = 0, output float Rough = 0.35, output float Height = 0, output color Glow = 0
+) { // a mushroom's: edge is 0 at its top and 1 at its rim, where the light comes from below
+	float gap, who; cells(P * 24, gap, who);
+	float spot = ramp(0.42, 0.62, gap) * ramp(1.0, 0.7, edge);
+	Col = mix(skin * (1.5 - 0.9 * edge), light * 0.55, spot);
+	Glow = light * (0.50 * ramp(0.45, 1.0, edge) + 0.16 * spot);
 }
 
 shader slate(

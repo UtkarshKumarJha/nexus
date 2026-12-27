@@ -195,7 +195,7 @@ func _build_wounds(fires: Array[Vector3], smoke: Vector3, size: float) -> void:
 	var flame := QuadMesh.new()
 	flame.size = Vector2(1.0, 1.7) * size
 	flame.center_offset = Vector3(0, 0.62, 0) * size
-	_fires = _several(flame, Shapes.paint(Backdrop.FLAME, {"fire": Backdrop.FIRE, "soot": 0.7}), fires)
+	_fires = _several(flame, Shapes.paint(Backdrop.FLAME, {"fire": Backdrop.FIRE, "pattern": PATTERN, "soot": 0.7}), fires)
 	var puffs: Array[Vector3] = []
 	puffs.resize(12)
 	puffs.fill(smoke)
