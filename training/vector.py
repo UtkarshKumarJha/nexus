@@ -19,6 +19,7 @@ from environment.rewards import (
     ACHIEVEMENTS,
     HINTS,
     PARTS,
+    PRICES,
     abilities,
     compete,
     following_up,
@@ -98,6 +99,7 @@ class Matches:
         self.discount, self.rewards = discount, rewards
         self.home = 0.0  # reward for each second at home, for beginners: training/run.py
         self.on_time = 1.0  # what a win on time is worth, if a destroyed base is worth 1
+        self.kill = PRICES[ACHIEVEMENTS.index("kills")]  # points, on trial in training
         self.players = np.tile(np.array(players, np.int64), self.config.heroes_per_team)
         self._seeds = np.random.default_rng(seed)
 
@@ -143,6 +145,7 @@ class Matches:
             int(self.rewards),
             self.home,
             self.on_time,
+            self.kill,
             self.reward_parts,
             self.stats,
         )
@@ -219,6 +222,7 @@ def _play(
     rewards: int,
     home: float,
     on_time: float,
+    kill: float,
     parts: Array,
     stats: Array,
 ) -> None:
@@ -237,6 +241,7 @@ def _play(
             rewards,
             home,
             on_time,
+            kill,
             parts[i],
             stats[i],
         )
@@ -265,6 +270,7 @@ def _play_one(
     rewards: int,
     home: float,
     on_time: float,
+    kill: float,
     parts: Array,
     stats: Array,
 ) -> tuple[Outcome, int]:
@@ -292,7 +298,7 @@ def _play_one(
         shields[:] = units["shield"][:seats]
         outcome, used = advance(units, projectiles, wave, commands, events, rules, tick)
         record(units, commands, events, used, rules, stats)
-        points(units, events, used, rewards == Rewards.STAKES, earned)
+        points(units, events, used, rewards == Rewards.STAKES, earned, kill)
         if rewards == Rewards.CAREFUL:
             abilities(units, events, used, rules, tick, shields, earned)
         pushing(units, events, used, own)

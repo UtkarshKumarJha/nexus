@@ -93,7 +93,14 @@ def reward(
 
 
 @njit(cache=True)
-def points(entities: Records, events: Records, used: int, losses: bool, earned: Parts) -> None:
+def points(
+    entities: Records,
+    events: Records,
+    used: int,
+    losses: bool,
+    earned: Parts,
+    kill: float = PRICES[3],
+) -> None:
     """Add what each hero achieved in one tick to `earned`, shape (hero, achievement).
 
     Buildings pay the whole team. A minion pays whoever killed it, a hero also those who helped.
@@ -121,7 +128,7 @@ def points(entities: Records, events: Records, used: int, losses: bool, earned: 
             if by_hero and victim["kind"] == Kind.MINION:
                 earned[source, 4] += POINT * PRICES[4]
             elif by_hero:
-                earned[source, 3] += POINT * PRICES[3]
+                earned[source, 3] += POINT * kill
                 helpers = 0
                 for hero in range(heroes):
                     ally = entities[hero]

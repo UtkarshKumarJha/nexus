@@ -7,7 +7,7 @@ import pytest
 from agents.arena import play_match
 from agents.scripted import pusher, random
 from environment.parallel import NexusLane
-from environment.rewards import PARTS
+from environment.rewards import PARTS, POINT
 from simulation import Kind, MatchConfig, Outcome, Team, new_match
 from training.vector import Matches, Player, Rewards
 
@@ -148,3 +148,19 @@ def test_a_win_on_time_can_be_worth_less_than_a_destroyed_base(bases_stand: bool
     assert matches.outcomes[0] == Outcome.BLUE_WIN
     worth = 0.5 if bases_stand else 1.0
     assert matches.reward_parts[0, :, 0].tolist() == [worth, -worth]
+
+
+def test_a_kill_can_pay_less_and_then_costs_the_victim_less() -> None:
+    players = [(Player.HUNTER, Player.IDLE)]
+    usual, cheap = (Matches(players, seed=4, config=SHORT, rewards=Rewards.CAREFUL) for _ in "ab")
+    cheap.kill, nothing, difference = 2.0, np.zeros((1, 2, 3), np.int64), np.zeros((2, len(PARTS)))
+    for matches, sign in ((usual, 1.0), (cheap, -1.0)):
+        units = matches.entities[0]
+        units["x"][:2], units["y"][:2], units["hp"][1] = [-4.5, -2.5], 0.0, 1.0
+        for _ in range(10):  # 2 seconds
+            matches.step(nothing)
+            difference += sign * matches.reward_parts[0]
+        assert units["kills"][0] == 1
+    column = PARTS.index("deaths")  # where `kills` stand when points are paid
+    assert difference[:, column].tolist() == pytest.approx([3.0 * POINT, -3.0 * POINT])
+    assert np.count_nonzero(np.round(difference, 9)) == 2
