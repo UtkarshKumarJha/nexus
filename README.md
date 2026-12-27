@@ -2,6 +2,8 @@
 
 # NEXUS
 
+![Kestrel, Bastion and Willow before the castle of the blue team](docs/images/title.webp)
+
 **An original MOBA that artificial agents learn to play, on an ordinary laptop.**
 
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
@@ -25,9 +27,11 @@ One against one is the focus now. A larger map for teams of up to five exists as
 
 ## Watch an agent grow up
 
-![Four ages of the same agent at the same moment of a match](docs/images/learning.webp)
+![Four ages of the same agent in the same seconds of a match](docs/images/learning.webp)
 
-The same agent at four ages, against the same bot, at the same moment of the match. Untrained, it stands around. After 50 updates of its network it hides at home. After 250 it holds the lane. After 750 it fights for it. (Recorded with an earlier look of the game.)
+Today's best agent at four ages, against the hunter, in the same six seconds of the match. Untrained, it walks around at home while its base burns. After 50 updates of its network it fights at the bridge, and has died three times. After 250 it holds the bridge, but it has died four times. After 750 it has died twice, but the red tower has fallen, and it walks on into the red half.
+
+The curve and the table are from three agents before it, who learned a simpler game:
 
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="docs/images/learning-curve-dark.svg">
@@ -93,8 +97,8 @@ The rules, the code, the shaders, the painted worlds and all characters are orig
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/fog.webp" alt="The same moment as the blue team sees it: the red half lies in the dark, and two enemies are out of sight"><br><b>Fog of war.</b> The same moment through the eyes of the blue team. Hidden enemies are never sent to your screen.</td>
-<td width="50%"><img src="docs/images/team-fight.webp" alt="A red Willow stands in a garden that heals it, while a blue Kestrel shoots and soldiers strike"><br><b>Three heroes.</b> Willow lets a garden grow on the bridge that heals its team. Kestrel shoots into it.</td>
+<td width="50%"><img src="docs/images/fog.webp" alt="The same moment as the blue team sees it: the red half lies in the dark, and one enemy is out of sight"><br><b>Fog of war.</b> The same moment through the eyes of the blue team. Hidden enemies are never sent to your screen.</td>
+<td width="50%"><img src="docs/images/team-fight.webp" alt="A blue Willow stands in its garden while red spears rain down, between two giants of the jungle"><br><b>Three heroes.</b> The blue Willow heals in its garden, and the red Kestrel lets spears rain into it. The giants of the jungle look on.</td>
 </tr>
 </table>
 

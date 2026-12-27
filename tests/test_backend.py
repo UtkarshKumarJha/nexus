@@ -186,3 +186,12 @@ def test_spectators_see_what_heroes_are_doing_but_players_only_their_own_team() 
     assert [unit["doing"] for unit in mine["units"][:2]] == [blue_doing, None]
     shown.commands["action"][0] = Action.ABILITY_2
     assert snapshot(shown)["units"][0]["doing"]["action"] == "Slipstep"
+
+
+def test_a_stun_is_told_apart_from_a_root() -> None:
+    names = ("random", "random")
+    shown = LiveMatch(names, tuple(map(controller, names)), 0, MatchConfig(waves_at_once=0))
+    shown.match.entities["stunned_until"][0] = shown.match.tick + 20
+    shown.match.entities["rooted_until"][1] = shown.match.tick + 30
+    waits = [(unit["stunned"], unit["held"]) for unit in snapshot(shown)["units"][:2]]
+    assert waits == [(1.0, 0.0), (0.0, 1.5)]

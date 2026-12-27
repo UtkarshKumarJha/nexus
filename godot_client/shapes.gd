@@ -189,6 +189,45 @@ static func thorns() -> ArrayMesh:
 	return made.commit()
 
 
+## Three sparks that chase each other around the head of somebody who is stunned. All light is bright in
+## the middle and fades out to the sides.
+static func whirl() -> ArrayMesh:
+	const STEPS := 9
+	const BRIGHT := Color(1.0, 0.95, 0.75)
+	const WARM := Color(1.0, 0.6, 0.15)
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var put := func(spot: Vector3, color: Color, bright: float) -> void:
+		made.set_color(Color(color, bright))
+		made.add_vertex(spot)
+	for i in 3:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 3)
+		for k in STEPS:
+			var ends: Array = [k, k + 1].map(func(step: int) -> Array:
+				var share := step / float(STEPS)
+				return [way.rotated(Vector3.UP, -1.9 * share), 0.13 * (1.0 - share), BRIGHT.lerp(WARM, minf(3.0 * share, 1.0)), 1.0 - share])
+			for up: bool in [true, false]:  # seen from the side and from above
+				for side in [-1, 1]:
+					for corner: Array in [[0, 0], [1, 0], [1, side], [0, 0], [1, side], [0, side]]:
+						var end: Array = ends[corner[0]]
+						put.call(end[0] * 0.58 + (Vector3.UP if up else end[0]) * end[1] * corner[1], end[2], 0.0 if corner[1] else end[3])
+		var ahead := way.cross(Vector3.UP)
+		for plane: Array in [[way, Vector3.UP], [Vector3.UP, ahead], [ahead, way]]:  # a glint from every side
+			for turned: Array in [plane, [plane[1], plane[0]]]:
+				for tip: Vector3 in [turned[0] * 0.34, turned[0] * -0.34]:
+					for side: Vector3 in [turned[1] * 0.1, turned[1] * -0.1]:
+						put.call(way * 0.58, Color.WHITE, 1.0)
+						put.call(way * 0.58 + tip, BRIGHT, 0.0)
+						put.call(way * 0.58 + side, BRIGHT, 0.0)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glow.vertex_color_use_as_albedo = true
+	made.set_material(glow)
+	return made.commit()
+
+
 ## A round bed: ferns and grass, and blossoms between them.
 static func flowers(radius: float) -> ArrayMesh:
 	var made := SurfaceTool.new()

@@ -1,5 +1,6 @@
 extends SceneTree
-## A nexus falls: the camera goes there, it bursts, and only then the result covers the picture.
+## The title gives way to the match. Then a nexus falls: the camera goes there, it bursts, and only
+## then the result covers the picture.
 
 
 func _initialize() -> void:
@@ -7,6 +8,7 @@ func _initialize() -> void:
 	main.get_node("Connection").set_script(load("res://tests/silent_connection.gd"))
 	root.add_child(main)
 	await process_frame
+	var title: WeakRef = weakref(main.title)
 	var lines := FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]).split("\n", false)
 	for line in lines:
 		main.receive(JSON.parse_string(line))
@@ -25,6 +27,10 @@ func _initialize() -> void:
 		await process_frame
 	if steps != ["gone", "burst in the middle", "result"]:
 		printerr("the end went like this: %s" % [steps])
+		return quit(1)
+	var panels := [main.bars, main.get_node("Screen/Sheet")].map(func(panel: CanvasItem) -> Color: return panel.modulate)
+	if title.get_ref() or panels != [Color.WHITE, Color.WHITE]:
+		printerr("the title is still there, or the panels are not: %s" % [panels])
 		return quit(1)
 	print("the end works")
 	quit()

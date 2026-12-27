@@ -2,7 +2,8 @@
 
 blender -b --factory-startup --python art/icons.py -- godot_client/assets/panels [NAME ...]
 
-With names it only shows those, in tries.webp.
+With names it only shows those, in tries.webp. `Nexus` alone is the sign of the game itself, in
+icon.webp.
 """
 
 import math
@@ -523,6 +524,42 @@ def recall():
         )
 
 
+def nexus():
+    """The heart of a base: a crystal over its bowl, held by four horns of gold."""
+    chance = np.random.default_rng(4)
+    turn = np.arange(6) * math.tau / 6 + chance.uniform(-0.15, 0.15, 6)
+    belt = [
+        np.stack([far * np.cos(turn), far * np.sin(turn), 0 * turn + up], 1)
+        for far, up in ((0.40, -0.10), (0.36, 0.42))
+    ]
+    points = np.concatenate([[[0.02, 0, -0.72]], *belt, [[-0.03, 0, 1.06]]])
+    lights = (0.04, 0.45, 1.3)
+    glass = [stuff((0.03, 0.20 + 0.12 * g, 0.95), 0.08, 0.0, g) for g in lights]
+    for i in range(6):
+        j = (i + 1) % 6
+        rows = [0, 1 + j, 1 + i], [1 + i, 1 + j, 7 + i], [1 + j, 7 + j, 7 + i], [7 + i, 7 + j, 13]
+        for k, face in enumerate(rows):
+            forge.mesh("facet", points[face], np.arange(3)[None], glass[(2 * i + k) % 3])
+    for side in (-1, 1):
+        for front in (-1, 1):
+            t = np.linspace(0, 1, 30)
+            way = np.array([side * 0.80, front * 0.5, 0.0])
+            path = way * (0.62 + 0.55 * np.sin(2.3 * t) - 0.30 * t)[:, None]
+            path[:, 2] = -0.92 + 1.55 * t
+            pipe(path, 0.115 * (1 - t) ** 0.6 + 0.008, gold(), 10)
+    # The bowl lies a little tilted, so that one looks into it.
+    turn = np.linspace(0, math.tau, 65)
+    lying = np.stack([np.cos(turn), np.sin(turn), 0.30 * np.sin(turn)], 1)
+    pipe(0.74 * lying + [0, 0, -0.84], 0.08, gold(), 12)
+    pipe(0.90 * lying + [0, 0, -0.96], 0.11, stuff((0.20, 0.21, 0.24), 0.6), 12)
+    pool = 0.70 * lying[:-1] + [0, 0, -0.84]
+    forge.mesh("pool", pool, np.arange(64)[None], stuff((0.08, 0.38, 1.0), glow=1.6))
+    for _ in range(5):
+        a = chance.uniform(0, math.tau)
+        spot = np.array([0.62 * math.cos(a), -0.3, 0.2 + 0.75 * math.sin(a)])
+        streak(spot - [0, 0, 0.09], spot + [0, 0, 0.09], 0.022, stuff((0.5, 0.8, 1.0), glow=8))
+
+
 # The name of the ability, how it is made, and the colour behind it.
 SCENES = {
     "Lance": (lance, (0.05, 0.16, 0.36)),
@@ -566,7 +603,7 @@ def lamps(colour) -> None:
         bpy.context.scene.collection.objects.link(thing)
 
 
-def shown(name: str, raw: Path) -> Array:
+def shown(name: str, raw: Path, side: int = SIDE) -> Array:
     scene, colour = SCENES[name]
     forge.studio(4, 48)
     view = bpy.context.scene
@@ -577,7 +614,7 @@ def shown(name: str, raw: Path) -> Array:
     camera = view.camera
     camera.data.type, camera.data.angle = "PERSP", 2 * math.atan(ROOM / 2 / 7.0)
     camera.location, camera.rotation_euler = (0, -7, 0), (math.pi / 2, 0, 0)
-    view.render.resolution_x = view.render.resolution_y = SIDE * FINE
+    view.render.resolution_x = view.render.resolution_y = side * FINE
     view.render.filepath = str(raw)
     bpy.ops.render.render(write_still=True)
     found = read(raw)
@@ -585,14 +622,16 @@ def shown(name: str, raw: Path) -> Array:
     body = found["Combined"]
     bright = next(v for k, v in found.items() if k.startswith("Emi"))[..., :3]
     # Behind it: light from the middle that breaks into rays, and darkness at the edge.
-    line = np.linspace(-1, 1, SIDE * FINE)
+    line = np.linspace(-1, 1, side * FINE)
     x, z = np.meshgrid(line, -line)
     far, turn = np.hypot(x, z), np.arctan2(z, x)
     rays = fbm(2.2 * np.cos(turn), 2.2 * np.sin(turn), 0.35 * far, octaves=4, seed=7)
     behind = np.array(colour) * (1.25 * np.exp(-2.2 * far**2) * (1 + 1.3 * rays) + 0.10)[..., None]
     picture = behind * (1 - body[..., 3:]) + body[..., :3]
     for reach, share in ((3, 0.16), (9, 0.16), (26, 0.20)):
-        picture = picture + share * np.stack([blur(bright[..., i], reach) for i in range(3)], -1)
+        picture = picture + share * np.stack(
+            [blur(bright[..., i], reach * side // SIDE) for i in range(3)], -1
+        )
     picture = picture * (1 - 0.55 * smooth(0.80, 1.35, far))[..., None]
     # Bright light keeps its colour: the strongest channel is held down, and the others with it.
     top = np.maximum(picture.max(-1, keepdims=True), 1e-4)
@@ -606,6 +645,10 @@ def shown(name: str, raw: Path) -> Array:
 def main() -> None:
     folder, *wanted = sys.argv[sys.argv.index("--") + 1 :]
     Path(folder).mkdir(parents=True, exist_ok=True)
+    if wanted == ["Nexus"]:
+        SCENES["Nexus"] = nexus, (0.04, 0.10, 0.26)
+        icon = shown("Nexus", Path(folder) / "raw.exr", 2 * SIDE)
+        return save(Path(folder) / "icon.webp", icon, 92)
     names = wanted or list(SCENES)
     rows = math.ceil(len(names) / COLUMNS)
     sheet = np.zeros((rows * SIDE, COLUMNS * SIDE, 3), np.float32)

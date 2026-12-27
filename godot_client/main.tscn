@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://bars.gd" id="7"]
 [ext_resource type="Script" path="res://sheet.gd" id="8"]
 [ext_resource type="Script" path="res://herald.gd" id="9"]
+[ext_resource type="Script" path="res://title.gd" id="10"]
+[ext_resource type="Texture2D" path="res://assets/title.png" id="11"]
 
 [sub_resource type="CanvasItemMaterial" id="1"]
 blend_mode = 4
@@ -26,6 +28,16 @@ script = ExtResource("5")
 script = ExtResource("3")
 
 [node name="Screen" type="CanvasLayer" parent="."]
+
+[node name="Title" type="TextureRect" parent="Screen"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("11")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("10")
 
 [node name="Bars" type="Control" parent="Screen"]
 layout_mode = 3

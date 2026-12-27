@@ -78,7 +78,7 @@ def bow(o: Outfit, place: np.ndarray, turn: np.ndarray) -> None:
     table[:, NAMES.index("handslot.l")] = np.repeat([1, 0, 0, 1], 4)
     table[:, NAMES.index("handslot.r")] = np.repeat([0, 1, 1, 0], 4)
     o.add("string", at(points), faces, table)
-    o.fingers = o.joint["handslot.r"]
+    o.fingers = o.joint["handslot.r"].copy()  # the joint itself moves to the string
     o.string = turn @ [1, 0, 0]
     o.body.joints[NAMES.index("handslot.r")] = at(middle)
     arrow(o, at(middle), turn @ [1, 0, 0], turn @ [0, 1, 0], "handslot.r")

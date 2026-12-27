@@ -8,6 +8,7 @@ extends Node
 @onready var hud: Control = $Screen/Sheet/View/Hud
 @onready var herald: Node2D = $Screen/Herald
 @onready var speeds: HBoxContainer = $Screen/Speeds
+@onready var title: TextureRect = $Screen/Title
 
 
 func _ready() -> void:
@@ -29,6 +30,9 @@ func receive(message: Dictionary) -> void:
 			world.start(message)
 			hud.start(message)
 			herald.start()
+			if title:
+				title.leave()
+				title = null  # it is only for the first match
 		"snapshot":
 			world.show_snapshot(message)
 			hud.show_snapshot(message)

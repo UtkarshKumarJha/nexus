@@ -116,7 +116,7 @@ CLIPS = {
     },
     "willow": {
         "idle": [("polearm-idle", 0, None, None)],
-        "run": [("run-female", 0, None, None)],
+        "run": [("polearm-run", 0, None, None)],
         "cheer": [("cheer-one-arms", 0, None, None)],
         "death": [("death-b", 0, None, None)],
         "hit": [("hit-head", 0, None, None)],
@@ -153,7 +153,7 @@ CLIPS = {
     },
     "acolyte": {
         "idle": [("polearm-idle", 0, None, None)],
-        "run": [("run-female", 0, None, None)],
+        "run": [("polearm-run", 0, None, None)],
         "cheer": [("cheer-one-arms", 0, None, None)],
         "death": [("death-b", 0, None, None)],
         "hit": [("hit-head", 0, None, None)],

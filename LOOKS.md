@@ -2,7 +2,26 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the same rock and trees for the 3v3 map.
+**Next:** moss with a real edge on slabs and bridges.
+
+## 0.11.23 - 27 December 2026: a title, the large map in rock and leaves, and a stun you can see
+
+**The start**
+- **The game opens with a picture of its own.** Kestrel, Bastion and Willow stand before the castle of blue in the evening sun, under the name in gold. It stays while the client waits for a match, then fades into it. Before, there was the sign of the engine and a dark screen.
+- **The window has a sign of its own:** the crystal of a base between its golden horns.
+
+**The map of 3v3**
+- **The same cliffs, trees and dark ruins** as the duel has since 0.11.22: walls of broken rock, single crowns in many colours, no glow around what has fallen.
+
+**Characters**
+- **Willow and the mages carry their staff in both hands when they run,** pointed ahead. They ran like somebody with empty hands, and a leg stuck out behind the robe.
+- **Kestrel's fingers hold the string.** Between two shots, arrow and string floated above her head.
+- **Who is stunned bends forward, and sparks of light chase each other around the head.** Before, Bastion's hammer let Willow's thorns grow. Thorns now mean one thing only: Willow holds you.
+
+**Panels**
+- The panel says "Stunned" while it lasts.
+
+![The large map, Kestrel's bow and a stun: before on the left, now on the right](docs/images/looks/0.11.23.webp)
 
 ## 0.11.22 - 27 December 2026: cliffs of rock, and a forest of single trees
 

@@ -168,7 +168,7 @@ func _left() -> int:
 func _draw() -> void:
 	_drawn = Time.get_ticks_msec()
 	if status != "":
-		_words(status, size / 2.0, 22, Palette.TEXT)
+		_words(status, Vector2(size.x / 2.0, size.y * 0.9), 22, Palette.TEXT)
 		return
 	_feed.draw(self, Vector2(size.x - MARGIN - 10, MARGIN + 16), time, speed)
 	if not world.whole and world.map:
@@ -312,6 +312,8 @@ func _name_of(hero: Dictionary) -> String:
 
 
 func _doing(hero: Dictionary) -> String:
+	if hero.stunned > 0.0:
+		return "Stunned"
 	if hero.recall > 0.0:
 		return "On the way home"
 	if hero.doing == null:

@@ -14,7 +14,7 @@ from simulation.match import lane_centres
 from simulation.vision import sees, sees_place, sight
 from training.telemetry import STATS
 
-PROTOCOL = 9
+PROTOCOL = 10
 RIVER_SHOWN = 70  # how far the river is described, to both sides of the middle
 
 ABILITIES = {
@@ -155,7 +155,8 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
                 "shield": round(column["shield"][slot], 1)
                 if seconds("shield_until", slot)
                 else 0.0,
-                "held": max(seconds("stunned_until", slot), seconds("rooted_until", slot)),
+                "stunned": seconds("stunned_until", slot),
+                "held": seconds("rooted_until", slot),  # by the feet: it can still fight
                 "back_in": seconds("respawn_at", slot),
                 "recall": seconds("recall_at", slot),  # until it is home, or 0
                 "abilities": [

@@ -122,18 +122,21 @@ func die(pace: float) -> void:
 
 
 ## `twist` turns everything above the hips, to aim at what is not ahead, and `glance` only the head.
-func move(delta: float, twist := 0.0, glance := 0.0) -> void:
+## `hang` bends somebody forward who has lost their senses, up to 1.
+func move(delta: float, twist := 0.0, glance := 0.0, hang := 0.0) -> void:
 	_since_hit += delta
 	advance(delta)
 	_turn(_spine, twist)
 	_turn(_head, glance)
+	_turn(_spine, 0.4 * hang, Vector3.RIGHT)
+	_turn(_head, 0.5 * hang, Vector3.RIGHT)
 
 
-## Around the vertical, with everything that hangs on the bone.
-func _turn(bone: int, angle: float) -> void:
+## Around the vertical or another way, with everything that hangs on the bone.
+func _turn(bone: int, angle: float, around := Vector3.UP) -> void:
 	if absf(angle) > 0.01:
 		var below := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(bone))
-		var up := (below.basis.inverse() * Vector3.UP).normalized()
+		var up := (below.basis.inverse() * around).normalized()
 		_skeleton.set_bone_pose_rotation(bone, Quaternion(up, angle) * _skeleton.get_bone_pose_rotation(bone))
 
 

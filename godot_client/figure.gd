@@ -102,6 +102,8 @@ var _crystal: Node3D
 var _shield: Node3D
 var _power: Node3D
 var _thorns: Node3D
+var _whirl: Node3D
+var _hang := 0.0  ## how far somebody is bent forward who is stunned
 var _way_home: Node3D
 var _leaving := false  ## for home
 
@@ -123,8 +125,9 @@ func _init(unit: Dictionary) -> void:
 		_shield = _at(1.1, Shapes.bubble(1.45, Color(Palette.PALE[team], 0.9)))
 		_power = _at(0.06, Shapes.ring(1.3, Palette.GOLD, 0.05, 0.8, 8.0))
 		_thorns = Shapes.thing(Shapes.thorns(), THINGS)
+		_whirl = _at(face + 0.1, Shapes.thing(Shapes.whirl(), null))
 		_way_home = _build_way_home(Palette.TEAM[team])
-		for extra: Node3D in [_shield, _power, _thorns, _way_home]:
+		for extra: Node3D in [_shield, _power, _thorns, _whirl, _way_home]:
 			extra.hide()
 			add_child(extra)
 
@@ -330,6 +333,9 @@ func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, speed: float, g
 	if unit.kind == "hero":
 		_grow(_shield, unit.shield > 0.0, Vector3.ONE, 9.0 * delta)
 		_grow(_thorns, unit.held > 0.0, Vector3(0, 1, 0), 9.0 * delta)
+		_grow(_whirl, unit.stunned > 0.0, Vector3.ONE, 9.0 * delta)
+		_whirl.rotation.y += 7.0 * delta
+		_hang = move_toward(_hang, float(unit.stunned > 0.0), 6.0 * delta)
 		_power.visible = unit.strong > 0.0
 
 
@@ -387,7 +393,7 @@ func _move(delta: float) -> void:
 	_wait += delta
 	if _wait >= _calm_step:
 		if seen:
-			_motion.move(_wait, _twist + 0.35 * _glance, 0.65 * _glance)  # the shoulders follow the head
+			_motion.move(_wait, _twist + 0.35 * _glance, 0.65 * _glance, _hang)  # the shoulders follow the head
 		_wait = 0.0
 
 

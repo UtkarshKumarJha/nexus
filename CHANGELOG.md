@@ -21,6 +21,16 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.23 - 2026-12-27: a title, the large map in rock and leaves, and a stun you can see
+
+- **The world of 3v3 is painted anew** with the paints and rocks of 0.11.22, at the same size.
+- **A title picture and an icon.** `art/title.py` renders our own characters and world, `art/icons.py -- FOLDER Nexus` the icon. The engine shows the picture as its boot splash, `title.gd` keeps it until the first match has loaded and then frees it, so it costs nothing in a match.
+- **Stuns and roots are told apart.** A snapshot had one number, `held`, for both, and the client drew thorns for either. Now `stunned` is on its own and `held` means roots only. The protocol is version 10, so the server and the client have to be of the same version.
+- A stunned hero bends forward (`Motion.move`, `hang`) under a whirl of light (`Shapes.whirl`).
+- Willow and the acolyte run with the clip for a long weapon that Kestrel already had. Bodies and textures stay.
+- **Fixed:** the string of Kestrel's bow and its arrow hung 1.3 units beside the hand that draws it. A place was taken from a table that changed one line later. A test measures the gap in both clips.
+- New picture of the ultimates, heals and the recall in the README.
+
 ### 0.11.22 - 2026-12-27: cliffs of rock, and a forest of single trees
 
 - **The world of the duel is painted anew.** Slopes have a new paint and rocks by the size of the wall (`land._rocks`), none of which reaches into the field. Trees carry 64,000 leaves in 210 clumps instead of 26,000, and the paint of leaves has a second hue for some trees. Runes go dark in the pictures of fallen buildings.

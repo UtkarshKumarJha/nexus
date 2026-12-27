@@ -13,6 +13,13 @@ licence = "own"
 changed = "Made from numbers by art/world.py and painted by Blender 5.1.2: no model, picture or texture of anybody else is in it"
 
 [[work]]
+title = "The picture at the start and the sign of the game"
+files = ["title.png", "icon.webp"]
+author = "NEXUS"
+licence = "own"
+changed = "Rendered by Blender 5.1.2 from our own characters and world with art/title.py, and by art/icons.py"
+
+[[work]]
 title = "Dust and broken ground"
 files = ["effects/*"]
 author = "NEXUS"

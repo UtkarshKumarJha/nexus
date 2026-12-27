@@ -98,6 +98,9 @@ def test_clips_keep_the_promises_that_the_client_relies_on(path: Path) -> None:
         node = next(i for i, n in enumerate(model.json["nodes"]) if n["name"] == "handslot.r")
         size = clips["attack"].at((node, "scale"), np.array([0.0, 0.03, 0.1]))[:, 0]
         assert size[0] == size[1] == 1.0 and size[2] < 0.01
+        for name in ("attack", "ability_1"):
+            string, hand = (clips[name].path(n, np.zeros(1)) for n in ("handslot.r", "hand.r"))
+            assert np.linalg.norm(string - hand) < 0.25, "her fingers hold the string"
     else:
         assert clips["attack"].blow() <= 0.06, "the server tells of a blow when it has landed"
     head = clips["death"].path("head", np.array([0.0, 1.3, 2.0]))[:, 1]
