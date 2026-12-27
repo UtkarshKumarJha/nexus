@@ -158,7 +158,13 @@ Several clients can watch the same match. `--save` keeps recordings in `replays/
 
 ### Train your own agent
 
-Trained agents are not part of the repository. Your first one takes about 20 minutes on a laptop:
+The best duel agent so far is included, in `runs/b4-far103`. It learned under the rules before 0.11.25. Under today's it won 100 of 100 matches against the pusher and 80 of 100 against the hunter, a bot it never trained with ([how it was made](docs/experiments/2026-12-27-win-on-time.md)). To play against it:
+
+```bash
+uv run python -m backend --blue b4-far103 --red human
+```
+
+Your own first agent takes about 20 minutes on a laptop:
 
 ```bash
 uv run python -m training.run first --seed 1     # --resume continues after an interruption
