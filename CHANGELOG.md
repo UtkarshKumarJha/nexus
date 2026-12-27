@@ -36,6 +36,8 @@ All mechanics come before the next training: agents that learn half the abilitie
 | Pusher against a bot that does nothing | 100%, after 2.1 min | 100%, after 2.1 min | none |
 
 - A death costs the enemy more time now, which is probably why the hunter got stronger. The trained agent learned under the old rules and dies too easily for the new ones. New training follows.
+- After this version: 2v2 on the single lane is Kestrel and Bastion against the same (`--heroes 2`).
+- After this version: rewards for teams. Only who hurt the victim shares in a kill, who hurt a minion gets a little when it dies, and standing by while a teammate is killed costs points. No team has been trained with them yet.
 - After this version: `--kill` sets what a kill pays in training ([sixth round](docs/experiments/2026-12-27-win-on-time.md#sixth-round-cheaper-kills-under-new-rules)).
 
 ### 0.11.24 - 2026-12-27: moss, fallen leaves, clean edges, and a crest for the winner

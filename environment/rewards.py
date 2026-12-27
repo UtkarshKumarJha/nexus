@@ -26,6 +26,7 @@ from simulation.levels import progress
 from simulation.movement import at_home
 
 type Parts = npt.NDArray[np.float64]
+type Ticks = npt.NDArray[np.int64]
 
 HINTS = ("base", "tower", "hero_hp", "deaths", "levels")
 PARTS = ("win", *HINTS, "abilities")
@@ -35,7 +36,11 @@ WEIGHTS = (0.30, 0.20, 0.05, 0.02, 0.02)  # of the hints; a win is worth 1
 ACHIEVEMENTS = ("base", "tower", "hero_damage", "kills", "minions", "abilities")
 PRICES = (20.0, 10.0, 5.0, 5.0, 1.0)  # in points; damage: for the full hp of a hero
 DEATH = 5.0  # points a hero loses by dying, whoever killed it, when losses count
-TOGETHER = 2.0  # points for everyone who is there when teammates kill a hero
+TOGETHER = 2.0  # points for everyone with a hand in a kill, if it took more than one
+SHARE = 0.3  # points for hurting a minion that dies, for everyone but who killed it
+WATCHED = 1.0  # points lost for standing by while an enemy hero kills a teammate
+RECENT = to_ticks(5.0)  # a hero had a hand in what it hurt so shortly before
+NEVER = -(10**9)  # the tick of what has not happened
 POINT = 0.02  # so a tower is worth as much as with hints
 # A hero alone at a tower deals 5.5% of its hp a second and loses 20% of its own. Hitting it has to
 # pay more than that costs, or agents never come near: 1.1 points a second against 0.5.
@@ -103,7 +108,7 @@ def points(
 ) -> None:
     """Add what each hero achieved in one tick to `earned`, shape (hero, achievement).
 
-    Buildings pay the whole team. A minion pays whoever killed it, a hero also those who helped.
+    Buildings pay the whole team, a minion or hero whoever killed it. `teamwork` pays who helped.
     With `losses`, a team pays the same for its own buildings, and a hero for its own death.
     """
     heroes = len(earned)
@@ -129,19 +134,62 @@ def points(
                 earned[source, 4] += POINT * PRICES[4]
             elif by_hero:
                 earned[source, 3] += POINT * kill
-                helpers = 0
-                for hero in range(heroes):
-                    ally = entities[hero]
-                    if (
-                        hero != source
-                        and ally["team"] == entities[source]["team"]
-                        and ally["hp"] > 0.0
-                        and gap(ally, victim) <= CLOSE
-                    ):
-                        earned[hero, 3] += POINT * TOGETHER
-                        helpers += 1
-                if helpers:
-                    earned[source, 3] += POINT * TOGETHER
+
+
+@njit(cache=True)
+def teamwork(
+    entities: Records,
+    events: Records,
+    used: int,
+    tick: int,
+    hurt: Ticks,
+    assists: Parts,
+    earned: Parts,
+    own: Parts,
+) -> None:
+    """Pay teammates for what they did together in one tick, and count assists.
+
+    Being there is not enough: only who hurt the victim shares in it. `hurt` remembers when, shape
+    (unit, hero). Who stood by while an enemy hero killed a teammate, and hurt no enemy hero, loses
+    points in `own`, so that no enemy is paid for it.
+    """
+    # shortcut: healing or shielding a teammate is no help yet, needed once Willow plays in teams.
+    heroes = len(earned)
+    for event in events[:used]:
+        if event["kind"] == EventKind.DAMAGE and 0 <= event["source"] < heroes:
+            hurt[event["target"], event["source"]] = tick
+    for event in events[:used]:
+        if event["kind"] != EventKind.DEATH:
+            continue
+        source, target = event["source"], event["target"]
+        victim, by_hero = entities[target], 0 <= source < heroes
+        is_hero = victim["kind"] == Kind.HERO
+        if is_hero or (victim["kind"] == Kind.MINION and victim["team"] != NEUTRAL):
+            helpers = 0
+            for hero in range(heroes):
+                if (
+                    hero != source
+                    and entities[hero]["team"] != victim["team"]
+                    and tick - hurt[target, hero] <= RECENT
+                ):
+                    earned[hero, 3 if is_hero else 4] += POINT * (TOGETHER if is_hero else SHARE)
+                    assists[hero] += is_hero
+                    helpers += 1
+            if is_hero and by_hero and helpers:
+                earned[source, 3] += POINT * TOGETHER
+        if is_hero and by_hero:
+            for hero in range(heroes):
+                ally = entities[hero]
+                if (
+                    hero != target
+                    and ally["team"] == victim["team"]
+                    and ally["hp"] > 0.0
+                    and gap(ally, victim) <= CLOSE
+                    and tick - hurt[:heroes, hero].max() > RECENT
+                ):
+                    own[hero, 3] -= POINT * WATCHED
+        if not is_hero:  # the next minion takes its place. A hero stays away longer than RECENT
+            hurt[target] = NEVER
 
 
 @njit(cache=True)

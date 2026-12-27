@@ -28,6 +28,7 @@ STATS = (
     "kills",
     "kills_after_the_tower_fell",
     "kills_together",  # with a teammate close to the victim
+    "assists",  # hurt a hero shortly before somebody else of the team killed it, in training only
     "wardens",  # defeated
     "deaths",
     "idle_ticks",  # alive, ordered neither to walk nor to act
@@ -56,6 +57,7 @@ STATS = (
     KILLS,
     LATE_KILLS,
     JOINT_KILLS,
+    ASSISTS,
     WARDENS,
     DEATHS,
     IDLE,

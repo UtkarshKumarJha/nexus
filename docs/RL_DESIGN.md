@@ -73,7 +73,10 @@ The best agent so far was trained with these, without the bold lines. Fixed pric
 |---|---|---|
 | Base destroyed, tower destroyed, for the whole team | 20, 10 | yes |
 | All hp of a building in damage | 20 | no |
-| Kill, and 2 more with a teammate close by, who gets 2 as well | 5 | yes |
+| Kill | 5 | yes |
+| **In teams: a hand in a kill that took more than one.** For the killer, and for everyone who hurt the victim in the last 5 s | 2 | yes |
+| **In teams: hurting a minion that dies,** for everyone but its killer | 0.3 | yes |
+| **In teams: standing by.** An enemy hero kills a teammate within 8 units of a hero who hurt no enemy hero in the last 5 s | -1 | no |
 | All hp of a hero in damage, by attacks and by every ability | 5 | yes |
 | Minion killed | 1 | yes |
 | Death by a tower or minion | -5 | no |
@@ -88,8 +91,10 @@ The best agent so far was trained with these, without the bold lines. Fixed pric
 | **All own hp in damage absorbed by a Bulwark** | 4 | yes |
 | Lance that hits a hero within 1.5 s after a Slipstep | 0.5 | no |
 
-**Bold** lines are new in 0.11.1. The first agent trained with them [heals when it is hurt](experiments/2026-12-26-whole-hero.md). How each could be cheated, and why it should not pay:
+**Bold** lines about teams are new in 0.11.26, and no team has been trained with them yet. The other bold lines came in 0.11.1. The first agent trained with them [heals when it is hurt](experiments/2026-12-26-whole-hero.md). How each could be cheated, and why it should not pay:
 
+- **Being there without helping** used to pay 2 points for each kill nearby. Now only who hurt the victim is paid.
+- **Staying away from teammates** would avoid the price for standing by. It is half of what a hand in a kill pays, and every report shows the time spent together.
 - **Casting for the sake of it** earns nothing: only effects count. That is also why Lancefall has no line of its own. Its damage is paid like any damage, up to 2.7 points for a hero who stays in it.
 - **Getting hurt in order to heal** costs more than healing brings: 5 points for a hero's full hp in damage, at most 4.5 for healing it. Damage by minions costs nothing, which leaves a gap, but Renew and Wellspring wait 30 and 45 seconds.
 - **Both teams healing each other for ever** brings nothing, because one team's gain is the other's loss.
@@ -107,7 +112,7 @@ The time limit is a rule of the game and the clock is visible, so a timeout is a
 - **Implementation:** a small one of our own in PyTorch. We need masks that depend on the chosen action, plus opponents drawn from a pool, and both fight the design of ready-made libraries (D-010).
 - **Start:** both networks begin with outputs close to zero, so an untrained agent has no favourite action and expects no reward. A critic with large first guesses taught many agents to hide.
 - **Discount:** 0.995 for duels, which looks about 40 seconds ahead. 0.998 on the large map, where matches last longer: 100 seconds.
-- **The price of a kill:** `--kill 2` pays 2 points for killing a hero instead of 5, and costs the victim as much. On trial. Dying to a tower or minion still costs 5.
+- **The price of a kill:** `--kill 2` pays 2 points for killing a hero instead of 5, and costs the victim as much. It made agents [clearly weaker](experiments/2026-12-27-win-on-time.md#sixth-round-cheaper-kills-under-new-rules), so 5 stays.
 - **Wins on time:** `--on-time 0.5` makes a match that ends on time count half, for the winner and the loser. Without it, whoever is ahead has no reason to attack, because time wins as much as a destroyed base. Self-play uses it since 0.11.4: it won [every comparison](experiments/2026-12-27-win-on-time.md).
 - **Guests:** `--guests RUN RUN` lets the newest agents of other runs play in the seats of past versions. It is not part of the recipe: the first test [made agents weaker](experiments/2026-12-27-win-on-time.md#fifth-round-guests).
 - **Exploring:** an agent draws every decision from its probabilities, so how much it explores is its own choice. `--explore` adds weight to staying curious at the start of a run and fades it out. Every update logs `explores_moves` and `explores_actions`: the share of decisions that were not the agent's favourite. The rest exploits what it knows.

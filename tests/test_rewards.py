@@ -5,8 +5,12 @@ from agents.scripted import Bot, hunter, pusher, random
 from environment.rewards import (
     ACHIEVEMENTS,
     HINTS,
+    NEVER,
     PARTS,
     POINT,
+    RECENT,
+    SHARE,
+    WATCHED,
     WEIGHTS,
     compete,
     following_up,
@@ -15,6 +19,7 @@ from environment.rewards import (
     recovery,
     reward,
     standing,
+    teamwork,
 )
 from simulation import (
     COMMAND,
@@ -191,13 +196,54 @@ def test_points_pay_the_hero_who_did_it_and_the_whole_team_for_buildings() -> No
         assert earned.sum() == pytest.approx(sum(expected)), column
 
 
-def test_a_kill_with_a_living_teammate_close_by_pays_both_more() -> None:
-    match, kill = pair_match(), (EventKind.DEATH, 0, 1, 0.0)
-    kills = ACHIEVEMENTS.index("kills")
-    match.entities["x"][2] = 3.0  # the teammate comes to the victim
-    assert earn(match, kill)[:, kills].tolist() == pytest.approx([7.0, 0.0, 2.0, 0.0])
-    match.entities["hp"][2] = 0.0
-    assert earn(match, kill)[:, kills].tolist() == pytest.approx([5.0, 0.0, 0.0, 0.0])
+class Pairs:
+    """A match of pairs whose events are made up, with what `teamwork` pays for them."""
+
+    def __init__(self) -> None:
+        self.units = pair_match().entities
+        self.minion = len(self.units) - 1
+        self.units["kind"][self.minion], self.units["team"][self.minion] = Kind.MINION, Team.RED
+        self.hurt, self.assists = np.full((len(self.units), 4), NEVER), np.zeros(4)
+
+    def play(self, tick: int, *events: tuple[EventKind, int, int, float]) -> list[list[float]]:
+        """What the heroes earn, and what they lose for themselves, in points."""
+        earned, own = np.zeros((2, 4, len(ACHIEVEMENTS)))
+        log = np.array(list(events), EVENT)
+        teamwork(self.units, log, len(log), tick, self.hurt, self.assists, earned, own)
+        return [(paid.sum(axis=1) / POINT).round(6).tolist() for paid in (earned, own)]
+
+
+def test_only_teammates_who_hurt_the_victim_share_in_a_kill() -> None:
+    team, kill = Pairs(), (EventKind.DEATH, 0, 1, 0.0)
+    team.units["x"][2] = 3.0  # close to the victim, but it does nothing
+    assert team.play(100, kill) == [[0.0] * 4, [0.0] * 4]
+    team.play(200, (EventKind.DAMAGE, 2, 1, 50.0))
+    assert team.play(200 + RECENT, kill)[0] == [2.0, 0.0, 2.0, 0.0]
+    assert team.play(201 + RECENT, kill)[0] == [0.0] * 4
+    team.play(500, (EventKind.DAMAGE, 2, 1, 50.0))
+    assert team.play(501, (EventKind.DEATH, team.minion, 1, 0.0))[0] == [0.0, 0.0, 2.0, 0.0]
+    assert team.assists.tolist() == [0.0, 0.0, 2.0, 0.0]
+
+
+def test_who_hurt_a_minion_gets_a_little_even_if_somebody_else_kills_it() -> None:
+    team = Pairs()
+    team.play(100, *((EventKind.DAMAGE, hero, team.minion, 50.0) for hero in (0, 2)))
+    kill = (EventKind.DEATH, 0, team.minion, 0.0)
+    assert team.play(101, kill)[0] == [0.0, 0.0, SHARE, 0.0]  # `points` pays the killer
+    assert team.play(102, kill)[0] == [0.0] * 4  # that is the next minion already
+    assert team.assists.tolist() == [0.0] * 4
+
+
+def test_standing_by_while_a_teammate_is_killed_costs_points() -> None:
+    team, kill = Pairs(), (EventKind.DEATH, 1, 0, 0.0)
+    assert team.play(100, kill)[1] == [0.0] * 4  # the teammate is far away
+    team.units["x"][2] = -15.0
+    assert team.play(100, kill)[1] == [0.0, 0.0, -WATCHED, 0.0]
+    team.play(200, (EventKind.DAMAGE, 2, 3, 50.0))
+    assert team.play(210, kill)[1] == [0.0] * 4  # it fought, if against the other one
+    assert team.play(400, (EventKind.DEATH, team.minion, 0, 0.0))[1] == [0.0] * 4
+    team.units["hp"][2] = 0.0
+    assert team.play(400, kill)[1] == [0.0] * 4
 
 
 def test_nobody_is_paid_for_what_no_hero_did_or_for_creatures() -> None:

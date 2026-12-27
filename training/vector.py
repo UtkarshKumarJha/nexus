@@ -18,6 +18,7 @@ from environment.observation import feature_names, find_rows, observe, row_names
 from environment.rewards import (
     ACHIEVEMENTS,
     HINTS,
+    NEVER,
     PARTS,
     PRICES,
     abilities,
@@ -28,6 +29,7 @@ from environment.rewards import (
     recovery,
     reward,
     standing,
+    teamwork,
 )
 from simulation import (
     COMMAND,
@@ -46,12 +48,12 @@ from simulation.kernel import advance
 from simulation.match import MAX_EVENTS
 from simulation.movement import at_home
 from simulation.vision import visible
-from training.telemetry import STATS, record
+from training.telemetry import ASSISTS, STATS, record
 
 type Array = npt.NDArray[np.generic]
 
 TEAMS = len(Team)
-STATE = ("entities", "projectiles", "ticks", "seeds", "outcomes", "stats")
+STATE = ("entities", "projectiles", "ticks", "seeds", "outcomes", "stats", "hurt")
 
 
 class Player(IntEnum):
@@ -117,6 +119,8 @@ class Matches:
         self.outcomes = np.zeros(count, np.int64)
         self.stats = np.zeros((count, seats, len(STATS)))
         self.final_stats = np.zeros_like(self.stats)
+        # When each hero last hurt each unit, for the rewards of teams.
+        self.hurt = np.full((count, len(units), seats), NEVER, np.int64)
 
         self.observations = np.zeros((count, seats, len(feature_names(units))), np.float32)
         self.move_masks = np.zeros((count, seats, len(MOVES)), np.bool_)
@@ -148,6 +152,7 @@ class Matches:
             self.kill,
             self.reward_parts,
             self.stats,
+            self.hurt,
         )
         over: npt.NDArray[np.bool_] = self.outcomes != Outcome.ONGOING
         for match in np.flatnonzero(over):
@@ -180,13 +185,15 @@ class Matches:
     def restore(self, state: dict[str, Any]) -> None:
         """Continue from what `state` returned, for matches made with the same settings."""
         for name in STATE:
-            getattr(self, name)[:] = state[name]
+            if name in state:  # runs before 0.11.26 had no `hurt`
+                getattr(self, name)[:] = state[name]
         self._seeds.bit_generator.state = state["random"]
         self._look()
 
     def _restart(self, match: int) -> None:
         seed = int(self._seeds.integers(2**63))
         self.seeds[match], self.ticks[match], self.stats[match] = seed, 0, 0.0
+        self.hurt[match] = NEVER
         self.entities[match] = new_match(self.config, seed).entities
         self.projectiles[match] = np.zeros(self.projectiles.shape[1], self.projectiles.dtype)
 
@@ -225,6 +232,7 @@ def _play(
     kill: float,
     parts: Array,
     stats: Array,
+    hurt: Array,
 ) -> None:
     for i in prange(len(entities)):
         outcomes[i], ticks[i] = _play_one(
@@ -244,6 +252,7 @@ def _play(
             kill,
             parts[i],
             stats[i],
+            hurt[i],
         )
 
 
@@ -273,6 +282,7 @@ def _play_one(
     kill: float,
     parts: Array,
     stats: Array,
+    hurt: Array,
 ) -> tuple[Outcome, int]:
     """One decision of every seat, held for DECISION_TICKS. Returns the outcome and the tick."""
     seats = len(players)
@@ -301,6 +311,8 @@ def _play_one(
         points(units, events, used, rewards == Rewards.STAKES, earned, kill)
         if rewards == Rewards.CAREFUL:
             abilities(units, events, used, rules, tick, shields, earned)
+        if seats > 2:
+            teamwork(units, events, used, tick, hurt, stats[:, ASSISTS], earned, own)
         pushing(units, events, used, own)
         following_up(units, events, used, rules, own)
         tick += 1

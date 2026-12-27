@@ -163,8 +163,38 @@ What a kill pays, the victim loses. Dying to a tower or a minion still costs 5. 
 
 The hunter stays out of the decision. Its results are reported, and so are kills and deaths.
 
+**Result: failed, clearly.** A kill keeps paying 5 points. Code `f14cd2a`, three runs at once.
+
+| | Kill at 5, seeds 101, 102, 103 | Kill at 2, seeds 101, 102, 103 | Average | Rule |
+|---|---|---|---|---|
+| Score of each cheap one against all three others | | 38, 40, 28% | **36%** | at least 55%: no |
+| Won by destroying the base, both opponents | 24, 12, 17% | 17, 32, 19% | 18% to 22% | not lower: yes |
+| Won against the pusher | 100, 97, 97% | 96, 100, 98% | 98% to 98% | at least 95%: yes |
+| *Reported only:* won against the hunter | 94, 81, 59% | 86, 80, 87% | 78% to 84% | |
+| *Reported only:* kills and deaths of the cheap ones against the others | | | 1.2 and 2.5 a match | |
+
+With cheap kills they fight worse and die twice as often as they kill. The owner of the project, who watches the matches, had said before the result that kills are not overpaid.
+
+**The best agent under the new rules** is `c1-five102`. 200 matches for each pair, a draw counting half, the score of the agent on the left in percent:
+
+| | five102 | five101 | five103 | far103 | Average | Won against the hunter |
+|---|---|---|---|---|---|---|
+| **`c1-five102`** | | 49 | 74 | 87 | **70** | 81 |
+| `c1-five101` | 51 | | 73 | 72 | 65 | **94** |
+| `c1-five103` | 27 | 28 | | 59 | 38 | 59 |
+| `b4-far103`, trained under the old rules | 14 | 28 | 42 | | 28 | 80 |
+
+The first two are about equally strong against each other.
+
+**Weak enemies get away.** The owner saw agents turn to minions while an enemy hero was almost dead. Counted in 60 matches against the hunter for each of four agents:
+
+- **Within reach** they hit a hero who would die from one attack in 90 to 100% of the cases, and a minion never (three of the four agents, 40 matches each).
+- **Up to 4 units out of reach,** with less than a fifth of its hp and no tower near, they run after it in 52 to 71% of the decisions and hit a minion in 10 to 13%. 20 to 33% of these heroes get away. The hunter loses 10%.
+
+So what is missing is the last step towards a weak enemy, and a price for kills does not teach it.
+
 ## What this leaves open
 
 - **Equal agents still end on time.** In the league the first agent of each pair won at most 2% of the matches by destroying the base. For the second one it was not counted.
-- **Kills may be paid too well.** In rounds three and five agents killed more than they died and still lost. A kill pays 5 points at once, and taking a quarter of a tower's hp pays the same. The sixth round tests that.
+- **Kills may be paid too well.** In rounds three and five agents killed more than they died and still lost. A kill pays 5 points at once, and taking a quarter of a tower's hp pays the same. The sixth round tested that: they are not.
 - **Three seeds show only large effects.** The same recipe gave 21 and 79%.
