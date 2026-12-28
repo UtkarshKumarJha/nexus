@@ -50,7 +50,7 @@ class RunConfig:
     home_updates: int = 200
     on_time: float = 1.0  # what a win or loss on time counts, against 1 for a destroyed base
     kill: float = 5.0  # points for killing a hero
-    together: float = 1.0  # share of the rewards for teamwork that is paid
+    together: float = 0.0  # share of the rewards for teamwork that is paid: they cost matches
     explore: float = 0.0  # more weight for entropy at the start of the run, fading to none
     explore_updates: int = 200
     updates: int = 1000
@@ -273,7 +273,7 @@ def main() -> None:
     parser.add_argument("--home-updates", type=int, default=200, help="until it has faded")
     parser.add_argument("--on-time", type=float, default=1.0, help="worth of a win on time")
     parser.add_argument("--kill", type=float, default=5.0, help="points for killing a hero")
-    parser.add_argument("--together", type=float, default=1.0, help="share of the team rewards")
+    parser.add_argument("--together", type=float, default=0.0, help="share of the team rewards")
     parser.add_argument("--explore", type=float, default=0.0, help="more entropy at the start")
     parser.add_argument("--explore-updates", type=int, default=200, help="until it has faded")
     parser.add_argument("--discount", type=float, default=PPOConfig().discount)

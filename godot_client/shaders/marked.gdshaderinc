@@ -1,5 +1,5 @@
 // One bit in the picture that says what a pixel shows: the last one of blue, which is 1 for figures and
-// 0 for the world. Contour.gdshader looks for it, and no eye can see it.
+// 0 where there is none. Contour.gdshader and shadow.gdshader look for it, and no eye can see it.
 
 const float SHADES = 255.0;
 

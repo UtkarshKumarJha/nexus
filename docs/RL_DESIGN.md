@@ -91,7 +91,7 @@ The best agent so far was trained with these, without the bold lines. Fixed pric
 | **All own hp in damage absorbed by a Bulwark** | 4 | yes |
 | Lance that hits a hero within 1.5 s after a Slipstep | 0.5 | no |
 
-**Bold** lines about teams are new in 0.11.26, and no team has been trained with them yet. The other bold lines came in 0.11.1. The first agent trained with them [heals when it is hurt](experiments/2026-12-26-whole-hero.md). How each could be cheated, and why it should not pay:
+**Bold** lines about teams are only paid with `--together 1`. In [their trial](experiments/2026-12-27-teamwork.md) teams with them had no more assists and lost to teams without them, so they are off. The other bold lines came in 0.11.1. The first agent trained with them [heals when it is hurt](experiments/2026-12-26-whole-hero.md). How each could be cheated, and why it should not pay:
 
 - **Being there without helping** used to pay 2 points for each kill nearby. Now only who hurt the victim is paid.
 - **Staying away from teammates** would avoid the price for standing by. It is half of what a hand in a kill pays, and every report shows the time spent together.

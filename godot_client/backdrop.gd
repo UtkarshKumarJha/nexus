@@ -36,7 +36,11 @@ static func on_picture(spot: Vector3) -> Vector2:
 ## What a material of a character has to know about the place.
 static func tell(paint: ShaderMaterial) -> void:
 	paint.set_shader_parameter("notes", notes)
-	paint.set_shader_parameter("room", Vector4(room.position.x, room.end.y, room.size.x, room.size.y))
+	paint.set_shader_parameter("room", as_vector())
+
+
+static func as_vector() -> Vector4:
+	return Vector4(room.position.x, room.end.y, room.size.x, room.size.y)
 
 
 ## The spot on the ground that is seen there.
@@ -72,9 +76,7 @@ func _init(map: Dictionary) -> void:
 		_falls.append(ground)
 	for i in _falls.size():  # only now it is clear which fields are whose
 		add_child(Shapes.thing(_fields(fields, i), _falls[i]))
-	var flat := _ground(FLAT)
-	flat.render_priority = -100  # without a depth of its own it must come before all that is not solid
-	add_child(Shapes.thing(_fields(fields, null), flat))
+	add_child(Shapes.thing(_fields(fields, null), _ground(FLAT)))
 	add_child(Shapes.thing(_fields(fields, TALL), _ground(TALL)))
 	_light_fires(place.fires)
 	_loosen_leaves(place.treetops)
@@ -83,6 +85,7 @@ func _init(map: Dictionary) -> void:
 func _ground(shader: Shader) -> ShaderMaterial:
 	var made := ShaderMaterial.new()  # not from Shapes.paint, which would give all buildings the same one
 	made.shader = shader
+	made.render_priority = -100  # after all that is solid, and before all else
 	made.set_shader_parameter("pattern", preload("res://assets/world/pattern.png"))
 	made.set_shader_parameter("size", room.size)
 	for title: String in ["world.webp", "notes.png", "height.png", "ruins.webp"]:

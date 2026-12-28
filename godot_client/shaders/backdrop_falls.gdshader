@@ -1,11 +1,10 @@
 shader_type spatial;
-render_mode unshaded, shadows_disabled;
+render_mode unshaded, shadows_disabled, depth_draw_always;
 // The same as backdrop_tall, around a building that can fall.
 
 #define TALL
 #define FALLS
 #include "res://shaders/backdrop.gdshaderinc"
-#include "res://shaders/marked.gdshaderinc"
 
 void fragment() {
 	ALBEDO = painted(UV);
@@ -21,7 +20,7 @@ void fragment() {
 		high *= 1.0 - rubble.a * fallen;
 	}
 #endif
-	ALBEDO = marked(ALBEDO, 0.0);
+	ALPHA = 1.0; // as in backdrop_tall
 	// The same pixel, but as near to the camera as what is painted there.
 	DEPTH = FRAGCOORD.z + 0.5 * (PROJECTION_MATRIX * vec4(0.0, 0.0, high / sin(PITCH), 0.0)).z;
 }

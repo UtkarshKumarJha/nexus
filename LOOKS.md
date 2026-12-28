@@ -4,6 +4,14 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** the map of 3v3 with the moss and fallen leaves of the duel, glowing coals in the bowls of both maps, and mushrooms with round caps. The scripts are ready, the painting is not done. Then new pictures in the README.
 
+## 0.11.28 - 28 December 2026: soft shadows, and figures without steps
+
+**Characters**
+- **Shadows like in real sunlight:** sharp at the feet, softer towards the head. They were cut out like paper, with steps along the edge.
+- **Smooth lines inside the figures too:** on armour, belts, feathers and faces. Only the outline was smooth before.
+
+![Shadows and edges, enlarged: before on the left, now on the right](docs/images/looks/0.11.28.webp)
+
 ## 0.11.27 - 28 December 2026: a fight that can be read
 
 **Fights**

@@ -4,6 +4,7 @@ extends Node3D
 
 const PERSON := preload("res://shaders/person.gdshader")
 const CONTOUR := preload("res://shaders/contour.gdshader")
+const SHADE := preload("res://shaders/shade.gdshader")
 const SHADOW := preload("res://shaders/shadow.gdshader")
 const THINGS := preload("res://shaders/things.tres")
 const CRYSTAL := preload("res://shaders/crystal.gdshader")
@@ -79,7 +80,7 @@ var _skin: ShaderMaterial
 var _smoke: MultiMeshInstance3D  ## of a building, like the next two
 var _fires: MultiMeshInstance3D
 var _lost := 0.0  ## share of its health
-var _passes: Array[ShaderMaterial] = []  ## all that draw its body: its skin, a contour, a shadow
+var _passes: Array[ShaderMaterial] = []  ## all that draw its body: its skin, a contour, where its shadow falls
 var seen := true  ## by the camera
 var cheers := false  ## its team has won
 var _wait := 0.0  ## seconds that its animation is behind
@@ -149,9 +150,11 @@ func _build_body(look: Dictionary, team: int) -> void:
 	body.material_override = _skin
 	_passes = [_skin]
 	_add_pass(CONTOUR).render_priority = -55  # it shows the ground, so shadows, marks and fog come later
-	var shadow := _add_pass(SHADOW)  # the same shape again, pressed flat onto the ground
-	Backdrop.tell(shadow)
-	shadow.set_shader_parameter("to_sun", Backdrop.TO_SUN)
+	_add_pass(SHADE).set_shader_parameter("to_sun", Backdrop.TO_SUN)  # the same shape again, pressed flat onto the ground
+	var shadow := Shapes.thing(Effects._quad(1.0), Shapes.paint(SHADOW, {"to_sun": Backdrop.TO_SUN, "notes": Backdrop.notes, "room": Backdrop.as_vector()}))
+	shadow.material_override.render_priority = -60  # below the rims of figures and all marks
+	shadow.custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))
+	_model.add_child(shadow)
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_motion = Motion.new(_model)
 	if look.size < 0.9:  # a soldier: no two of a wave are quite the same

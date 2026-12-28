@@ -21,6 +21,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.28 - 2026-12-28: soft shadows, and figures without steps
+
+- **Shadows are sharp at the feet and get softer with the distance,** as in sunlight. A figure leaves the shape of its shadow in the picture of all that is solid (`shade.gdshader`), and the ground is painted over it. A sheet on the ground then asks around each pixel how much of what it finds there is shadow (`shadow.gdshader`). There is no shadow map and no second look at the scene.
+- **The world is painted after all that is solid,** its fields with walls and towers too (they were before). Where figures stand, the ground is not painted at all.
+- **No steps inside figures.** The pass for the outline now covers the body as well and evens out the edges between its parts (`contour.gdshader`).
+- The cost: a picture of a busy 2v2 takes 5.5 ms of the graphics chip and 4.4 ms of the processor, with 5.4 and 4.5 ms before (Intel Iris Xe, 1920 x 1200, three trainings running beside it).
+- **The first teams for 2v2 on the lane are trained.** Two of three beat teams of hunters. The rewards for teamwork did not help: teams without them fight together just as often and win 58% of the points against teams with them. They are off now, `--together 1` brings them back ([experiment](docs/experiments/2026-12-27-teamwork.md#results-2026-12-28)).
+
 ### 0.11.27 - 2026-12-28: a fight that can be read
 
 - **Numbers fly beside the bar they belong to,** behind all bars, and small hits within 0.4 s add up to one number (`_say` and `_count` in `effects.gd`). They used to start on the bar and cover it.
