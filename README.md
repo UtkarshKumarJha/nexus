@@ -159,10 +159,10 @@ Several clients can watch the same match. `--save` keeps recordings in `replays/
 
 ### Train your own agent
 
-A trained duel agent is included, in `runs/b4-far103`. It learned under the rules before 0.11.25. Under today's it won 100 of 100 matches against the pusher and 80 of 100 against the hunter, a bot it never trained with ([how it was made](docs/experiments/2026-12-27-win-on-time.md)). To play against it:
+A trained duel agent is included, in `runs/c1-five102`. Of 200 matches each it won 96% against the pusher and 86% against the hunter, a bot it never trained with (`uv run python -m training.evaluate c1-five102`, [how it was made](docs/experiments/2026-12-27-win-on-time.md)). An older one, `b4-far103`, is there to compare. To play against it:
 
 ```bash
-uv run python -m backend --blue b4-far103 --red human
+uv run python -m backend --blue c1-five102 --red human
 ```
 
 Your own first agent takes about 20 minutes on a laptop:
@@ -276,6 +276,10 @@ uv run python -m benchmarks.simulation     # speed of the game, about 15 s
 | [DEVELOPMENT_WORKFLOW](docs/DEVELOPMENT_WORKFLOW.md) | How is work done and committed here? |
 | [LOOKS](LOOKS.md) | What got better on the map, the characters and the design? With pictures |
 | [CHANGELOG](CHANGELOG.md) | What changed, version by version? |
+
+## Licence
+
+[MIT](LICENSE), for the code and for everything the [registry](godot_client/assets/registry.toml) calls `own`. Works of others keep their own licences, listed below.
 
 ## Credits
 

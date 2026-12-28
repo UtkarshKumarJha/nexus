@@ -28,6 +28,7 @@ All mechanics come before the next training: agents that learn half the abilitie
 - **No steps inside figures.** The pass for the outline now covers the body as well and evens out the edges between its parts (`contour.gdshader`).
 - The cost: a picture of a busy 2v2 takes 5.5 ms of the graphics chip and 4.4 ms of the processor, with 5.4 and 4.5 ms before (Intel Iris Xe, 1920 x 1200, three trainings running beside it).
 - **The first teams for 2v2 on the lane are trained.** Two of three beat teams of hunters. The rewards for teamwork did not help: teams without them fight together just as often and win 58% of the points against teams with them. They are off now, `--together 1` brings them back ([experiment](docs/experiments/2026-12-27-teamwork.md#results-2026-12-28)).
+- After this version: the project has a licence, [MIT](LICENSE). The strongest duel agent, `c1-five102`, is included.
 
 ### 0.11.27 - 2026-12-28: a fight that can be read
 

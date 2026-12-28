@@ -169,7 +169,7 @@ An entry holds: files, title, author, source, version, licence, date, what was c
 
 - **Allowed:** CC0, CC BY with a visible credit, own work.
 - **Not allowed in this public repository:** non-commercial or no-derivatives licences, raw Mixamo files, anything taken from another game, anything without a clear licence.
-- **Open today:** the three licence texts are not in the repository, the README does not credit Kay Lousberg (not required, but fair), and **the project itself has no licence**, although it is public.
+- **Open today:** the three licence texts are not in the repository, the README does not credit Kay Lousberg (not required, but fair), and **the project itself has no licence**, although it is public (MIT since 2026-12-28).
 
 ### What Blender scripts should do
 
