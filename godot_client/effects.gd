@@ -5,6 +5,7 @@ extends Node3D
 const MOST := 70  ## at high speed, more would only be noise
 const HEAVY := 0.12  ## of all health: about every tenth blow in a match
 const NEAR := 2.0  ## whoever reaches further shoots, the others strike
+const DUST_CLOUD := preload("res://shaders/dust.gdshader")
 const SPARK := preload("res://shaders/spark.gdshader")
 const TRAIL := preload("res://shaders/trail.gdshader")
 const BEAM := preload("res://shaders/beam.gdshader")
@@ -21,7 +22,7 @@ const DUST := Color("d6cab2")
 const LEAF := Color("5d9c34")
 const LIFE := Color("9dff8a")  ## the light of healing
 const ROCK := Color("8b857d")
-const OVER_BARS := 3.9  ## how high the numbers of heroes and creatures begin
+const SCRATCH := 0.04  ## of the health: smaller hits that come together are one number
 enum { GLINT, PUFF, BURST, ORB, FOLIAGE, FEATHER }  ## shapes of spark.gdshader
 
 static var SHRINKING := _curve(1.0, 0.0)
@@ -47,8 +48,6 @@ func _process(delta: float) -> void:
 	shaking = maxf(shaking - 3.5 * delta, 0.0)
 	for word in words:
 		word.age += delta
-		if is_instance_valid(word.on):
-			word.at = word.on.position + Vector3.UP * OVER_BARS
 	words = words.filter(func(word: Dictionary) -> bool: return word.age < word.life)
 
 
@@ -62,11 +61,11 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 			if target.is_empty():
 				return
 			var chest := _spot(target, 2.6 if target.kind in ["tower", "base"] else 1.0)
-			var rains := _is_in_place(int(event.source), target)
-			if rains:
-				_burst(chest, Palette.TEAM[int(source.team)], 1.1)
+			var small := 0.6 if target.kind == "minion" else 1.0  # a wave that is hit at once must not turn white
+			if _is_in_place(int(event.source), target):
+				_burst(chest, Palette.TEAM[int(source.team)], 1.1 * small)
 			elif from and not strikes(source):  # an ability lands, and has long been on its way
-				_burst(chest, Palette.TEAM[int(source.team)], 1.4)
+				_burst(chest, Palette.TEAM[int(source.team)], 1.4 * small)
 			elif from and source.get("reach", 0.0) > NEAR:
 				_shot(from.hand(), chest, int(source.team), source.get("hero", source.kind))
 			else:
@@ -78,9 +77,8 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				_dust(_spot(target, 0.3), 4, 0.9, 2.0, 0.7)
 				_glints(chest, Color("fff0d0"), 7, 5.5)
 			if target.kind != "minion":
-				var mine: bool = int(event.source) >= 0
-				var points := clampi(15 + int(event.amount) / 12, 17, 28)
-				_say("%d" % event.amount, _spot(target, 2.4 if target.kind in ["tower", "base"] else OVER_BARS), Palette.GOLD if mine else Palette.TEXT, points)
+				var color := Palette.GOLD if int(event.source) >= 0 else Palette.TEXT
+				_count(int(target.id), event.amount, color, event.amount < SCRATCH * target.max_hp)
 		"death":
 			if target.is_empty():
 				return
@@ -97,7 +95,7 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 			if target.is_empty():
 				return
 			if target.kind == "hero":
-				_say("+%d" % event.amount, _spot(target, OVER_BARS), Color("8ff0a0"), 17)
+				_say(int(target.id), "+%d" % event.amount, Color("8ff0a0"), 17)
 			if target.kind != "hero" or _is_in_place(int(event.source), target):  # many at once
 				_rise(_spot(target, 0.2), LIFE, 4)
 			else:
@@ -116,7 +114,7 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 					_beam(Vector3.ZERO, Palette.GOLD, 1.0, to)
 				_wave(_spot(target, 0.1), 2.6, Palette.GOLD)
 				_rise(_spot(target, 0.2), Palette.GOLD, 18)
-				_say("LEVEL %d" % event.amount, _spot(target, OVER_BARS), Palette.GOLD, 21, 1.5, to)
+				_say(int(target.id), "LEVEL %d" % event.amount, Palette.GOLD, 21, 1.5)
 		"cast":
 			if source.is_empty() or from == null:
 				return
@@ -552,8 +550,10 @@ func _let_go(cloud: CPUParticles3D, at: Vector3) -> void:
 
 
 static func _spark(shape: int, color: Color) -> ShaderMaterial:
-	var core := color.lerp(Color.WHITE, 0.3 if shape >= FOLIAGE else 0.8)
-	var made := Shapes.paint(SPARK, {"shape": shape, "color": color, "core": core, "picture": CLOUD if shape == PUFF else NOISE})
+	var made := Shapes.paint(DUST_CLOUD, {"shape": shape, "color": color, "picture": CLOUD})
+	if shape != PUFF:
+		var core := color.lerp(Color.WHITE, 0.3 if shape >= FOLIAGE else 0.8)
+		made = Shapes.paint(SPARK, {"shape": shape, "color": color, "core": core, "picture": NOISE})
 	made.render_priority = 1  # above the soft outlines of whoever stands behind it
 	return made
 
@@ -630,13 +630,25 @@ func _beam(at: Vector3, color: Color, size := 1.0, on: Node3D = self) -> void:
 	end.chain().tween_callback(light.queue_free)
 
 
-## Words float up from a place, or go along with somebody.
-func _say(text: String, at: Vector3, color: Color, points: int, life := 0.9, on: Node3D = null) -> void:
-	var taken := words.filter(func(word: Dictionary) -> bool: return word.age < 0.6 and word.at.distance_to(at) < 1.5).map(func(word: Dictionary) -> int: return word.lane)
+## Something to read beside the bar of a unit. What comes at the same time gets a lane of its own.
+func _say(id: int, text: String, color: Color, points: int, life := 0.9) -> void:
+	var taken := words.filter(func(word: Dictionary) -> bool: return word.id == id and word.age < 0.6).map(func(word: Dictionary) -> int: return word.lane)
 	var lane := 0
 	while lane in taken:
-		lane = -lane if lane > 0 else 1 - lane  # 0, 1, -1, 2, -2: to the right and the left in turn
-	words.append({"text": text, "at": at, "color": color, "points": points, "age": 0.0, "life": life, "lane": lane, "on": on})
+		lane += 1
+	words.append({"id": id, "text": text, "color": color, "points": points, "age": 0.0, "life": life, "lane": lane})
+
+
+## Damage. Scratches add up to one number for a moment, or a wave of soldiers would fill the picture.
+func _count(id: int, amount: float, color: Color, scratch: bool) -> void:
+	for word in words:
+		if scratch and word.id == id and word.age < 0.4 and word.color == color and word.has("sum"):
+			word.sum += amount
+			word.text = "%d" % word.sum
+			return
+	_say(id, "%d" % amount, color, clampi(15 + int(amount) / 12, 17, 28))
+	if scratch:
+		words[-1].sum = amount
 
 
 func _spot(unit: Dictionary, height: float) -> Vector3:

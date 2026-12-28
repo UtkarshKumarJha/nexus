@@ -14,10 +14,6 @@ var _lost := 0.0  ## share of health until a moment ago
 var _shown := []  ## what is drawn now, in pixels
 
 
-func _init() -> void:
-	show_behind_parent = true  # numbers fly in front
-
-
 func show_unit(unit: Dictionary) -> void:
 	_unit = unit
 	var share: float = unit.hp / unit.max_hp

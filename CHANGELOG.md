@@ -21,6 +21,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.27 - 2026-12-28: a fight that can be read
+
+- **Numbers fly beside the bar they belong to,** behind all bars, and small hits within 0.4 s add up to one number (`_say` and `_count` in `effects.gd`). They used to start on the bar and cover it.
+- **Dust hides nobody.** Figures mark their pixels in the stencil, and dust leaves these out (`dust.gdshader`). What dust and sparks share is in `spark.gdshaderinc`.
+- **Light that piles up keeps its colour.** Ten flashes at one place added up to white. Now each takes away a part of what is behind it.
+- **The engine's physics and path finding are off.** Nothing used them. That saves 5 MB; the work for a picture stays the same (4.4 ms of the processor in a busy 2v2, 5.2 ms of the chip).
+
 ### 0.11.26 - 2026-12-27: the creature of the jungle, water that falls, vines, and fire
 
 - **A new Mossback** (`lump` and `rind` in `creatures.py`, the paints `moss` and `rind`).

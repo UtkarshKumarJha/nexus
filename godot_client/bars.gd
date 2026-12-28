@@ -1,8 +1,9 @@
 extends Control
-## Health above every unit, and the numbers that float up from them. Drawn over the 3D world, so
+## Health above every unit, and the numbers that float away from beside and behind the bars. Drawn over the 3D world, so
 ## they stay sharp and equally large at every distance.
 
 const ROOM := Vector2(122, 27)  ## that the bar of a hero needs, with its level and a gap
+const BESIDE := 66.0  ## from the middle of a bar to where its numbers begin
 
 var world: Node3D
 var _tags := {}  ## id of a unit -> what hangs above it. It moves in every frame, but is drawn rarely
@@ -30,6 +31,9 @@ func _process(delta: float) -> void:
 			if unit.kind == "hero":
 				heroes.append(_tags[id])
 	part(heroes, delta)
+	for word: Dictionary in world.effects.words:
+		if _tags.has(word.id) and _tags[word.id].visible:
+			word.spot = _tags[word.id].position  # and stays where it was when the unit is gone
 	for id: int in gone:
 		_tags[id].queue_free()
 		_tags.erase(id)
@@ -55,8 +59,10 @@ static func part(tags: Array[Tag], delta: float) -> void:
 func _draw() -> void:
 	_spoke = not world.effects.words.is_empty()
 	for word: Dictionary in world.effects.words:
+		if not word.has("spot"):  # out of the picture
+			continue
 		var done: float = word.age / word.life
-		var spot: Vector2 = world.camera.unproject_position(word.at)
-		spot += Vector2(word.lane * (44 + 14 * done), 10 * absi(word.lane) - 44 * sqrt(done))
+		var side := 1 - 2 * (int(word.lane) % 2)  # to the right and the left in turn, then further out
+		var spot: Vector2 = word.spot + Vector2(side * (BESIDE + 44 * (int(word.lane) / 2) + 22 * sqrt(done)), 5 - 8 * sqrt(done))
 		var pop := 1.0 + 0.7 * maxf(1.0 - word.age / 0.14, 0.0)
-		Kit.text(self, word.text, spot, int(word.points * pop), Color(word.color, 1.0 - done * done * done), Kit.MIDDLE)
+		Kit.text(self, word.text, spot, int(word.points * pop), Color(word.color, 1.0 - done * done * done), Kit.LEFT if side > 0 else Kit.RIGHT)

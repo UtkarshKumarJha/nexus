@@ -27,9 +27,11 @@ func _initialize() -> void:
 	ok = ok and absf(tags[0].position.y - before) < 5.0 and tags[1].position == spots[1]
 	var effects := Effects.new()
 	for i in 5:
-		effects._say("7", Vector3(0.1 * i, 0, 0), Color.WHITE, 17)
-	effects._say("8", Vector3(9, 0, 0), Color.WHITE, 17)  # far from the others
-	ok = ok and effects.words.map(func(word: Dictionary) -> int: return word.lane) == [0, 1, -1, 2, -2, 0]
+		effects._count(3, 90.0, Color.WHITE, false)
+	for i in 5:
+		effects._count(4, 12.0, Color.WHITE, true)  # another unit, and scratches
+	ok = ok and effects.words.map(func(word: Dictionary) -> int: return word.lane) == [0, 1, 2, 3, 4, 0]
+	ok = ok and effects.words[-1].text == "60"
 	effects.free()
 	print("bars work" if ok else "bars fail")
 	for tag in tags:

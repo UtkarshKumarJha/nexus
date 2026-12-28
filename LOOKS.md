@@ -4,6 +4,15 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** the map of 3v3 with the moss and fallen leaves of the duel, glowing coals in the bowls of both maps, and mushrooms with round caps. The scripts are ready, the painting is not done. Then new pictures in the README.
 
+## 0.11.27 - 28 December 2026: a fight that can be read
+
+**Fights**
+- **No number covers a health bar any more.** Damage and healing fly away beside the bar they belong to, so you see at once who lost how much. Many small hits of soldiers are one number.
+- **Dust rolls around the fighters.** It lay over them like a curtain, just when an ultimate landed.
+- **Blue and red light stays blue and red.** When a hammer hit a whole wave, the middle of the picture turned white.
+
+![Two crowded fights: before on the left, now on the right](docs/images/looks/0.11.27.webp)
+
 ## 0.11.26 - 27 December 2026: the creature of the jungle, water that falls, vines, and fire
 
 **Characters**

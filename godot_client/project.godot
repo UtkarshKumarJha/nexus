@@ -35,3 +35,15 @@ environment/defaults/default_clear_color=Color(0.055, 0.075, 0.095, 1)
 
 ; There is no sound yet. Mixing silence took 0.2 ms of the processor for each picture.
 driver/driver="Dummy"
+
+[physics]
+
+; Nothing falls or collides here: the rules live in the simulation.
+common/physics_ticks_per_second=1
+2d/physics_engine="Dummy"
+3d/physics_engine="Dummy"
+
+[navigation]
+
+2d/navigation_engine="Dummy"
+3d/navigation_engine="Dummy"

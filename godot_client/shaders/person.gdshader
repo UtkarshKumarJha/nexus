@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
+stencil_mode write, compare_always, 2; // for dust.gdshader
 // A character made by art/people.py. Its picture already holds the light of the open sky, so this adds
 // the sun, the shine of metal, the colour of the team, and what the game has to say.
 
