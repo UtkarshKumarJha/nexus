@@ -2,7 +2,9 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** new pictures in the README, which still show the old costumes. Then legs and boots with more light and shadow: they look flat.
+**Next:** legs and boots with more light and shadow: they look flat.
+
+The README has [new pictures](README.md) of everything since 30 December 2026.
 
 ## 0.11.31 - 30 December 2026: coals in the fire bowls of 1v1
 

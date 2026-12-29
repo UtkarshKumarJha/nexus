@@ -11,9 +11,9 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-CPU%20only-EE4C2C?logo=pytorch&logoColor=white)
 ![PettingZoo](https://img.shields.io/badge/PettingZoo-environment-44cad9)
 
-![A trained agent chases a bot over the bridge while spears rain, and defeats it](docs/images/fight.webp)
+![Spears rain on a trained agent at the bridge, and it defeats the bot that threw them](docs/images/fight.webp)
 
-*A trained agent, in blue, against a bot that hunts heroes. It slips out of the rain of spears and strikes back: first blood.*
+*A trained agent, in blue, against a bot that hunts heroes. Six seconds before the end it slips out of the rain of spears and strikes back, with 52 of its 800 hp left.*
 
 </div>
 
@@ -29,7 +29,7 @@ One against one is the focus now. A larger map for teams of up to five exists as
 
 ![Four ages of the same agent in the same seconds of a match](docs/images/learning.webp)
 
-Today's best agent at four ages, against the hunter, in the same six seconds of the match. Untrained, it walks around at home while its base burns. After 50 updates of its network it fights at the bridge, and has died three times. After 250 it holds the bridge, but it has died four times. After 750 it has died twice, but the red tower has fallen, and it walks on into the red half.
+Today's best agent at four ages, against the hunter, in the same six seconds of the match. Untrained, it walks around at home while its base burns. After 50 updates of its network it fights at the bridge, and has died three times. After 250 it holds the bridge, but it has died four times. After 750 it has died twice, but the red tower has fallen, and it walks on into the red half. The heroes wear their old costumes here.
 
 The curve and the table are from three agents before it, who learned a simpler game:
 
@@ -59,18 +59,18 @@ What agents are still bad at:
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/bridge.webp" alt="Two heroes and their minions on the bridge, where a Lancefall comes down"><br><b>One way across.</b> The river stops heroes, and the lane is the only crossing.</td>
-<td width="50%"><img src="docs/images/level-up.webp" alt="A hero levels up in a pillar of light"><br><b>Kills pay.</b> Experience brings levels: more hp, more damage.</td>
+<td width="50%"><img src="docs/images/bridge.webp" alt="A Lancefall comes down on the bridge, and the agent below it heals itself and its minions"><br><b>One way across.</b> The river stops heroes, and the lane is the only crossing.</td>
+<td width="50%"><img src="docs/images/level-up.webp" alt="Right after its kill the agent is at level 3 and lets its first Lancefall rain"><br><b>Kills pay.</b> Experience brings levels: more hp, more damage.</td>
 </tr>
 <tr>
-<td><img src="docs/images/base-attack.webp" alt="A blue agent and its minions at the red base"><br><b>Break the base.</b> The tower has fallen. The minions go first, because the base shoots further than you do.</td>
+<td><img src="docs/images/base-attack.webp" alt="A blue agent and its minions at the burning red base, behind the ruin of the tower"><br><b>Break the base.</b> The tower has fallen. The minions go first, because the base shoots further than you do.</td>
 <td><img src="docs/images/player.webp" alt="The view of a player with the ring that shows their reach"><br><b>Your seat.</b> What you see when you play: the ring is your reach, and your abilities wait in the corner.</td>
 </tr>
 </table>
 
 ![An agent brings down a tower, which falls in a cloud of dust](docs/images/tower-falls.webp)
 
-*The agent brings down the first tower and recalls with little health left.*
+*The agent brings down the first tower while its enemy waits to come back.*
 
 | Ability | Key | What it does |
 |---|---|---|
@@ -97,8 +97,8 @@ The rules, the code, the shaders, the painted worlds and all characters are orig
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/fog.webp" alt="The same moment as the blue team sees it: the red half lies in the dark, and one enemy is out of sight"><br><b>Fog of war.</b> The same moment through the eyes of the blue team. Hidden enemies are never sent to your screen.</td>
-<td width="50%"><img src="docs/images/team-fight.webp" alt="A blue Willow stands in its garden while red spears rain down, between two giants of the jungle"><br><b>Three heroes.</b> The blue Willow heals in its garden, and the red Kestrel lets spears rain into it. The giants of the jungle look on.</td>
+<td width="50%"><img src="docs/images/fog.webp" alt="The same moment as the blue team sees it: the red half lies in the dark, and two enemies are out of sight"><br><b>Fog of war.</b> The same moment through the eyes of the blue team. Hidden enemies are never sent to your screen.</td>
+<td width="50%"><img src="docs/images/team-fight.webp" alt="Red spears rain on a blue Willow at the crossing of a lane"><br><b>Three heroes.</b> The red Kestrel lets spears rain on the blue Willow. A moment later the blue Kestrel defeats the red Willow, and it is one for one.</td>
 </tr>
 </table>
 
