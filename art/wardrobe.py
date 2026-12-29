@@ -71,6 +71,125 @@ PAINTS = {
     "bark": ("shaft", {"dark": (0.035, 0.026, 0.019), "bright": (0.20, 0.150, 0.105)}, 0.003, 0, 0),
     "gown": ("weave", {"thread": (0.115, 0.115, 0.085), "dye": 0.35, "band": 1.0}, 0.001, 0, 0),
     "stone": ("granite", {}, 0.003, 0, 0),
+    # Kestrel: the coat of a falcon, and the green-blue of mountain lakes
+    "petrol": ("weave", {"thread": (0.012, 0.125, 0.130), "dye": 0.0, "band": 1.0}, 0.001, 0, 0),
+    "saffron": ("weave", {"thread": (0.56, 0.215, 0.022), "dye": 0.0}, 0.001, 0, 0),
+    "falcon": ("plume", {"dyed": 0.0, "bars": 3.0}, 0.0006, 0, 0),
+    "pinion": (
+        "plume",
+        {
+            "vane": (0.060, 0.064, 0.072),
+            "bar": (0.40, 0.34, 0.25),
+            "rim": (0.030, 0.030, 0.034),
+            "bars": 7.0,
+            "dyed": 0.0,
+        },
+        0.0006,
+        0,
+        0,
+    ),
+    "fletch": (
+        "plume",
+        {"vane": (0.62, 0.56, 0.44), "bar": (0.30, 0.10, 0.02), "bars": 3.0, "dyed": 0.0},
+        0.0006,
+        0,
+        0,
+    ),
+    "tan": (
+        "flesh",
+        {
+            "pale": (0.40, 0.205, 0.120),
+            "flush": (0.36, 0.115, 0.070),
+            "beard": 0.25,
+            "hair": (0.016, 0.011, 0.009),
+            "marks": 0.92,
+        },
+        0.0004,
+        0,
+        0,
+    ),
+    "raven": (
+        "shaft",
+        {"dark": (0.010, 0.007, 0.006), "bright": (0.085, 0.052, 0.034)},
+        0.001,
+        0,
+        0,
+    ),
+    "turquoise": ("gem", {"hue": (0.02, 0.55, 0.50), "dye": 0.0}, 0, 0, 1),
+    # Bastion: grey stone, dark steel, violet of the old kings, and embers
+    "violet": ("weave", {"thread": (0.105, 0.026, 0.150), "dye": 0.0, "band": 1.0}, 0.001, 0, 0),
+    "burnished": ("steel", {"tint": (0.40, 0.385, 0.36)}, 0.001, 1, 0),
+    "gunmetal": ("steel", {"tint": (0.19, 0.20, 0.225)}, 0.001, 1, 0),
+    "highgate": (
+        "granite",
+        {"dark": (0.030, 0.030, 0.034), "bright": (0.150, 0.148, 0.152)},
+        0.003,
+        0,
+        0,
+    ),
+    "umber": (
+        "flesh",
+        {
+            "pale": (0.155, 0.074, 0.043),
+            "flush": (0.130, 0.042, 0.028),
+            "beard": 0.0,
+            "hair": (0.46, 0.44, 0.41),
+        },
+        0.0004,
+        0,
+        0,
+    ),
+    "silver": ("shaft", {"dark": (0.15, 0.145, 0.14), "bright": (0.52, 0.505, 0.475)}, 0.001, 0, 0),
+    "ember": ("gem", {"hue": (1.0, 0.24, 0.02), "dye": 0.0}, 0, 0, 1),
+    # Willow: leaves, wool as white as cherry blossom, and hair like copper
+    "wool": ("weave", {"thread": (0.44, 0.395, 0.295), "dye": 0.0, "band": 1.0}, 0.001, 0, 0),
+    "emerald": ("weave", {"thread": (0.018, 0.120, 0.050), "dye": 0.0, "band": 1.0}, 0.001, 0, 0),
+    "leaf": (
+        "plume",
+        {
+            "vane": (0.055, 0.135, 0.022),
+            "bar": (0.016, 0.052, 0.012),
+            "rim": (0.19, 0.30, 0.060),
+            "bars": 1.0,
+            "dyed": 0.0,
+        },
+        0.0006,
+        0,
+        0,
+    ),
+    "petal": (
+        "plume",
+        {
+            "vane": (0.78, 0.42, 0.46),
+            "bar": (0.60, 0.14, 0.24),
+            "rim": (0.88, 0.74, 0.72),
+            "bars": 0.0,
+            "dyed": 0.0,
+        },
+        0.0006,
+        0,
+        0,
+    ),
+    "copper": (
+        "shaft",
+        {"dark": (0.085, 0.018, 0.007), "bright": (0.38, 0.105, 0.030)},
+        0.001,
+        0,
+        0,
+    ),
+    "fair": (
+        "flesh",
+        {
+            "pale": (0.58, 0.355, 0.255),
+            "beard": 0.0,
+            "hair": (0.17, 0.055, 0.022),
+            "freckles": 0.45,
+        },
+        0.0004,
+        0,
+        0,
+    ),
+    "dew": ("gem", {"hue": (0.08, 0.75, 0.20), "dye": 0.0}, 0, 0, 1),
     # the creatures
     "river": (
         "granite",
@@ -289,6 +408,49 @@ def hood(o: Outfit, coat: str, rings, drop: float = -0.6, columns: int = 15) -> 
     return net
 
 
+def face(o: Outfit, coat: str, share: float) -> np.ndarray:
+    """A bare face with its eyes, and the neck. Returns the middle of the left eye."""
+    eye = np.mean(o.body.points[np.unique(np.ravel(o.body.groups["helper-l-eye"]))], 0)
+    PAINTS[coat][1]["eye"] = PAINTS["eye"][1]["eye"] = (eye[0], -eye[2], eye[1])
+    bare(o, coat, "head", share, 0, lambda p: scalp(eye)(p) < 0.03)
+    bare(o, coat, "neck", share)
+    for s in "lr":
+        points, corners = thinned(o.body.points, o.body.group(f"helper-{s}-eye"), 0.5)
+        o.add("eye", points, corners, "head")
+    return eye
+
+
+def scalp(eye: np.ndarray):
+    """Inside where hair grows on a head: from the forehead over the ears to the neck."""
+    return lambda p: np.where(
+        p[:, 1] > 1.45, p[:, 1] - eye[1] - 0.012 - np.where(p[:, 2] > 0, 0.62, 1.15) * p[:, 2], -1.0
+    )
+
+
+def hair(o: Outfit, coat: str, where, comb, many: int, size, seed: int = 0, lift=0.010) -> None:
+    """Hair grows where the field `where` is above 0: a layer on the skin, and `many` locks on it.
+
+    `comb` gives the way of a lock from its root, `size` its length and half its width.
+    """
+    o.shell(coat, where, lift, 0.004, 1, source=o.bare, thin=0.10, bone="head", tone=0.3)
+    chance = np.random.default_rng(seed)
+    points = o.body.points[np.unique(o.bare)]
+    points = points[where(points) > 0.004]
+    picked = [int(np.argmax(points[:, 1]))]
+    far = np.linalg.norm(points - points[picked[0]], axis=1)
+    while len(picked) < many:  # spread evenly
+        picked.append(int(far.argmax()))
+        far = np.minimum(far, np.linalg.norm(points - points[picked[-1]], axis=1))
+    middle = np.array([0.0, float(np.median(points[:, 1])) - 0.02, 0.0])
+    for root in points[picked]:
+        out = unit(root - middle)
+        way = np.asarray(comb(root), dtype=float) + chance.normal(0, 0.10, 3)
+        way = unit(way - out * min(way @ out, 0))  # never into the head
+        long, wide = size(root)
+        o.feather(coat, root + out * lift * 0.8, way, out, long * chance.uniform(0.8, 1.15), wide,
+                  0.12, "head", rows=4, tone=chance.random())  # fmt: skip
+
+
 def above(o: Outfit, x: float, z: float) -> float:
     """How high the shoulders are at this spot."""
     far = np.hypot(o.dense[:, 0] - x, o.dense[:, 2] - z)
@@ -329,9 +491,10 @@ def around(rows, turns: np.ndarray, sharp: float = 0.0, lift: float = 0.0) -> np
     return np.array(net)
 
 
-def jewel(o: Outfit, middle, way: np.ndarray, wide: float, long: float, bone: str) -> None:
+def jewel(o: Outfit, middle, way: np.ndarray, wide: float, long: float, bone: str,
+          coat: str = "gem") -> None:  # fmt: skip
     """A cut crystal with a point at each end."""
     middle = np.asarray(middle, dtype=float)
     line = np.array([middle + way * d for d in (-long, -0.25 * long, 0.35 * long, long)])
     points, faces, _ = tube(line, np.array([0.001, wide, wide * 0.92, 0.001]), 6)
-    o.add("gem", points, faces, bone)
+    o.add(coat, points, faces, bone)

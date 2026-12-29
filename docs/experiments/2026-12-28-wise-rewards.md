@@ -22,7 +22,7 @@ Reported, one number for each idea: minions at the own buildings, how often a we
 
 ## Results for teams, 2026-12-28
 
-`runs/d2-teams.eval.txt` has every number. The duels are still in training.
+`runs/d2-teams.eval.txt` has every number. The duels follow below.
 
 | 200 matches each | Pusher | Hunter, 95% interval | Score against `d1-team211`, `212`, `213` |
 |---|---|---|---|
@@ -44,3 +44,54 @@ Reported, one number for each idea: minions at the own buildings, how often a we
 - **Ultimates were hardly ever wasted before,** so there was nothing to gain from that price.
 - How often weak heroes get away was not measured for teams: `chase.py` only knows duels.
 - **These teams were also paid for teamwork,** like the `d1-team` agents they are compared with. The runs had begun before [that trial](2026-12-27-teamwork.md#results-2026-12-28) was judged. Against `d1-solo213`, the best team without those rewards, they score 36%, 38% and 39%. This comparison was added afterwards and is not part of the rule.
+
+## Results for duels, 2026-12-29
+
+`runs/e1-duels.eval.txt` has every number.
+
+| 200 matches each, won | Pusher | Hunter | Score against `c1-five101`, `102`, `103` |
+|---|---|---|---|
+| `e1-wise101` | 98% | 67% | 57%, 49%, 77% |
+| `e1-wise102` | 100% | 97% | 34%, 27%, 67% |
+| `e1-wise103` | 100% | 94% | 70%, 73%, 58% |
+
+**Both parts of the rule hold for duels.** The new agents score 56.6% over the nine pairings and needed 55%. The weakest result against a bot, 67% against the hunter, has its 95% interval from about 60%. `wise` becomes the recipe for duels.
+
+| One number for each idea, average of three seeds, 60 matches each | `wise` | `careful` |
+|---|---|---|
+| Enemy minions at the own buildings, minion-seconds a match | 17 | 26 |
+| Weak heroes just out of reach that are killed in the end | 65% | 67% |
+| Hp, mana on average | 71%, 49% | 69%, 48% |
+| Ultimates that reach nobody | 11% | 19% |
+
+- **It is a narrow pass.** The three seeds score 42%, 61% and 67%. One of three new agents is weaker than the old ones, and three seeds cannot rule out luck.
+- **Two ideas show:** fewer minions reach the own buildings, and fewer ultimates are wasted. Chasing weak heroes and resting in idle time did not change. Uneven fights do not exist in a duel.
+- `e1-wise101` was stopped after update 400 and continued a day later.
+
+## Second trial for teams: rule, written before its runs
+
+The first teams were also paid for teamwork, which had failed its own trial. `f1-wise211`, `212` and `213` repeat them with `--together 0`. They are compared with `d1-solo211`, `212` and `213`, which have the same seeds and differ only in `--rewards`. The rule is the same as above: at least 55% over the nine pairings, and every new agent wins more than half of its 200 matches against the pusher and the hunter, with the whole 95% interval above one half. There is no third trial: if it fails, teams keep `careful`.
+
+## Results of the second trial for teams, 2026-12-30
+
+`runs/f1-teams.eval.txt` has every number.
+
+| 200 matches each | Pusher | Hunter, 95% interval | Score against `d1-solo211`, `212`, `213` |
+|---|---|---|---|
+| `f1-wise211` | 97.0% | **52.5%, from 45.6%** | 62%, 66%, 43% |
+| `f1-wise212` | 73.5% | **44.5%, from 37.8%** | 87%, 78%, 76% |
+| `f1-wise213` | 100% | 71.0%, from 64.4% | 69%, 74%, 55% |
+
+**The first part of the rule holds, the second fails.** The new teams score 67.6% over the nine pairings and needed 55%. But two of three do not beat the hunters for certain. By the rule `careful` stays the recipe for teams, and there is no third trial.
+
+| One number for each idea, average of three seeds, 120 matches each | `wise` | `careful` |
+|---|---|---|
+| Enemy minions at the own buildings, minion-seconds a match | 23 | 29 |
+| Deaths while outnumbered, a match | 1.28 | 1.65 |
+| Kills while outnumbering, a match | 1.24 | 1.07 |
+| Hp, mana on average | 76%, 58% | 76%, 53% |
+| Ultimates that reach nobody | 4% | 5% |
+
+- **Without the rewards for teamwork the ideas look much better.** Fewer minions get through and fewer heroes die outnumbered, as intended. With three seeds none of these differences is certain.
+- **The second part of the rule is hard for every recipe.** The old `d1-solo` teams win 48%, 31% and 78% against hunters, 52% on average; the new ones win 56%. They would have failed it too. That was known before this trial and the rule was not changed for it, so it is not changed now either.
+- `f1-wise212` beats the other agents most clearly and the bots least. Agents mostly learn from playing against themselves, and what wins there does not always win against a simple bot.

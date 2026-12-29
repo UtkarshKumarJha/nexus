@@ -1,11 +1,24 @@
-"""Willow, a healer under a canopy of willow leaves, with a staff that is still alive."""
+"""Willow, a healer in a cloak of willow leaves, with a staff that is still alive."""
 
 import math
 
 import numpy as np
 from body import NAMES
-from tailor import UP, Outfit, folds, smooth, thinned, unit
-from wardrobe import ARMS, PAINTS, ROUND, around, bare, boots, jewel, mantle, pipe, tab
+from tailor import UP, Outfit, folds, smooth, unit
+from wardrobe import (
+    ARMS,
+    ROUND,
+    around,
+    bare,
+    boots,
+    face,
+    hair,
+    jewel,
+    mantle,
+    pipe,
+    scalp,
+    tab,
+)
 
 
 def frond(
@@ -16,7 +29,7 @@ def frond(
     bone,
     swing=(0.0, 0.0),
     leaves: int = 5,
-    coat: str = "willow",
+    coat: str = "leaf",
     **fields,
 ):
     """A twig with leaves on both sides that hangs along a line. `out` is where it looks to."""
@@ -40,11 +53,11 @@ def frond(
 
 def willow(o: Outfit, _hands: dict) -> None:
     trunk = o.share(*ARMS)
-    tab(o, "gown", ROUND, 1.12, 1.03, 0.11, 21, 7, 0.022)
+    tab(o, "wool", ROUND, 1.12, 1.03, 0.11, 21, 7, 0.022)
     o.shell(
-        "gown",
+        "wool",
         lambda p: np.minimum(-trunk(p) + 0.05, np.minimum(p[:, 1] - 1.06, 1.57 - p[:, 1])),
-        lambda p: 0.016 + folds(p, 8, 0.007),
+        lambda p: 0.010 + folds(p, 8, 0.004),
         thin=0.2, band=0.0,
     )  # fmt: skip
     o.shell(  # a bodice of bark
@@ -52,11 +65,11 @@ def willow(o: Outfit, _hands: dict) -> None:
         lambda p: np.minimum(
             np.minimum(-trunk(p) + 0.01, p[:, 1] - 1.06), 1.33 + 0.35 * np.abs(p[:, 0]) - p[:, 1]
         ),
-        0.028, 0.012, 3, "brass", 0.005, thin=0.3,
+        0.034, 0.014, 3, "brass", 0.005, thin=0.3,
     )  # fmt: skip
     sleeves = o.share("upperarm.l", "upperarm.r", "lowerarm.l", "lowerarm.r", size=0.2)
     o.shell(
-        "gown",
+        "wool",
         lambda p: np.minimum(sleeves(p) + 0.05, 0.44 - np.abs(p[:, 0])),
         lambda p: 0.014 + folds(p, 9, 0.009),
         thin=0.25,
@@ -67,15 +80,15 @@ def willow(o: Outfit, _hands: dict) -> None:
         elbow, wrist = o.joint[f"lowerarm.{s}"], o.joint[f"hand.{s}"]
         who, along = (f"lowerarm.{s}",), wrist - elbow
         wide = [(0, 0.012), (0.35, 0.034), (0.75, 0.090), (0.75, 0.080), (0.4, 0.018)]
-        o.cuff("gown", elbow - along * 0.05, elbow + along * 0.98, who, wide, 12, edge=0.05)
+        o.cuff("wool", elbow - along * 0.05, elbow + along * 0.98, who, wide, 12, edge=0.05)
         band = [(0, 0.074), (0, 0.090), (1, 0.108), (1, 0.088), (0, 0.070)]
-        o.cuff("cloth", elbow + along * 0.72, elbow + along * 0.95, who, band, 12, edge=0.05)
-        bare(o, "face", f"hand.{s}", 0.09)
+        o.cuff("emerald", elbow + along * 0.72, elbow + along * 0.95, who, band, 12, edge=0.05)
+        bare(o, "fair", f"hand.{s}", 0.09)
         for t in (0.55, 0.80):
             ends = elbow + along * t, elbow + along * (t + 0.10)
             o.cuff("bark", *ends, who, [(0, 0.002), (0, 0.012), (1, 0.012), (1, 0.002)], 10)
     cut = lambda u: 1.04 - 0.22 * np.abs(u) ** 1.5  # noqa: E731
-    tab(o, "cloth", (-0.46, 0.46), 1.10, 0.88, 0.11, 5, 6, 0.050, cut)
+    tab(o, "emerald", (-0.46, 0.46), 1.10, 0.88, 0.11, 5, 6, 0.050, cut)
     chance = np.random.default_rng(3)
     for row, (many, long, wide) in enumerate(((15, 0.62, 0.050), (14, 0.36, 0.046))):
         for i in range(many):  # a skirt of leaves, open in front
@@ -92,17 +105,17 @@ def willow(o: Outfit, _hands: dict) -> None:
     o.cuff("leather", *where, belt, 18, bone="hips", edge=0.012)
     reach = o.hull(np.array([0, 1.10, 0]), UP, np.array([0.0]), ("hips", "spine"))[0][0]
     o.box("brass", np.array([0, 1.10, reach + 0.066]), (0.040, 0.034, 0.010), bone="hips")
-    o.box("gem", np.array([0, 1.10, reach + 0.076]), (0.020, 0.017, 0.010), bone="hips")
+    o.box("dew", np.array([0, 1.10, reach + 0.076]), (0.020, 0.017, 0.010), bone="hips")
     for a in (-1.05, -1.40, 1.15):  # small bottles
         out = np.array([math.sin(a), 0, math.cos(a)])
         far = o.hull(np.array([0, 1.08, 0]), UP, np.array([a]), ("hips", "spine"))[0][0]
         spot = out * (far + 0.085) + UP * 1.02
         line = [spot + UP * y for y in (-0.040, -0.036, 0.010, 0.028, 0.046)]
-        pipe(o, "gem", line, [0.010, 0.024, 0.024, 0.010, 0.010], "hips", 6)
+        pipe(o, "dew", line, [0.010, 0.024, 0.024, 0.010, 0.010], "hips", 6)
         pipe(o, "leather", [spot + UP * y for y in (0.046, 0.066)], 0.012, "hips", 6)
     head(o)
     canopy(o)
-    mantle(o, [(0.150, 0.20, 0.040, 18), (0.100, 0.18, 0.038, 15)], "willow", 4)
+    mantle(o, [(0.150, 0.20, 0.040, 18), (0.100, 0.18, 0.038, 15)], "leaf", 4)
     cloak(o)
     staff(o)
 
@@ -124,12 +137,12 @@ def legs(line, rows: int) -> np.ndarray:
 
 
 def head(o: Outfit) -> None:
-    eye = np.mean(o.body.points[np.unique(np.ravel(o.body.groups["helper-l-eye"]))], 0)
-    PAINTS["face"][1]["eye"] = PAINTS["eye"][1]["eye"] = (eye[0], -eye[2], eye[1])
-    bare(o, "face", "head", 0.125, 0, lambda p: p[:, 2] > -0.02)
-    for s in "lr":
-        points, corners = thinned(o.body.points, o.body.group(f"helper-{s}-eye"), 0.5)
-        o.add("eye", points, corners, "head")
+    eye = face(o, "fair", 0.16)
+    hair(  # parted in the middle, long behind the ears
+        o, "copper", scalp(eye), lambda p: (4.0 * p[0] + (0.9 if p[0] > 0 else -0.9), -0.9, -0.55),
+        30,
+        lambda p: (0.16, 0.020), seed=9,
+    )  # fmt: skip
     # hair: over the head and down the back, parted in the middle
     rows = [
         (1.838, 0.004, 0.010, 0.004), (1.824, 0.070, 0.100, 0.085), (1.780, 0.098, 0.128, 0.125),
@@ -144,7 +157,7 @@ def head(o: Outfit) -> None:
     hold = smooth(1.42, 1.62, net[..., 1]).ravel()
     table[:, NAMES.index("head")], table[:, NAMES.index("chest")] = hold, 1 - hold
     free = 0.5 * smooth(1.5, 1.13, net[..., 1])
-    o.sheet("hair", net, table, free, back=0.006, tone=0.5)
+    o.sheet("copper", net, table, free, back=0.006, tone=0.5)
     for s in (-1, 1):  # and in front of the shoulders
         line = [(0.070 * s, 1.800, 0.080), (0.100 * s, 1.690, 0.085), (0.105 * s, 1.560, 0.095),
                 (0.110 * s, 1.440, 0.135), (0.100 * s, 1.300, 0.150)]  # fmt: skip
@@ -152,13 +165,13 @@ def head(o: Outfit) -> None:
         table = np.zeros((8 * 6, len(NAMES)))
         hold = smooth(1.45, 1.60, np.repeat(line[:, 1], 6))
         table[:, NAMES.index("head")], table[:, NAMES.index("chest")] = hold, 1 - hold
-        pipe(o, "hair", line, [0.020, 0.026, 0.028, 0.030, 0.030, 0.026, 0.020, 0.004], table, 6)
+        pipe(o, "copper", line, [0.020, 0.026, 0.028, 0.030, 0.030, 0.026, 0.020, 0.004], table, 6)
         ends = [line[5] + UP * d for d in (0.014, -0.014)]
         pipe(o, "brass", ends, 0.034, "chest", 6)
 
 
 def canopy(o: Outfit) -> None:
-    """A crown of twigs, and leaves that hang from it around her like the branches of a tree."""
+    """A crown of twigs in bloom."""
     chance = np.random.default_rng(8)
     turns = np.linspace(0, 2 * math.pi, 19)
     for k, (high, size) in enumerate(((1.800, 0.128), (1.822, 0.122))):
@@ -178,27 +191,28 @@ def canopy(o: Outfit) -> None:
             pipe(o, "bark", o.bend(line, 5), np.linspace(0.011, 0.004, 5), "head", 5)
         for line in (main, *arms):
             tip, way = np.array(line[-1]), unit(np.subtract(line[-1], line[-2]))
-            jewel(o, tip + way * 0.016, way, 0.014, 0.030, "head")
+            jewel(o, tip + way * 0.016, way, 0.014, 0.030, "head", "dew")
         for t, x in ((0.4, 1), (0.6, -1), (0.8, 1), (0.95, -1)):
             root = o.bend(main, 21)[round(20 * t)]
             way = np.array([0.7 * s * x, 0.5, 0.4 * x])
-            o.feather("willow", root, way, np.array([0, 0.6, 1.0]), 0.085, 0.017, 0.1, "head",
+            o.feather("leaf", root, way, np.array([0, 0.6, 1.0]), 0.085, 0.017, 0.1, "head",
                       rows=4, tone=chance.random())  # fmt: skip
-    for i in range(9):  # short ones over the crown
-        a = 0.9 + (2 * math.pi - 1.8) * i / 8
+    for i in range(9):  # blossoms on the crown
+        a = 2 * math.pi * i / 9 + 0.35
         out = np.array([math.sin(a), 0, math.cos(a)])
-        root = UP * (1.846 + 0.004 * (i % 2)) + out * 0.004
-        o.feather("willow", root, out - 0.02 * UP, out * 0.2 + UP, 0.135, 0.040, 0.12, "head",
-                  rows=4, tone=chance.random())  # fmt: skip
-    for row, (many, low, far) in enumerate(((15, 1.36, 0.235), (12, 1.56, 0.200))):
-        for i in range(many):
-            a = 0.70 + (2 * math.pi - 1.40) * i / (many - 1)
-            out = np.array([math.sin(a), 0, math.cos(a)])
-            reach, down = far * chance.uniform(0.92, 1.06), low + chance.uniform(-0.05, 0.05)
-            line = [out * 0.090 + UP * (1.825 + 0.012 * row), out * 0.75 * reach + UP * 1.835,
-                    out * reach + UP * (1.835 + down) / 2,
-                    out * reach * 0.98 + UP * down]  # fmt: skip
-            frond(o, line, out + 0.6 * UP, 0.040, "head", (0.0, 0.6), 4, tone=chance.random())
+        spot = out * [0.132, 0, 0.146] + UP * (1.815 + 0.008 * (i % 3))
+        blossom(o, spot, unit(out + 0.7 * UP), 0.030 + 0.008 * (i % 3), "head")
+
+
+def blossom(o: Outfit, spot: np.ndarray, way: np.ndarray, size: float, bone: str) -> None:
+    """Five petals around a yellow middle."""
+    side = unit(np.cross(way, UP + 0.3 * way))
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        out = math.cos(a) * side + math.sin(a) * np.cross(way, side)
+        o.feather("petal", spot, out + 0.45 * way, way, size, 0.42 * size, -0.2, bone, rows=3,
+                  tone=0.3 + 0.1 * k)  # fmt: skip
+    o.box("brass", spot + way * 0.22 * size, (0.16 * size,) * 3, bone=bone)
 
 
 def cloak(o: Outfit) -> None:
@@ -241,11 +255,11 @@ def staff(o: Outfit) -> None:
     pipe(o, "bark", hook, np.linspace(0.023, 0.006, 17), "handslot.r", 7)
     spike = o.bend(at([(-0.075, 0.80, 0), (-0.150, 0.90, 0.02), (-0.165, 1.02, 0)]), 5)
     pipe(o, "bark", spike, np.linspace(0.014, 0.003, 5), "handslot.r", 5)
-    jewel(o, at([(0.040, 0.775, 0)])[0], up, 0.052, 0.095, "handslot.r")
+    jewel(o, at([(0.040, 0.775, 0)])[0], up, 0.052, 0.095, "handslot.r", "dew")
     for k in range(5):  # a flower around the light
         a = 2 * math.pi * k / 5
         out = math.cos(a) * side + math.sin(a) * flat
-        o.feather("cloth", at([(0.040, 0.690, 0)])[0], out * 0.55 + up, out, 0.12, 0.034, 0.25,
+        o.feather("emerald", at([(0.040, 0.690, 0)])[0], out * 0.55 + up, out, 0.12, 0.034, 0.25,
                   "handslot.r", rows=4, tone=0.6)  # fmt: skip
     chance = np.random.default_rng(2)
     for t in (3, 7, 10, 13):

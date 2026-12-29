@@ -108,6 +108,8 @@ The rules, the code, the shaders, the painted worlds and all characters are orig
 | **Bastion** | Sturdy protector | **Quake** hurts and stuns everyone around it. **Bulwark** absorbs damage | **Avalanche** leaps into the enemies and stuns them | Takes less damage when wounded |
 | **Willow** | Supporter | **Snare** holds an enemy in place. **Mend** heals the ally in most need | **Wildbloom** holds enemies and heals its team in a garden | Heals teammates close by |
 
+**Who they are,** and why the same three stand on both sides: [the story of NEXUS](docs/STORY.md).
+
 Scripted bots play here. Trained teams come after the duel.
 
 </details>

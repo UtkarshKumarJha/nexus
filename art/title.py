@@ -30,7 +30,6 @@ CAST = [
     ("kestrel", (-1.75, 5.9), -37.0, 1.2, "attack", 0.05),
     ("willow", (1.95, 6.1), -10.0, 1.16, "cheer", 0.4),
 ]
-BLUE = (0.02, 0.13, 0.42)
 FONT = Path(__file__).parent.parent / "godot_client/assets/fonts/Cinzel.ttf"
 
 
@@ -40,31 +39,17 @@ def skin(who: str, folder: Path) -> bpy.types.Material:
     made.use_nodes = True
     nodes, links = made.node_tree.nodes, made.node_tree.links
     body = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
-    # What looks like transparency is the share of the team's colour: nothing may be darkened by it.
+    # Its transparency is the share of a team's colour, and heroes have none.
     apart = oiio.ImageSpec()
     apart.attribute("oiio:UnassociatedAlpha", 1)
-    file = oiio.ImageInput.open(str(folder / f"{who}.webp"), apart)
-    pixels = file.read_image(oiio.FLOAT)[::-1]
-    share = np.repeat(pixels[..., 3:], 3, 2)
-    picture, team = (nodes.new("ShaderNodeTexImage") for _ in range(2))
-    for node, part, space in ((picture, pixels[..., :3], "sRGB"), (team, share, "Non-Color")):
-        node.image = bpy.data.images.new(who, pixels.shape[1], pixels.shape[0])
-        node.image.colorspace_settings.name = space
-        node.image.pixels.foreach_set(np.dstack([part, np.ones_like(part[..., :1])]).ravel())
-        node.image.pack()
-    grey = nodes.new("ShaderNodeRGBToBW")
-    links.new(picture.outputs[0], grey.inputs[0])
-    dyed = nodes.new("ShaderNodeMix")
-    dyed.data_type = "RGBA"
-    dyed.inputs[6].default_value = (0, 0, 0, 1)
-    dyed.inputs[7].default_value = (*(2.2 * c for c in BLUE), 1)
-    links.new(grey.outputs[0], dyed.inputs[0])
-    cloth = nodes.new("ShaderNodeMix")
-    cloth.data_type = "RGBA"
-    links.new(team.outputs[0], cloth.inputs[0])
-    links.new(picture.outputs[0], cloth.inputs[6])
-    links.new(dyed.outputs[2], cloth.inputs[7])
-    links.new(cloth.outputs[2], body.inputs["Base Color"])
+    pixels = oiio.ImageInput.open(str(folder / f"{who}.webp"), apart).read_image(oiio.FLOAT)[::-1]
+    cloth = nodes.new("ShaderNodeTexImage")
+    cloth.image = bpy.data.images.new(who, pixels.shape[1], pixels.shape[0])
+    cloth.image.pixels.foreach_set(
+        np.dstack([pixels[..., :3], np.ones_like(pixels[..., :1])]).ravel()
+    )
+    cloth.image.pack()
+    links.new(cloth.outputs[0], body.inputs["Base Color"])
     marks, parts = nodes.new("ShaderNodeVertexColor"), nodes.new("ShaderNodeSeparateColor")
     links.new(marks.outputs[0], parts.inputs[0])
     links.new(parts.outputs[0], body.inputs["Metallic"])
@@ -72,10 +57,10 @@ def skin(who: str, folder: Path) -> bpy.types.Material:
     rough.inputs[3].default_value, rough.inputs[4].default_value = 0.72, 0.34
     links.new(parts.outputs[0], rough.inputs[0])
     links.new(rough.outputs[0], body.inputs["Roughness"])
-    links.new(cloth.outputs[2], body.inputs["Emission Color"])
+    links.new(cloth.outputs[0], body.inputs["Emission Color"])
     glow = nodes.new("ShaderNodeMath")
     glow.operation = "MULTIPLY"
-    glow.inputs[1].default_value = 6.0
+    glow.inputs[1].default_value = 1.5
     links.new(parts.outputs[1], glow.inputs[0])
     links.new(glow.outputs[0], body.inputs["Emission Strength"])
     return made

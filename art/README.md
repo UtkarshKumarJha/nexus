@@ -16,7 +16,7 @@ Scripts that build NEXUS in [Blender](https://www.blender.org) 5.1 without a win
 | `duel.json`, `threes.json` | The maps as the simulation describes them |
 | `body.py` | The free body of MakeHuman, our skeleton, and movements carried over to it |
 | `tailor.py` | Clothes and armour on a body: shells, cuffs, sheets, feathers |
-| `wardrobe.py` | What characters have in common: materials, boots, hoods, skirts, feathers |
+| `wardrobe.py` | What characters have in common: materials, boots, faces, hair, skirts, feathers |
 | `kestrel.py`, `bastion.py`, `willow.py`, `minions.py`, `creatures.py` | What each one wears and carries |
 | `people.py` | Who there is, how they are built, and which movements they have |
 | `title.py` | The picture at the start: the heroes before the castle of blue |

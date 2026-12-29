@@ -104,7 +104,7 @@ The best agent so far was trained with these, without the bold lines. Fixed pric
 
 ### Wise rewards, on trial
 
-`--rewards wise` is `careful` with five ideas of the owner, in points like above. The [trial](experiments/2026-12-28-wise-rewards.md) decides whether they stay.
+`--rewards wise` is `careful` with five ideas of the owner, in points like above. In the [trial](experiments/2026-12-28-wise-rewards.md) they narrowly passed for duels, where they are the recipe now, and failed twice for teams, which keep `careful`. The second time they beat the old teams clearly, 67.6%, but not the hunters.
 
 | Idea | Price | How it could be cheated, and why it does not pay |
 |---|---|---|

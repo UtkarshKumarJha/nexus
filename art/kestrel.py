@@ -5,8 +5,8 @@ import math
 import numpy as np
 from body import NAMES, turned
 from forge import noise, tube
-from tailor import AHEAD, UP, Outfit, folds, thinned, unit
-from wardrobe import ARMS, LEGS, PAINTS, bare, boots, hood, mantle, pipe, ring, tab
+from tailor import AHEAD, UP, Outfit, folds, unit
+from wardrobe import ARMS, LEGS, bare, boots, face, hair, mantle, pipe, ring, scalp, tab
 
 # --------------------------------------------------------------------------------------- weapons
 
@@ -69,7 +69,7 @@ def bow(o: Outfit, place: np.ndarray, turn: np.ndarray) -> None:
     )
     o.add("glove", at(points), faces, "handslot.l")
     for s in (-1, 1):
-        o.box("gem", at([0.030, 0.105 * s, 0]), (0.014, 0.022, 0.011), turn, "handslot.l")
+        o.box("turquoise", at([0.030, 0.105 * s, 0]), (0.014, 0.022, 0.011), turn, "handslot.l")
     tips = [np.array([-0.185, 0.72 * s, 0]) for s in (-1, 1)]
     middle = np.array([-0.185, 0.0, 0])
     line = np.array([tips[0], middle + [0, -0.03, 0], middle + [0, 0.03, 0], tips[1]])
@@ -102,7 +102,7 @@ def arrow(
                 for a, w in ((0.02, 0.018), (0.06, 0.036), (0.17, 0.010))
             ]
         )
-        o.sheet("crest", net, bone, back=0.001, tone=0.7)
+        o.sheet("fletch", net, bone, back=0.001, tone=0.7)
     if head:
         points, faces, _ = tube(
             np.array([nock + way * (long + d) for d in (-0.02, 0.0, 0.03, 0.10)]),
@@ -125,7 +125,7 @@ def kestrel(o: Outfit, hands: dict[str, np.ndarray]) -> None:
     )
     sleeves = o.share("upperarm.l", "upperarm.r", "lowerarm.l", "lowerarm.r", size=0.2)
     o.shell(
-        "shirt",
+        "petrol",
         lambda p: np.minimum(sleeves(p) + 0.04, 0.505 - np.abs(p[:, 0])),
         cloth(0.008),
         soften=1,
@@ -188,7 +188,7 @@ def kestrel(o: Outfit, hands: dict[str, np.ndarray]) -> None:
         bare(o, "glove", f"hand.{s}", 0.10, 0.003)
     # the trunk: a leather jerkin with a brass border, over cloth
     o.shell(
-        "shirt",
+        "petrol",
         lambda p: np.minimum(-trunk(p) + 0.05, np.minimum(p[:, 1] - 1.0, 1.58 - p[:, 1])),
         0.012,
         thin=0.5,
@@ -218,7 +218,7 @@ def kestrel(o: Outfit, hands: dict[str, np.ndarray]) -> None:
     )
     tab(
         o,
-        "cloth",
+        "petrol",
         (-0.50, 0.50),
         1.06,
         0.50,
@@ -230,7 +230,7 @@ def kestrel(o: Outfit, hands: dict[str, np.ndarray]) -> None:
     )
     tab(
         o,
-        "cloth",
+        "petrol",
         (math.pi - 0.75, math.pi + 0.75),
         1.06,
         0.46,
@@ -267,7 +267,7 @@ def kestrel(o: Outfit, hands: dict[str, np.ndarray]) -> None:
     )
     reach = o.hull(np.array([0, 1.06, 0]), UP, np.array([0.0]), ("hips", "spine"))[0][0]
     o.box("brass", np.array([0, 1.06, reach + 0.048]), (0.036, 0.030, 0.008), bone="hips")
-    o.box("gem", np.array([0, 1.06, reach + 0.056]), (0.015, 0.013, 0.008), bone="hips")
+    o.box("turquoise", np.array([0, 1.06, reach + 0.056]), (0.015, 0.013, 0.008), bone="hips")
     for a in (-1.15, 1.0, 1.6):
         far, front, side = o.hull(
             np.array([0, 1.0, 0]), UP, np.array([a]), ("hips", "spine", *LEGS)
@@ -292,24 +292,12 @@ def kestrel(o: Outfit, hands: dict[str, np.ndarray]) -> None:
         edge=0.012,
     )
     # the head
-    eye = np.mean(o.body.points[np.unique(np.ravel(o.body.groups["helper-l-eye"]))], 0)
-    PAINTS["skin"][1]["eye"] = PAINTS["eye"][1]["eye"] = (eye[0], -eye[2], eye[1])
-    bare(o, "skin", "head", 0.145, 0, lambda p: p[:, 2] > 0.015)
-    for s in "lr":
-        points, corners = thinned(o.body.points, o.body.group(f"helper-{s}-eye"), 0.5)
-        o.add("eye", points, corners, "head")
-
-    def mouth(p: np.ndarray) -> np.ndarray:
-        low = np.minimum(p[:, 1] - 1.50, 10 * (p[:, 2] + 0.05))
-        return np.minimum(eye[1] - 0.026 - p[:, 1] + 0.12 * np.abs(p[:, 0]), low)
-
-    o.shell("scarf", mouth, 0.009, 0.006, 6, source=o.bare, thin=0.12)
-    hood(o, "cloth", [
-        (1.846, 0.150, 0.092, 1.555, 0.080), (1.876, 0.105, 0.108, 1.545, 0.062),
-        (1.896, 0.030, 0.118, 1.53, 0.030), (1.890, -0.045, 0.117, 1.515, -0.015),
-        (1.855, -0.110, 0.104, 1.50, -0.055), (1.79, -0.155, 0.084, 1.49, -0.085),
-        (1.70, -0.178, 0.060, 1.48, -0.105), (1.60, -0.172, 0.030, 1.47, -0.115),
-    ])  # fmt: skip
+    eye = face(o, "tan", 0.13)
+    hair(  # combed back by the wind
+        o, "raven", scalp(eye),
+        lambda p: (1.6 * p[0], 0.55 if p[2] > 0 else -0.1, -1.0),
+        34, lambda p: (0.105 + 0.35 * max(p[1] - eye[1], 0), 0.025), seed=4,
+    )  # fmt: skip
     brow(o)
     turns = np.linspace(2 * math.pi, 0, 18, endpoint=False)
     rows = [
@@ -332,28 +320,42 @@ def kestrel(o: Outfit, hands: dict[str, np.ndarray]) -> None:
         unit(net * [1, 0, 1])
         * (0.012 * noise(net[..., 0] * 14, net[..., 1] * 22, net[..., 2] * 14))[..., None]
     )
-    o.sheet("scarf", net, None, edge=0.05)
-    mantle(o, [(0.155, 0.19, 0.036, 20), (0.115, 0.16, 0.034, 18), (0.080, 0.13, 0.030, 15)])
+    o.sheet("saffron", net, None, edge=0.05)
+    mantle(
+        o, [(0.155, 0.19, 0.036, 18), (0.115, 0.16, 0.034, 16), (0.080, 0.13, 0.030, 13)], "falcon"
+    )
+    tails(o)
     wings(o)
     quiver(o)
     bow(o, j["handslot.l"], hands["bow"])
 
 
+def tails(o: Outfit) -> None:
+    """The ends of the scarf, which fly behind whoever runs."""
+    for s, long in ((-1, 0.62), (1, 0.50)):
+        t = np.linspace(0, 1, 7)
+        line = np.stack([0.045 * s + 0.10 * s * t, 1.555 - long * t, -0.115 - 0.17 * t**0.5], 1)
+        line[:, 2] -= 0.015 * np.sin(6 * t + s)
+        half = 0.034 + 0.022 * t
+        net = np.stack([line + np.outer(half * u, [-1.0, 0.0, 0.25 * s]) for u in (1, 0, -1)], 1)
+        o.sheet("saffron", net, "chest", 0.9 * t[:, None] * np.ones(3), back=0.004, edge=0.05)
+
+
 def brow(o: Outfit) -> None:
-    """The mask of a falcon on the front of the hood: a hooked beak, and feathers of brass."""
+    """The mask of a falcon, pushed up over the forehead: a hooked beak, and feathers of brass."""
     line = o.bend(
         [
-            (0, 1.742, 0.205),
-            (0, 1.80, 0.203),
-            (0, 1.862, 0.155),
-            (0, 1.905, 0.07),
-            (0, 1.912, -0.02),
-            (0, 1.885, -0.10),
+            (0, 1.762, 0.182),
+            (0, 1.808, 0.172),
+            (0, 1.856, 0.126),
+            (0, 1.886, 0.055),
+            (0, 1.888, -0.02),
+            (0, 1.862, -0.09),
         ],
         11,
     )
     wide = np.interp(
-        np.linspace(0, 1, 11), [0, 0.12, 0.35, 0.6, 1.0], [0.002, 0.020, 0.062, 0.046, 0.010]
+        np.linspace(0, 1, 11), [0, 0.12, 0.35, 0.6, 1.0], [0.002, 0.017, 0.054, 0.042, 0.010]
     )
     drop = np.interp(
         np.linspace(0, 1, 11), [0, 0.12, 0.35, 0.6, 1.0], [0.0, 0.020, 0.048, 0.022, 0.004]
@@ -369,10 +371,10 @@ def brow(o: Outfit) -> None:
     o.sheet("brass", net, "head", back=0.008, edge=edge, fine=1.4)
     for s in (-1, 1):
         for k in range(4):
-            root = np.array([s * (0.066 + 0.013 * k), 1.835 - 0.020 * k, 0.105 - 0.022 * k])
+            root = np.array([s * (0.060 + 0.011 * k), 1.822 - 0.020 * k, 0.085 - 0.022 * k])
             way = np.array([s * (0.26 + 0.12 * k), 0.36 - 0.14 * k, -1.0])
             o.feather(
-                "crest" if k % 2 else "brass",
+                "falcon" if k % 2 else "brass",
                 root,
                 way,
                 np.array([s, 0.55, 0.0]),
@@ -383,8 +385,8 @@ def brow(o: Outfit) -> None:
                 tone=0.3 + 0.2 * k,
             )
         o.box(
-            "gem",
-            np.array([s * 0.040, 1.838, 0.158]),
+            "turquoise",
+            np.array([s * 0.034, 1.832, 0.134]),
             (0.012, 0.007, 0.007),
             turned(UP, s * 0.5) @ turned(AHEAD, -s * 0.5),
             "head",
@@ -396,9 +398,9 @@ def wings(o: Outfit) -> None:
     chance = np.random.default_rng(5)
     for s in (-1, 1):
         for row, (many, y, long, short, wide, coat) in enumerate((
-            (8, 1.40, 0.92, 0.52, 0.050, "flight"),
-            (7, 1.42, 0.44, 0.30, 0.046, "feather"),
-            (6, 1.445, 0.25, 0.20, 0.042, "down"),
+            (8, 1.40, 0.92, 0.52, 0.050, "pinion"),
+            (7, 1.42, 0.44, 0.30, 0.046, "falcon"),
+            (6, 1.445, 0.25, 0.20, 0.042, "falcon"),
         )):  # fmt: skip
             for i in range(many):
                 t = i / (many - 1)

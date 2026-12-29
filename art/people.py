@@ -27,8 +27,8 @@ from willow import willow
 SHAPES = {
     "kestrel": {
         MACRO + "caucasian-male-young": 1.0,
-        MACRO + "universal-male-young-averagemuscle-averageweight": 0.45,
-        MACRO + "universal-male-young-maxmuscle-averageweight": 0.55,
+        MACRO + "universal-male-young-averagemuscle-averageweight": 0.7,
+        MACRO + "universal-male-young-maxmuscle-averageweight": 0.3,
     },
     "bastion": {
         MACRO + "caucasian-male-young": 1.0,
@@ -201,7 +201,7 @@ def show(outfit: Outfit, points: list[np.ndarray], shift: np.ndarray) -> None:
 def coat(name: str) -> bpy.types.Material:
     if name not in COATS:
         shader, numbers, bump, metal, glow = PAINTS[name]
-        COATS[name] = paint(shader, bump=bump, metal=metal, glow=3.0 * glow, **numbers)
+        COATS[name] = paint(shader, bump=bump, metal=metal, glow=0.6 * glow, **numbers)
     return COATS[name]
 
 
@@ -242,7 +242,7 @@ def count(outfit: Outfit) -> dict[str, int]:
 
 def look(who: str, source: Path, clips: Path, folder: Path, poses: list[str]) -> None:
     """Test pictures: how he was dressed from three sides, then poses, as the game sees them."""
-    studio(6, 24)
+    studio(5, 8)
     outfit, mover = dress(who, source, clips)
     print(who, count(outfit))
     where = 0.0

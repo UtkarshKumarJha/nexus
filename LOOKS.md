@@ -4,6 +4,19 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** the map of 3v3 with the moss and fallen leaves of the duel, glowing coals in the bowls of both maps, and mushrooms with round caps. The scripts are ready, the painting is not done. Then new pictures in the README.
 
+## 0.11.29 - 30 December 2026: three heroes with a face, a costume and a story
+
+**Characters**
+- **No more blue and red heroes.** Each hero has one costume with colours of its own, whichever team it fights for. The ring below it and its bar say who is who. Soldiers still wear the colours of their army.
+- **Kestrel** has a tanned face with the painted dark tears of a falcon, black hair in the wind, a cloak of rust and slate feathers, blue-green sleeves and a saffron scarf.
+- **Bastion** took off the helmet that looked like a chess piece. Below it is an old mason with dark skin, white hair and a braided beard. He wears dark steel, stones of his fallen castle and a violet cloak.
+- **Willow** no longer hides under a heap of leaves. She has copper hair, freckles, a crown in bloom, a white dress with a green hem and a cloak of leaves.
+- **Gems shine at last.** A mistake in the paint made every gem nearly black, on heroes and on soldiers, and nobody had noticed. Now embers glow on Bastion's shoulders, Willow's staff is green, and the crystals of the mages are bright.
+- **A new picture at the start** with all three of them.
+- **They have a story:** [who they are, and why the same heroes stand on both sides](docs/STORY.md).
+
+![The three heroes: before on the left, now on the right](docs/images/looks/0.11.29.webp)
+
 ## 0.11.28 - 28 December 2026: soft shadows, and figures without steps
 
 **Characters**

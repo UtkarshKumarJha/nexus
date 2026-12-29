@@ -21,6 +21,15 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.29 - 2026-12-30: three heroes with a face, a costume and a story
+
+- **Heroes no longer take the colour of their team.** Each has materials of its own (`art/wardrobe.py`): Kestrel falcon feathers, blue-green cloth and saffron, Bastion dark steel, old stone and violet, Willow white wool, leaves and copper hair. The ring on the ground, the bar and the light of abilities tell the teams apart (D-026). Soldiers keep the colours of their army.
+- **Faces, skin and hair.** Kestrel's hood and mask, Bastion's helmet and Willow's roof of leaves are gone. `face` and `hair` in `art/wardrobe.py` build what is below them.
+- **Gems have their colour.** The colour of the shader `gem` was called `stone`, like a field of the ground, and a field that a mesh lacks reads as black. All gems of heroes and soldiers were painted nearly black. It is called `hue` now, seven models are baked again, and a test looks at everything that glows. In `person.gdshader` the sun no longer shines on what glows: it had turned the eyes of the Mossback white.
+- **A story** for the world and the three heroes: [docs/STORY.md](docs/STORY.md).
+- **The owner's five ideas are the recipe for duels** (`--rewards wise`): their agents score 56.6% against the old ones and needed 55%. It is a narrow pass, one seed of three is weaker ([experiment](docs/experiments/2026-12-28-wise-rewards.md#results-for-duels-2026-12-29)). Teams keep the old rewards: with the ideas they score 67.6% against the old teams, but two of three do not surely beat the hunters, and the rule asked for both.
+- A hero still has fewer than 15,000 triangles and one picture of 1024 x 1024.
+
 ### 0.11.28 - 2026-12-28: soft shadows, and figures without steps
 
 - **Shadows are sharp at the feet and get softer with the distance,** as in sunlight. A figure leaves the shape of its shadow in the picture of all that is solid (`shade.gdshader`), and the ground is painted over it. A sheet on the ground then asks around each pixel how much of what it finds there is shadow (`shadow.gdshader`). There is no shadow map and no second look at the scene.

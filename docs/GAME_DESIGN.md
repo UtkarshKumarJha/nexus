@@ -69,7 +69,7 @@ A lane bends instead of using walls, so there is nothing to walk around except b
 
 ### Heroes
 
-Both teams always get the same heroes, so results measure skill and not match-ups. A duel on the lane is Kestrel against Kestrel. In 2v2 each has a Bastion, in 3v3 a Willow as well.
+Both teams always get the same heroes, so results measure skill and not match-ups. [The story](STORY.md) says who they are, and why they stand on both sides. A duel on the lane is Kestrel against Kestrel. In 2v2 each has a Bastion, in 3v3 a Willow as well.
 
 | Hero | Role | HP | Mana | Speed | Damage | Range |
 |---|---|---|---|---|---|---|

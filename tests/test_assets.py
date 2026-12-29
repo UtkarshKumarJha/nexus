@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from tests.models import REST, Film, Model, gaps
 
@@ -69,8 +70,21 @@ def test_characters_share_one_skeleton_and_are_drawn_in_one_go(path: Path) -> No
 @pytest.mark.parametrize("path", CHARACTERS, ids=lambda path: path.stem)
 def test_bodies_have_no_holes(path: Path) -> None:
     holes, through = gaps(Model(path))
-    assert holes < (2.0 if path.stem in HEROES else 1.35)  # feathers are thin, the rest is not
+    assert holes < (2.4 if path.stem in HEROES else 1.35)  # feathers and locks of hair are thin
     assert through < 0.25
+
+
+@pytest.mark.parametrize("path", CHARACTERS, ids=lambda path: path.stem)
+def test_what_glows_is_bright(path: Path) -> None:
+    model = Model(path)
+    (piece,) = model.json["meshes"][0]["primitives"]
+    corners = model.read(piece["indices"])[:, 0].reshape(-1, 3)
+    glows = model.read(piece["attributes"]["COLOR_0"])[:, 1] > 0.5
+    middles = model.read(piece["attributes"]["TEXCOORD_0"])[corners[glows[corners].all(1)]].mean(1)
+    picture = np.asarray(Image.open(path.with_suffix(".webp")).convert("RGBA"))
+    across, down = (middles % 1.0 * picture.shape[0]).astype(int).T
+    # Its brightest colour: every gem was once nearly black, and nobody saw it for many versions.
+    assert np.median(picture[down, across, :3].max(1)) > 150
 
 
 @pytest.mark.parametrize("source", tomllib.loads((ASSETS / "registry.toml").read_text())["source"])

@@ -370,6 +370,7 @@ shader plume(
 
 shader flesh(
 	color pale = color(0.52, 0.30, 0.205), color flush = color(0.46, 0.17, 0.12), point eye = point(0.033, -0.10, 1.68), float beard = 0.5,
+	color hair = color(0.045, 0.030, 0.022), float marks = 0, float freckles = 0,
 	output color Col = 0, output float Rough = 0.5, output float Height = 0, output color Glow = 0, output float Dye = 0
 ) {
 	point p = point(fabs(P[0]), P[1], P[2]);
@@ -377,7 +378,13 @@ shader flesh(
 	Col = mix(Col, flush, 0.35 * ramp(0.045, 0.0, distance(p, eye + vector(0.012, 0.0, -0.045))));
 	Col *= mix(0.45, 1, ramp(0.008, 0.026, distance(point(p[0], 0, p[2]), point(eye[0], 0, eye[2]))));
 	float brow = ramp(0.0062, 0.0030, fabs(p[2] - eye[2] - 0.021 - 0.10 * (p[0] - eye[0]) + 3.5 * (p[0] - eye[0]) * (p[0] - eye[0]))) * ramp(0.030, 0.022, fabs(p[0] - eye[0]));
-	Col = mix(Col, color(0.045, 0.030, 0.022), 0.9 * brow);
+	Col = mix(Col, hair, 0.9 * brow);
+	float lip = ramp(1.0, 0.7, hypot(p[0] / 0.024, (p[2] - eye[2] + 0.070) / 0.0075)) * step(P[1], eye[1] + 0.02);
+	Col = mix(Col, flush * 0.9, 0.7 * lip);
+	Col *= 1 - freckles * ramp(0.30, 0.42, fbm(P * 170, 2)) * ramp(0.055, 0.020, distance(p, eye + vector(-0.005, -0.01, -0.030)));
+	// The dark tears of a falcon, painted from the eyes down over the cheeks.
+	float tear = fabs(p[0] - eye[0] - 0.004 + 0.12 * (p[2] - eye[2])) - 0.0065 * ramp(-0.062, -0.020, p[2] - eye[2]);
+	Col = mix(Col, color(0.018, 0.022, 0.024), marks * ramp(0.0015, -0.001, tear) * step(p[2], eye[2] - 0.010) * step(P[1], 0.0));
 	Col = mix(Col, color(0.16, 0.11, 0.085), beard * ramp(-0.045, -0.075, P[2] - eye[2]) * (0.7 + fbm(P * 200, 2)));
 	Height = fbm(P * 60, 4); Rough = 0.48;
 }
@@ -391,10 +398,10 @@ shader eyes(
 }
 
 shader gem(
-	color stone = color(0.75, 0.75, 0.75), float shine = 1, float dye = 1, float tone = 0.5,
+	color hue = color(0.75, 0.75, 0.75), float shine = 1, float dye = 1, float tone = 0.5,
 	output color Col = 0, output float Rough = 0.15, output float Height = 0, output color Glow = 0, output float Dye = 0
 ) {
-	Col = stone * (0.75 + 0.9 * fbm(P * 40, 3) + 0.3 * tone); Dye = dye; Glow = Col * shine;
+	Col = hue * (0.75 + 0.9 * fbm(P * 40, 3) + 0.3 * tone); Dye = dye; Glow = Col * shine;
 }
 
 shader shaft(
