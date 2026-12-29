@@ -10,6 +10,7 @@ func _initialize() -> void:
 	main.get_node("Connection").set_script(load("res://tests/silent_connection.gd"))
 	root.add_child(main)
 	await process_frame
+	main.herald.process_mode = Node.PROCESS_MODE_DISABLED  # only this test moves its clock, however busy the computer is
 	main.hud.names = ["a", "b", "c", "d"]
 	var wanted := [  # when, who, whom, who is dead then, and the call
 		[10.0, 0, 1, [1], "FIRST BLOOD"],

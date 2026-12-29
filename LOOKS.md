@@ -2,7 +2,17 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** the map of 3v3 with the moss and fallen leaves of the duel, glowing coals in the bowls of both maps, and mushrooms with round caps. The scripts are ready, the painting is not done. Then new pictures in the README.
+**Next:** glowing coals in the fire bowls of the 1v1 map, which 3v3 has now. Then new pictures in the README.
+
+## 0.11.30 - 30 December 2026: the 3v3 map catches up
+
+**Map**
+- **Autumn has arrived on the red half of 3v3.** Yellow and red leaves lie on the paths, in the grass and in drifts against the round plazas.
+- **Moss grows in cushions** on the bridges and old stones. It was a green blur.
+- **Mushrooms are mushrooms,** with round caps, orange on the red side and blue-green on the blue one. They were white dots.
+- **Coals glow in the fire bowls** along the paths.
+
+![3v3 from above: before on the left, now on the right](docs/images/looks/0.11.30.webp)
 
 ## 0.11.29 - 30 December 2026: three heroes with a face, a costume and a story
 

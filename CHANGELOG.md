@@ -21,6 +21,10 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.30 - 2026-12-30: the 3v3 map catches up
+
+- **The map of 3v3 is painted again** with everything the duel got since: fallen leaves, moss in cushions, mushrooms with caps, and coals in the bowls. Same size, so it costs the client nothing more. [With a picture](LOOKS.md).
+
 ### 0.11.29 - 2026-12-30: three heroes with a face, a costume and a story
 
 - **Heroes no longer take the colour of their team.** Each has materials of its own (`art/wardrobe.py`): Kestrel falcon feathers, blue-green cloth and saffron, Bastion dark steel, old stone and violet, Willow white wool, leaves and copper hair. The ring on the ground, the bar and the light of abilities tell the teams apart (D-026). Soldiers keep the colours of their army.
