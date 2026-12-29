@@ -21,6 +21,11 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.31 - 2026-12-30: coals in the fire bowls of 1v1
+
+- **The map of the duel is painted again,** with coals in its fire bowls like the one of 3v3. [With a picture](LOOKS.md).
+- The test of the calls (`herald.gd`) moves their clock itself. On a busy computer a call ran out before it was counted, and the test failed.
+
 ### 0.11.30 - 2026-12-30: the 3v3 map catches up
 
 - **The map of 3v3 is painted again** with everything the duel got since: fallen leaves, moss in cushions, mushrooms with caps, and coals in the bowls. Same size, so it costs the client nothing more. [With a picture](LOOKS.md).

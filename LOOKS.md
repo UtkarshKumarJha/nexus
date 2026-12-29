@@ -2,7 +2,14 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** glowing coals in the fire bowls of the 1v1 map, which 3v3 has now. Then new pictures in the README.
+**Next:** new pictures in the README, which still show the old costumes. Then legs and boots with more light and shadow: they look flat.
+
+## 0.11.31 - 30 December 2026: coals in the fire bowls of 1v1
+
+**Map**
+- **The fire bowls hold glowing coals.** From above one saw a plain yellow plate below each flame.
+
+![Fire bowls at the red castle: before on the left, now on the right](docs/images/looks/0.11.31.webp)
 
 ## 0.11.30 - 30 December 2026: the 3v3 map catches up
 
