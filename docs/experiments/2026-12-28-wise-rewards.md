@@ -95,3 +95,23 @@ The first teams were also paid for teamwork, which had failed its own trial. `f1
 - **Without the rewards for teamwork the ideas look much better.** Fewer minions get through and fewer heroes die outnumbered, as intended. With three seeds none of these differences is certain.
 - **The second part of the rule is hard for every recipe.** The old `d1-solo` teams win 48%, 31% and 78% against hunters, 52% on average; the new ones win 56%. They would have failed it too. That was known before this trial and the rule was not changed for it, so it is not changed now either.
 - `f1-wise212` beats the other agents most clearly and the bots least. Agents mostly learn from playing against themselves, and what wins there does not always win against a simple bot.
+
+## Were they trained enough? Rule, written before its runs, 2026-12-30
+
+The owner suspects that the teams needed more training, and asked to go on. Their checkpoints do not decide it. 200 matches each, won against the hunter and against the pusher:
+
+| Update | `f1-wise211` | `f1-wise212` | `f1-wise213` |
+|---|---|---|---|
+| 200 | 39%, 98% | 50%, 98% | 52%, 99% |
+| 300 | 53%, 98% | 48%, 95% | 44%, 100% |
+| 400 | 48%, 98% | 48%, 94% | 64%, 100% |
+| 500 | 52%, 97% | 44%, 74% | 71%, 100% |
+
+One still rose, one stood still and one became worse. So `g1-wise211`, `212` and `213` begin with these three and learn for 500 more updates, with everything else the same. Only the 100 updates with advice of a bot are left out, because they were for beginners.
+
+200 matches a pair, a draw counts half:
+
+1. **More training helps** if the three score at least 55% on average against the version they began with, and win on average at least 61% against the hunter (56% before).
+2. **`wise` with 1000 updates becomes the recipe for teams** if, in addition, each of the three wins more than half of its matches against the pusher and against the hunter, with the whole 95% interval above one half.
+
+There is no equally long run with the old rewards. So this cannot say which rewards are better after 1000 updates.
