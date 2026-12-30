@@ -1,6 +1,6 @@
 # Five ideas for the rewards, 2026-12-28
 
-**Question:** do agents become better with the owner's five ideas: minions at the own tower first, weak heroes first, fair odds, regeneration in idle time, and no wasted abilities? Prices and reasons are in the [RL design](../RL_DESIGN.md#wise-rewards-on-trial).
+**Question:** do agents become better with the owner's five ideas: minions at the own tower first, weak heroes first, fair odds, regeneration in idle time, and no wasted abilities? Prices and reasons are in the [RL design](../RL_DESIGN.md#wise-rewards).
 
 ## Runs
 
@@ -115,3 +115,29 @@ One still rose, one stood still and one became worse. So `g1-wise211`, `212` and
 2. **`wise` with 1000 updates becomes the recipe for teams** if, in addition, each of the three wins more than half of its matches against the pusher and against the hunter, with the whole 95% interval above one half.
 
 There is no equally long run with the old rewards. So this cannot say which rewards are better after 1000 updates.
+
+## Results of the longer training, 2026-12-30
+
+Trained at `f836ec3`, 21 minutes for all three side by side. `runs/g1-teams.eval.txt` has every number.
+
+| 200 matches each | Pusher | Hunter, 95% interval | Hunter before | Score against its own start | Score against `d1-solo211`, `212`, `213` |
+|---|---|---|---|---|---|
+| `g1-wise211` | 100% | 77.5%, from 71.2% | 52.5% | 99% | 100%, 99%, 99% |
+| `g1-wise212` | 95.5% | 72.5%, from 65.9% | 44.5% | 95% | 100%, 96%, 94% |
+| `g1-wise213` | 100% | 87.5%, from 82.2% | 71.0% | 99% | 98%, 97%, 95% |
+
+**Both parts of the rule hold.** On average the teams score 98% against the version they began with (needed 55%) and win 79% against the hunter (needed 61%). Each beats both bots for certain. The owner was right: these teams had been trained too little. `wise` with 1000 updates is the recipe for teams.
+
+| One number for each idea, average of three seeds, 120 matches each | After 500 | After 1000 |
+|---|---|---|
+| Enemy minions at the own buildings, minion-seconds a match | 23 | 14 |
+| Deaths while outnumbered, a match | 1.28 | 0.32 |
+| Kills while outnumbering, a match | 1.24 | 2.14 |
+| Hp, mana on average | 76%, 58% | 72%, 57% |
+| Ultimates that reach nobody | 4% | 7% |
+
+- **Fair fights are where they grew most:** a quarter of the deaths while outnumbered, and nearly twice the kills with more heroes than the enemy.
+- **Not everything improved:** a few more ultimates reach nobody, and they do not keep more health.
+- **What this does not show:** whether the old rewards would have gained as much. Also, the learning rate began again at its full height. Going on that way and training longer cannot be told apart here.
+- **The checkpoints were misleading.** Two of three teams looked finished after 500 updates, because the learning rate falls to zero at the end of every run.
+- They hardly ever destroy the base (at most 1.5% of matches). They win on time.

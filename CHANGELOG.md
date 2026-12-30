@@ -21,6 +21,10 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.33 - 2026-12-30: teams that were trained long enough
+
+- **The wise rewards are the recipe for teams too,** with 1000 updates instead of 500. The three teams win 79% against the hunter they never trained against (56% before) and score 98% against the version they began with. [With all numbers](docs/experiments/2026-12-28-wise-rewards.md#results-of-the-longer-training-2026-12-30).
+
 ### 0.11.32 - 2026-12-30: soldiers in colours of their own, and legs with light and shadow
 
 - **Soldiers no longer take the colour of their army** (D-026). They wear iron with ochre, chestnut or forest green, the acolyte linen. A clear ring on the ground says whose they are. With that, the share of the team's colour is gone from the shaders, the pictures and `art/paint.osl`.
