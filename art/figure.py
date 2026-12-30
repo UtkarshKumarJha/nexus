@@ -176,7 +176,7 @@ def sky() -> None:
 
 
 def painted(thing, pixels: int, samples: int) -> Array:
-    """The picture for this mesh, from the top left: red, green, blue, and the share of the team."""
+    """The picture for this mesh, from the top left."""
     scene = bpy.context.scene
     scene.cycles.use_adaptive_sampling = False
     scene.render.bake.margin = 6
@@ -201,19 +201,9 @@ def painted(thing, pixels: int, samples: int) -> Array:
     # The colour of metal is in its shine.
     own = sum(bake(kind, 4, pass_filter={"COLOR"})[..., :3] for kind in ("DIFFUSE", "GLOSSY"))
     colour = np.maximum(colour, 0.35 * own)
-    for coat in thing.data.materials:
-        nodes, links = coat.node_tree.nodes, coat.node_tree.links
-        code = next(n for n in nodes if n.type == "SCRIPT")
-        shine = nodes.new("ShaderNodeEmission")
-        if "Dye" in code.outputs:
-            links.new(code.outputs["Dye"], shine.inputs["Color"])
-        else:
-            shine.inputs["Color"].default_value = (0, 0, 0, 1)
-        links.new(shine.outputs[0], nodes["Material Output"].inputs["Surface"])
-    dye = bake("EMIT", 4)[..., :1]
     print("made light", np.percentile(colour[colour.sum(-1) > 0], [5, 50, 95]).round(3))
     colour = np.clip(colour, 0, None) ** (1 / 2.2)
-    return np.concatenate([np.clip(colour, 0, 1), np.clip(dye, 0, 1)], -1)
+    return np.clip(colour, 0, 1)
 
 
 # ----------------------------------------------------------------------------------------- motion

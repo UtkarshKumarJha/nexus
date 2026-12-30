@@ -74,7 +74,7 @@ def willow(o: Outfit, _hands: dict) -> None:
         lambda p: 0.014 + folds(p, 9, 0.009),
         thin=0.25,
     )
-    boots(o, "boots", 0.16)
+    boots(o, "boots", 0.16, strap="")  # a dress hides them
     o.shell("trousers", lambda p: np.minimum(0.36 - p[:, 1], p[:, 1] - 0.12), 0.010, thin=0.15)
     for s in "lr":
         elbow, wrist = o.joint[f"lowerarm.{s}"], o.joint[f"hand.{s}"]

@@ -2,9 +2,17 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** legs and boots with more light and shadow: they look flat.
+**Next:** sound, items and 5v5 are planned for later. For looks, nothing is decided yet.
 
-The README has [new pictures](README.md) of everything since 30 December 2026.
+## 0.11.32 - 30 December 2026: soldiers in colours of their own, and legs with light and shadow
+
+**Characters**
+- **No more blue and red soldiers.** They wear iron with ochre, chestnut brown or forest green, and the mages a hood of linen with golden crystals. A clear blue or red ring at their feet says whose they are.
+- **Metal looks like metal.** It mirrors the bright sky above and dark woods at the sides. Before, armour had the same grey everywhere.
+- **Legs are no longer flat.** Boots have creases, dust, straps and buckles, trousers have folds, and the iron shoes of Bastion and the soldiers are made of plates.
+- **Their story:** they are [millers, smiths and monks from the same villages](docs/STORY.md), on both sides.
+
+![A fight seen closely: before on the left, now on the right](docs/images/looks/0.11.32.webp)
 
 ## 0.11.31 - 30 December 2026: coals in the fire bowls of 1v1
 

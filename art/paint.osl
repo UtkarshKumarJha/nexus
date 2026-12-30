@@ -17,6 +17,9 @@ float ridge(point p, int n) {
 	return sum;
 }
 
+// Folds that lie around a leg: above 0 in the depth of one.
+float wrinkles(point p) { return ridge(point(p[0] * 5, p[1] * 5, p[2] * 22), 3) - 0.42; }
+
 // Distance to the nearest gap between cells, and a number for the cell.
 void cells(point p, output float gap, output float who) {
 	point base = floor(p); float f1 = 9, f2 = 9; who = 0;
@@ -145,7 +148,7 @@ shader bark(
 shader rind(
 	color dark = color(0.014, 0.010, 0.007), color bright = color(0.205, 0.140, 0.090), float moss = 0.18,
 	vector cell = 0, float tone = 0.5,
-	output color Col = 0, output float Rough = 0.9, output float Height = 0, output color Glow = 0, output float Dye = 0
+	output color Col = 0, output float Rough = 0.9, output float Height = 0, output color Glow = 0
 ) { // plates of bark, see `rind` in creatures.py: cell is the way along the limb and around it
 	point q = point(cell[0] * 1.6 + tone * 30, cell[1] * 3.4, tone * 50);
 	float rib = ridge(q + 0.12 * fbm(q * 3, 3), 5);
@@ -160,7 +163,7 @@ shader rind(
 
 shader moss(
 	float tone = 0.5,
-	output color Col = 0, output float Rough = 1, output float Height = 0, output color Glow = 0, output float Dye = 0
+	output color Col = 0, output float Rough = 1, output float Height = 0, output color Glow = 0
 ) {
 	float tuft = cushion(P * 3.4), small = fbm(P * 120, 3);
 	Col = moss_color(P * 6 + tone * 9) * clamp(0.85 + 2.0 * tuft + 0.7 * small, 0.15, 2.6);
@@ -263,12 +266,12 @@ shader banner(
 
 // ---------------------------------------------------------------------------------- what people wear
 // A person is about 1.8 high here. `edge` is how far a point is from the border of its piece, `cell`
-// runs along it and across. Dye says how much of the colour comes from the team: such parts are grey here.
+// runs along it and across.
 
 shader hide(
-	color dark = color(0.045, 0.028, 0.018), color bright = color(0.17, 0.105, 0.062), float seam = 1,
+	color dark = color(0.045, 0.028, 0.018), color bright = color(0.17, 0.105, 0.062), float seam = 1, float crease = 0,
 	float edge = 1, float tone = 0.5,
-	output color Col = 0, output float Rough = 0.6, output float Height = 0, output color Glow = 0, output float Dye = 0
+	output color Col = 0, output float Rough = 0.6, output float Height = 0, output color Glow = 0
 ) {
 	float gap, who; cells(P * 95, gap, who);
 	float cloud = fbm(P * 9 + tone * 7, 5);
@@ -278,13 +281,19 @@ shader hide(
 	float line = seam * ramp(0.0022, 0.0010, fabs(edge - 0.014)) * step(0.0, sin(900 * (P[0] + P[1] + P[2])));
 	Col = mix(Col, color(0.42, 0.34, 0.22), line);
 	Col *= 1 - 0.55 * seam * ramp(0.004, 0.0015, fabs(edge - 0.019));
-	Height = 0.3 * gap + cloud + 2 * line; Rough = 0.62 - 0.2 * worn + 0.2 * cloud;
+	float fold = 0;
+	if (crease > 0) { // a boot bends at the ankle, and its sole is dusty
+		fold = crease * wrinkles(P) * (0.35 + exp(-pow((P[2] - 0.14) / 0.07, 2)));
+		Col *= (1 - 0.70 * ramp(0, 0.5, fold)) * (1 + 0.7 * ramp(0, -0.35, fold));
+		Col = mix(Col, color(0.20, 0.155, 0.105), 0.6 * ramp(0.075, 0.015, P[2] + 0.05 * fbm(P * 25, 3)));
+	}
+	Height = 0.3 * gap + cloud + 2 * line - 4 * fold; Rough = 0.62 - 0.2 * worn + 0.2 * cloud;
 }
 
 shader steel(
 	color tint = color(0.52, 0.54, 0.57), color dirt = color(0.05, 0.045, 0.04), float worked = 0, float ruin = 0.5,
-	float dye = 0, float edge = 1, float tone = 0.5, vector cell = 0,
-	output color Col = 0, output float Rough = 0.35, output float Height = 0, output color Glow = 0, output float Dye = 0
+	float lames = 0, float edge = 1, float tone = 0.5, vector cell = 0,
+	output color Col = 0, output float Rough = 0.35, output float Height = 0, output color Glow = 0
 ) {
 	float cloud = fbm(P * 14 + tone * 9, 5), scratch = ridge(point(P[0] * 60, P[1] * 9, P[2] * 60), 3);
 	Col = tint * (0.80 + 0.5 * cloud + 0.25 * (tone - 0.5));
@@ -296,14 +305,20 @@ shader steel(
 	float rubbed = ramp(0.60, 0.72, scratch) * ramp(0.06, 0.26, fbm(P * 6 + 17, 3)); // in patches, not everywhere
 	Col = mix(Col, tint * 1.35, 0.4 * rubbed);
 	Height = cloud - 1.5 * knot; Rough = 0.32 + 0.35 * cloud + 0.3 * knot;
-	Dye = dye * ramp(0.006, 0.020, edge + 0.010 * cloud) * (1 - 0.7 * rubbed) * (0.92 + 0.3 * cloud); // worn off where it rubs
+	if (lames > 0) { // plates that lie over each other, from the toes up to the ankle
+		float row = mod(P[2] + P[1] + 1, lames) / lames, low = ramp(0.24, 0.17, P[2]);
+		Col *= mix(1, 0.35 + 0.75 * row, low);
+		Col = mix(Col, tint * 1.6, 0.8 * low * ramp(0.84, 0.93, row));
+		Col = mix(Col, dirt * 0.3, low * ramp(0.10, 0.04, row));
+		Height += 3 * low * row;
+	}
 }
 
 // Stone that somebody wears: like `hewn`, but its marks are as small as a person.
 shader granite(
 	color dark = color(0.060, 0.058, 0.055), color bright = color(0.27, 0.26, 0.24), float moss = 0.12, float lush = 1,
 	vector cell = 0, vector span = 1, float edge = 1, float tone = 0.5,
-	output color Col = 0, output float Rough = 0.85, output float Height = 0, output color Glow = 0, output float Dye = 0
+	output color Col = 0, output float Rough = 0.85, output float Height = 0, output color Glow = 0
 ) {
 	float a = span[0] - fabs(cell[0]), b = span[1] - fabs(cell[1]), c = span[2] - fabs(cell[2]);
 	float rim = min(edge, max(min(a, b), min(max(a, b), c))) + 0.008 * fbm(P * 40, 3);
@@ -317,26 +332,27 @@ shader granite(
 }
 
 shader weave(
-	color thread = color(0.42, 0.42, 0.42), color second = color(0.60, 0.46, 0.20), float dye = 1, float band = 0,
+	color thread = color(0.42, 0.42, 0.42), color second = color(0.60, 0.46, 0.20), float band = 0, float crease = 0,
 	float edge = 1, float tone = 0.5,
-	output color Col = 0, output float Rough = 0.9, output float Height = 0, output color Glow = 0, output float Dye = 0
+	output color Col = 0, output float Rough = 0.9, output float Height = 0, output color Glow = 0
 ) {
 	float net = 0.5 + 0.25 * sin(1500 * P[0] + 300 * P[1]) + 0.25 * sin(1500 * P[2] - 1300 * P[1]);
 	float cloud = fbm(P * 6 + tone * 5, 5), dust = ramp(0.45, 0.0, P[2]) * (0.5 + fbm(P * 11, 4));
 	Col = thread * (0.80 + 0.75 * cloud + 0.18 * net + 0.2 * (tone - 0.5));
-	Dye = dye;
 	float strip = band * step(0.010, edge) * step(edge, 0.034);
 	float knot = strip * step(0.0, sin(230 * (P[0] + 0.7 * P[2])) * sin(200 * P[1]) + 0.35);
-	Col = mix(Col, second, knot); Dye *= 1 - knot;
-	Col = mix(Col, color(0.12, 0.095, 0.065), 0.5 * clamp(dust, 0, 1)); Dye *= 1 - 0.4 * clamp(dust, 0, 1);
+	Col = mix(Col, second, knot);
+	Col = mix(Col, color(0.12, 0.095, 0.065), 0.5 * clamp(dust, 0, 1));
+	float fold = crease * wrinkles(P);
+	Col *= (1 - 0.55 * ramp(0, 0.5, fold)) * (1 + 0.45 * ramp(0, -0.35, fold));
 	Col *= 1 - 0.4 * ramp(0.005, 0.001, edge);
-	Height = net + 3 * cloud + knot; Rough = 0.9;
+	Height = net + 3 * cloud + knot - 4 * fold; Rough = 0.9;
 }
 
 // A painted shield with the sign of the banners. `cell`: from the top to the bottom, and across.
 shader enamel(
-	color sign = color(0.72, 0.60, 0.36), vector cell = 0, float edge = 1, float tone = 0.5,
-	output color Col = 0, output float Rough = 0.4, output float Height = 0, output color Glow = 0, output float Dye = 0
+	color field_ = color(0.40, 0.40, 0.40), color sign = color(0.72, 0.60, 0.36), vector cell = 0, float edge = 1, float tone = 0.5,
+	output color Col = 0, output float Rough = 0.4, output float Height = 0, output color Glow = 0
 ) {
 	float a = fabs(cell[1]), b = cell[0], cloud = fbm(P * 12, 5);
 	float w = (b - 0.40) * 2.4;
@@ -344,17 +360,17 @@ shader enamel(
 	float drop = step(a * 1.9 + fabs(w - 0.05), 0.46) - step(a * 1.9 + fabs(w - 0.05), 0.18);
 	float worn = ramp(0.20, 0.42, fbm(P * 17 + 9, 5)) + ramp(0.020, 0.004, edge + 0.008 * fbm(P * 50, 3));
 	float shown = clamp(wing + drop, 0, 1);
-	Col = mix(color(0.40) * (0.85 + 0.5 * cloud), sign * (0.9 + 0.4 * cloud), shown);
+	Col = mix(field_ * (0.85 + 0.5 * cloud), sign * (0.9 + 0.4 * cloud), shown);
 	Col = mix(Col, color(0.20, 0.19, 0.18), 0.8 * clamp(worn, 0, 1));
-	Dye = (1 - shown) * (1 - 0.8 * clamp(worn, 0, 1)); Height = cloud + 2 * shown; Rough = 0.4 + 0.3 * worn;
+	Height = cloud + 2 * shown; Rough = 0.4 + 0.3 * worn;
 }
 
 // `cell`: from the root to the tip, and across. A kestrel is red-brown with dark bars.
 shader plume(
 	color vane = color(0.33, 0.165, 0.075), color bar = color(0.040, 0.028, 0.022), color rim = color(0.62, 0.52, 0.38),
-	float bars = 6, float tip = 0.72, float dyed = 1,
+	float bars = 6,
 	vector cell = 0, float tone = 0.5,
-	output color Col = 0, output float Rough = 0.7, output float Height = 0, output color Glow = 0, output float Dye = 0
+	output color Col = 0, output float Rough = 0.7, output float Height = 0, output color Glow = 0
 ) {
 	float t = cell[0], a = fabs(cell[1]);
 	float barb = sin(260 * (t + 0.10 * a) + 9 * noise("perlin", point(t * 22, cell[1] * 3, tone * 40)));
@@ -362,8 +378,6 @@ shader plume(
 	float dark = ramp(-0.1, 0.35, sin(6.2832 * (bars * t + 0.35 * a + 0.2 * tone)) + 0.5 * fbm(point(t * 14, a * 6, tone * 30), 3)) * ramp(0.10, 0.25, t);
 	Col = mix(Col, bar, 0.85 * dark);
 	Col = mix(Col, rim, 0.75 * ramp(0.70, 0.95, a + 0.12 * barb));
-	Dye = dyed * ramp(tip - 0.05, tip + 0.05, t + 0.05 * barb - 0.10 * a);
-	Col = mix(Col, color(0.46) * (0.8 + 0.16 * barb + 0.3 * tone), Dye);
 	Col = mix(Col, color(0.62, 0.55, 0.44), 0.8 * ramp(0.10, 0.04, a) * (1 - t));
 	Height = barb + 6 * ramp(0.12, 0.0, a); Rough = 0.65;
 }
@@ -371,7 +385,7 @@ shader plume(
 shader flesh(
 	color pale = color(0.52, 0.30, 0.205), color flush = color(0.46, 0.17, 0.12), point eye = point(0.033, -0.10, 1.68), float beard = 0.5,
 	color hair = color(0.045, 0.030, 0.022), float marks = 0, float freckles = 0,
-	output color Col = 0, output float Rough = 0.5, output float Height = 0, output color Glow = 0, output float Dye = 0
+	output color Col = 0, output float Rough = 0.5, output float Height = 0, output color Glow = 0
 ) {
 	point p = point(fabs(P[0]), P[1], P[2]);
 	Col = pale * (0.92 + 0.5 * fbm(P * 30, 4));
@@ -391,22 +405,22 @@ shader flesh(
 
 shader eyes(
 	color iris = color(0.35, 0.22, 0.05), point eye = point(0.033, -0.10, 1.68),
-	output color Col = 0, output float Rough = 0.1, output float Height = 0, output color Glow = 0, output float Dye = 0
+	output color Col = 0, output float Rough = 0.1, output float Height = 0, output color Glow = 0
 ) {
 	float r = distance(point(fabs(P[0]), 0, P[2]), point(eye[0], 0, eye[2]));
 	Col = mix(color(0.55, 0.52, 0.49), iris, ramp(0.0068, 0.0060, r)) * (1 - 0.97 * ramp(0.0030, 0.0024, r));
 }
 
 shader gem(
-	color hue = color(0.75, 0.75, 0.75), float shine = 1, float dye = 1, float tone = 0.5,
-	output color Col = 0, output float Rough = 0.15, output float Height = 0, output color Glow = 0, output float Dye = 0
+	color hue = color(0.75, 0.75, 0.75), float shine = 1, float tone = 0.5,
+	output color Col = 0, output float Rough = 0.15, output float Height = 0, output color Glow = 0
 ) {
-	Col = hue * (0.75 + 0.9 * fbm(P * 40, 3) + 0.3 * tone); Dye = dye; Glow = Col * shine;
+	Col = hue * (0.75 + 0.9 * fbm(P * 40, 3) + 0.3 * tone); Glow = Col * shine;
 }
 
 shader shaft(
 	color dark = color(0.050, 0.030, 0.018), color bright = color(0.23, 0.135, 0.070), vector cell = 0, float tone = 0.5,
-	output color Col = 0, output float Rough = 0.45, output float Height = 0, output color Glow = 0, output float Dye = 0
+	output color Col = 0, output float Rough = 0.45, output float Height = 0, output color Glow = 0
 ) {
 	float grain = ridge(point(cell[0] * 14 + tone * 30, P[0] * 90, P[1] * 90 + P[2] * 20), 4);
 	Col = mix(dark, bright, clamp(0.35 + 0.8 * grain + 0.3 * (tone - 0.5), 0, 1)); Height = grain; Rough = 0.42 + 0.2 * grain;

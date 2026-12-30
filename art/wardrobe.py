@@ -13,13 +13,14 @@ TRUNK = ("hips", "spine", "chest", "shoulder.l", "shoulder.r", "neck")
 MACRO = "macrodetails/"
 ROUND = (-math.pi, math.pi)
 BRASS, STEEL, DARK = (0.80, 0.52, 0.22), (0.56, 0.58, 0.62), (0.16, 0.165, 0.18)
+LINEN = (0.33, 0.265, 0.165)
 
 # Materials: a shader of paint.osl with its numbers, how deep its relief is, metal or not, its glow.
 PAINTS = {
     "leather": ("hide", {}, 0.0015, 0, 0),
     "boots": (
         "hide",
-        {"dark": (0.026, 0.018, 0.013), "bright": (0.105, 0.066, 0.042)},
+        {"dark": (0.030, 0.019, 0.012), "bright": (0.165, 0.098, 0.056), "crease": 1.0},
         0.0015,
         0,
         0,
@@ -31,50 +32,40 @@ PAINTS = {
         0,
         0,
     ),
-    "trousers": ("weave", {"thread": (0.075, 0.068, 0.060), "dye": 0.12}, 0.001, 0, 0),
-    "shirt": ("weave", {"thread": (0.13, 0.12, 0.105), "dye": 0.15}, 0.001, 0, 0),
-    "cloth": ("weave", {"band": 1.0}, 0.001, 0, 0),
-    "scarf": ("weave", {}, 0.001, 0, 0),
+    "trousers": ("weave", {"thread": (0.120, 0.102, 0.080), "crease": 1.0}, 0.001, 0, 0),
     "brass": ("steel", {"tint": BRASS, "dirt": (0.07, 0.040, 0.016)}, 0.001, 1, 0),
     "steel": ("steel", {"tint": STEEL}, 0.001, 1, 0),
-    "plate": ("steel", {"tint": STEEL, "dye": 0.8}, 0.001, 1, 0),
+    "sabaton": ("steel", {"tint": (0.37, 0.38, 0.41), "lames": 0.036}, 0.001, 1, 0),
     "iron": ("steel", {"tint": (0.37, 0.38, 0.41)}, 0.001, 1, 0),
     "blackened": ("steel", {"tint": DARK, "worked": 0.6}, 0.001, 1, 0),
-    "feather": ("plume", {}, 0.0006, 0, 0),
-    "down": ("plume", {"tip": 0.55, "bars": 3.0}, 0.0006, 0, 0),
-    "crest": ("plume", {"tip": 0.30, "bars": 4.0}, 0.0006, 0, 0),
-    "flight": ("plume", {"tip": 0.70, "bars": 9.0}, 0.0006, 0, 0),
-    "skin": ("flesh", {}, 0.0004, 0, 0),
     "eye": ("eyes", {}, 0, 0, 0),
     "wood": ("shaft", {}, 0.0008, 0, 0),
     "string": ("plain", {"one": (0.7, 0.66, 0.55), "two": (0.5, 0.46, 0.36)}, 0, 0, 0),
-    "gem": ("gem", {}, 0, 0, 1),
     "mail": ("steel", {"tint": (0.27, 0.275, 0.29), "worked": 1.0}, 0.002, 1, 0),
-    "enamel": ("enamel", {}, 0.0015, 0, 0),
-    "plume": ("plume", {"tip": -0.3, "bars": 0.0}, 0.0006, 0, 0),
-    "robe": ("weave", {"thread": (0.105, 0.092, 0.115), "dye": 0.3}, 0.001, 0, 0),
-    "willow": (
-        "plume",
-        {
-            "vane": (0.045, 0.105, 0.018),
-            "bar": (0.014, 0.042, 0.010),
-            "rim": (0.15, 0.25, 0.055),
-            "bars": 1.0,
-            "tip": 0.56,
-        },
-        0.0006,
+    "robe": ("weave", {"thread": (0.105, 0.070, 0.046), "crease": 0.5}, 0.001, 0, 0),
+    "hair": ("shaft", {"dark": (0.050, 0.028, 0.016), "bright": (0.22, 0.125, 0.062)}, 0.001, 0, 0),
+    "bark": ("shaft", {"dark": (0.035, 0.026, 0.019), "bright": (0.20, 0.150, 0.105)}, 0.003, 0, 0),
+    # The soldiers: what the same mills and smiths made for both armies
+    "ochre": ("weave", {"thread": (0.36, 0.185, 0.030), "second": LINEN, "band": 1.0}, 0.001, 0, 0),
+    "linen": ("weave", {"thread": LINEN, "second": (0.13, 0.065, 0.03), "band": 1.0}, 0.001, 0, 0),
+    "chestnut": (
+        "weave",
+        {"thread": (0.15, 0.066, 0.028), "second": LINEN, "band": 1.0},
+        0.001,
         0,
         0,
     ),
-    "hair": ("shaft", {"dark": (0.050, 0.028, 0.016), "bright": (0.22, 0.125, 0.062)}, 0.001, 0, 0),
-    "face": ("flesh", {"beard": 0.0, "pale": (0.56, 0.34, 0.245)}, 0.0004, 0, 0),
-    "bark": ("shaft", {"dark": (0.035, 0.026, 0.019), "bright": (0.20, 0.150, 0.105)}, 0.003, 0, 0),
-    "gown": ("weave", {"thread": (0.115, 0.115, 0.085), "dye": 0.35, "band": 1.0}, 0.001, 0, 0),
-    "stone": ("granite", {}, 0.003, 0, 0),
+    "forest": ("weave", {"thread": (0.030, 0.075, 0.035), "band": 1.0}, 0.001, 0, 0),
+    "ochre shield": ("enamel", {"field_": (0.36, 0.185, 0.030), "sign": LINEN}, 0.0015, 0, 0),
+    "linen shield": ("enamel", {"field_": LINEN, "sign": (0.13, 0.065, 0.03)}, 0.0015, 0, 0),
+    "forest shield": ("enamel", {"field_": (0.030, 0.075, 0.035)}, 0.0015, 0, 0),
+    "swan": ("plume", {"vane": LINEN, "bar": (0.16, 0.09, 0.04), "bars": 2.0}, 0.0006, 0, 0),
+    "rook": ("plume", {"vane": (0.05, 0.05, 0.055), "rim": (0.20, 0.19, 0.18)}, 0.0006, 0, 0),
+    "amber": ("gem", {"hue": (1.0, 0.60, 0.16)}, 0, 0, 1),
     # Kestrel: the coat of a falcon, and the green-blue of mountain lakes
-    "petrol": ("weave", {"thread": (0.012, 0.125, 0.130), "dye": 0.0, "band": 1.0}, 0.001, 0, 0),
-    "saffron": ("weave", {"thread": (0.56, 0.215, 0.022), "dye": 0.0}, 0.001, 0, 0),
-    "falcon": ("plume", {"dyed": 0.0, "bars": 3.0}, 0.0006, 0, 0),
+    "petrol": ("weave", {"thread": (0.012, 0.125, 0.130), "band": 1.0}, 0.001, 0, 0),
+    "saffron": ("weave", {"thread": (0.56, 0.215, 0.022)}, 0.001, 0, 0),
+    "falcon": ("plume", {"bars": 3.0}, 0.0006, 0, 0),
     "pinion": (
         "plume",
         {
@@ -82,7 +73,6 @@ PAINTS = {
             "bar": (0.40, 0.34, 0.25),
             "rim": (0.030, 0.030, 0.034),
             "bars": 7.0,
-            "dyed": 0.0,
         },
         0.0006,
         0,
@@ -90,7 +80,7 @@ PAINTS = {
     ),
     "fletch": (
         "plume",
-        {"vane": (0.62, 0.56, 0.44), "bar": (0.30, 0.10, 0.02), "bars": 3.0, "dyed": 0.0},
+        {"vane": (0.62, 0.56, 0.44), "bar": (0.30, 0.10, 0.02), "bars": 3.0},
         0.0006,
         0,
         0,
@@ -115,11 +105,12 @@ PAINTS = {
         0,
         0,
     ),
-    "turquoise": ("gem", {"hue": (0.02, 0.55, 0.50), "dye": 0.0}, 0, 0, 1),
+    "turquoise": ("gem", {"hue": (0.02, 0.55, 0.50)}, 0, 0, 1),
     # Bastion: grey stone, dark steel, violet of the old kings, and embers
-    "violet": ("weave", {"thread": (0.105, 0.026, 0.150), "dye": 0.0, "band": 1.0}, 0.001, 0, 0),
+    "violet": ("weave", {"thread": (0.105, 0.026, 0.150), "band": 1.0}, 0.001, 0, 0),
     "burnished": ("steel", {"tint": (0.40, 0.385, 0.36)}, 0.001, 1, 0),
     "gunmetal": ("steel", {"tint": (0.19, 0.20, 0.225)}, 0.001, 1, 0),
+    "gun sabaton": ("steel", {"tint": (0.24, 0.25, 0.28), "lames": 0.042}, 0.001, 1, 0),
     "highgate": (
         "granite",
         {"dark": (0.030, 0.030, 0.034), "bright": (0.150, 0.148, 0.152)},
@@ -140,10 +131,10 @@ PAINTS = {
         0,
     ),
     "silver": ("shaft", {"dark": (0.15, 0.145, 0.14), "bright": (0.52, 0.505, 0.475)}, 0.001, 0, 0),
-    "ember": ("gem", {"hue": (1.0, 0.24, 0.02), "dye": 0.0}, 0, 0, 1),
+    "ember": ("gem", {"hue": (1.0, 0.24, 0.02)}, 0, 0, 1),
     # Willow: leaves, wool as white as cherry blossom, and hair like copper
-    "wool": ("weave", {"thread": (0.44, 0.395, 0.295), "dye": 0.0, "band": 1.0}, 0.001, 0, 0),
-    "emerald": ("weave", {"thread": (0.018, 0.120, 0.050), "dye": 0.0, "band": 1.0}, 0.001, 0, 0),
+    "wool": ("weave", {"thread": (0.44, 0.395, 0.295), "band": 1.0}, 0.001, 0, 0),
+    "emerald": ("weave", {"thread": (0.018, 0.120, 0.050), "band": 1.0}, 0.001, 0, 0),
     "leaf": (
         "plume",
         {
@@ -151,7 +142,6 @@ PAINTS = {
             "bar": (0.016, 0.052, 0.012),
             "rim": (0.19, 0.30, 0.060),
             "bars": 1.0,
-            "dyed": 0.0,
         },
         0.0006,
         0,
@@ -164,7 +154,6 @@ PAINTS = {
             "bar": (0.60, 0.14, 0.24),
             "rim": (0.88, 0.74, 0.72),
             "bars": 0.0,
-            "dyed": 0.0,
         },
         0.0006,
         0,
@@ -189,7 +178,7 @@ PAINTS = {
         0,
         0,
     ),
-    "dew": ("gem", {"hue": (0.08, 0.75, 0.20), "dye": 0.0}, 0, 0, 1),
+    "dew": ("gem", {"hue": (0.08, 0.75, 0.20)}, 0, 0, 1),
     # the creatures
     "river": (
         "granite",
@@ -240,7 +229,6 @@ PAINTS = {
             "bar": (0.016, 0.042, 0.014),
             "rim": (0.17, 0.24, 0.07),
             "bars": 1.0,
-            "dyed": 0.0,
         },
         0.0006,
         0,
@@ -343,7 +331,7 @@ def bare(o: Outfit, coat: str, bone: str, share: float, lift: float = 0.0, keep=
     o.add(coat, points, corners, bone)
 
 
-def boots(o: Outfit, coat: str, height: float, lift: float = 0.014) -> None:
+def boots(o: Outfit, coat: str, height: float, lift: float = 0.014, strap: str = "leather") -> None:
     o.shell(
         coat,
         lambda p: height - p[:, 1],
@@ -368,6 +356,19 @@ def boots(o: Outfit, coat: str, height: float, lift: float = 0.014) -> None:
         table[:, NAMES.index(f"foot.{side}")] = np.tile(~ahead, 2)
         table[:, NAMES.index(f"toes.{side}")] = np.tile(ahead, 2)
         o.add("boots", np.concatenate(rings), band, table)
+        if strap:
+            foot = o.joint[f"foot.{side}"]
+            rim = [(0, 0.004), (0, 0.024), (1, 0.024), (1, 0.004)]
+            for low, axis in ((0.050, UP), (0.0, unit(np.array([0, 0.75, -0.65])))):
+                start = foot + UP * low + AHEAD * (0.06 if low == 0 else 0)
+                who = (f"lowerleg.{side}", f"foot.{side}")
+                ends = start, start + axis * 0.026
+                made = o.cuff(
+                    strap, *ends, who, rim, 10, bone=f"foot.{side}", axis=axis, edge=0.012
+                )
+                out = made[1:3].mean(0)
+                k = np.argmax(out[:, 0] * (1 if side == "l" else -1))
+                o.box("brass", out[k], (0.008, 0.020, 0.023), bone=f"foot.{side}", edge=0.01)
 
 
 def hood(o: Outfit, coat: str, rings, drop: float = -0.6, columns: int = 15) -> np.ndarray:
@@ -458,7 +459,7 @@ def above(o: Outfit, x: float, z: float) -> float:
     return float(near[:, 1].max()) if len(near) else 0.0
 
 
-def mantle(o: Outfit, rows, coat: str = "down", seed: int = 1) -> None:
+def mantle(o: Outfit, rows, coat: str, seed: int = 1) -> None:
     """Feathers around the shoulders. A row is: distance from the neck, length, width, how many."""
     chance = np.random.default_rng(seed)
     for k, (near, length, width, many) in enumerate(rows):
@@ -492,7 +493,7 @@ def around(rows, turns: np.ndarray, sharp: float = 0.0, lift: float = 0.0) -> np
 
 
 def jewel(o: Outfit, middle, way: np.ndarray, wide: float, long: float, bone: str,
-          coat: str = "gem") -> None:  # fmt: skip
+          coat: str) -> None:  # fmt: skip
     """A cut crystal with a point at each end."""
     middle = np.asarray(middle, dtype=float)
     line = np.array([middle + way * d for d in (-long, -0.25 * long, 0.35 * long, long)])

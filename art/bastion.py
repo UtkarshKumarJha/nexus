@@ -27,7 +27,7 @@ def bastion(o: Outfit, _hands: dict) -> None:
         thin=0.3,
     )
     tab(o, "mail", ROUND, 1.07, 0.42, 0.06, 17, 4, 0.026)
-    boots(o, "gunmetal", 0.16, 0.022)
+    boots(o, "gun sabaton", 0.16, 0.022, strap="")
     for s in "lr":
         out = 1 if s == "l" else -1
         hip, knee, foot = j[f"upperleg.{s}"], j[f"lowerleg.{s}"], j[f"foot.{s}"]

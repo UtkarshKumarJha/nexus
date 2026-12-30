@@ -50,6 +50,6 @@ The tree did not take her. It lent her a branch, and the branch has not stopped 
 
 ## The others
 
-- **The soldiers** are neither remembered nor heroes. They are the brothers' own people and wear the brothers' colours, blue and red. Every thirty seconds another gate opens, and nobody has told them for how long.
+- **The soldiers** are neither remembered nor heroes. They are millers, smiths and monks from the same villages, and the same looms and forges made what they wear: ochre, chestnut, linen and forest green. Only the light of the crystal at their feet, blue or red, says who called them. Every thirty seconds another gate opens, and nobody has told them for how long.
 - **The Mossbacks** slept on the hills until the splinters fell. They want to go on sleeping.
 - **The Wardens** stood in the river before there was a valley. They guard the place where the crystal broke, and nobody knows for whom.

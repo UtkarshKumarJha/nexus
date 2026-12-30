@@ -185,7 +185,7 @@ People may give a new order every tick, agents only every fourth. An agent plays
 | `connection.gd` | WebSocket, version check, reconnecting |
 | `world.gd` | Units between two snapshots, camera (in team matches it chooses the scene), light, mouse to world |
 | `backdrop.gd` | The painted world of a map: one picture that hides units, flows, sways and falls to ruins |
-| `figure.gd` | One unit: its model, animations, and team colours |
+| `figure.gd` | One unit: its model, its animations and the ring that says whose it is |
 | `quality.gd` | Makes the picture simpler while there are too few frames |
 | `effects.gd`, `bars.gd`, `tag.gd` | Shots, sparks and rings in the world. Health and numbers, drawn flat over it |
 | `shapes.gd`, `shaders/` | Rings, crystals and shields that the others share, and how surfaces look |

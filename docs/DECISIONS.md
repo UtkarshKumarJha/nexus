@@ -203,7 +203,7 @@ Since 0.10.0 the 1v1 map is a single picture of 5040 x 3840 pixels. `art/world.p
 
 ## D-024 Our own characters are made by a script, on a free body with free movements
 
-Since 0.10.0 `art/people.py` dresses the characters: every plate, feather, strap and weapon comes from a function. Blender calculates the light in all folds once and writes it into one picture of 1024 x 1024 with the colours. How strongly a spot takes the colour of its team is in the picture too. The body below is the base mesh of MakeHuman and the movements are from Mesh2Motion, both given to the public domain (CC0). `art/body.py` carries the movements over to our skeleton.
+Since 0.10.0 `art/people.py` dresses the characters: every plate, feather, strap and weapon comes from a function. Blender calculates the light in all folds once and writes it into one picture of 1024 x 1024 with the colours. The body below is the base mesh of MakeHuman and the movements are from Mesh2Motion, both given to the public domain (CC0). `art/body.py` carries the movements over to our skeleton.
 
 **Why not finished models?** Free realistic ones do not match each other, and nobody would recognise them as NEXUS. Why not an image or model generator? The good ones need a paid service or a strong graphics card, and their licence is less clear.
 
@@ -222,12 +222,12 @@ Recall takes three seconds in which any step ends it. Two things follow for an a
 
 **Bots have habits.** Two copies of one bot on a mirrored map played mirrored matches, which looks lifeless and teaches agents a single opponent. Small differences in their thresholds now come from the seed and the slot, so matches differ and can still be repeated. Seed 0 has none, for tests that need exact mirrors.
 
-## D-026 Heroes wear their own colours, not those of a team
+## D-026 Heroes and soldiers wear their own colours, not those of a team
 
 Decided by the owner on 2026-12-29. Until 0.11.28 the cloth of a hero took the colour of its team. Every costume had to be planned around a blue or red area, and no hero had colours that people remember.
 
 **What tells the teams apart now:** the ring on the ground, the bar, the frame of the portrait and the light of abilities. All of them are outside the model.
 
-**Soldiers are different:** many of them stand in one heap, with thin bars and faint rings. They keep the colour of their army.
+**Soldiers followed in 0.11.32,** also decided by the owner, on 2026-12-30. Both armies wear the same. Many of them stand in one heap, so the glow below each became a clear ring. Nothing in the client colours a body by its team any more.
 
 **Cost:** in a mirrored fight the two Kestrels look the same. If that turns out to be hard to read, the ring should become stronger, not the costume blue.

@@ -21,6 +21,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 All mechanics come before the next training: agents that learn half the abilities would have to start again.
 
+### 0.11.32 - 2026-12-30: soldiers in colours of their own, and legs with light and shadow
+
+- **Soldiers no longer take the colour of their army** (D-026). They wear iron with ochre, chestnut or forest green, the acolyte linen. A clear ring on the ground says whose they are. With that, the share of the team's colour is gone from the shaders, the pictures and `art/paint.osl`.
+- **Metal mirrors the sky above and dark woods at its sides** (`person.gdshader`). It had nearly the same brightness everywhere, so plates and legs looked like paper.
+- **Boots have creases, dust, straps and buckles,** trousers have folds, and iron shoes are made of plates (`crease` and `lames` in `art/paint.osl`).
+- **Soldiers have a tenth fewer triangles again.** The bodies of 0.11.29 had skipped `art/slim.py`.
+
 ### 0.11.31 - 2026-12-30: coals in the fire bowls of 1v1
 
 - **The map of the duel is painted again,** with coals in its fire bowls like the one of 3v3. [With a picture](LOOKS.md).
