@@ -22,6 +22,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.2 - 2026-12-31: items, cracks and the siege in the picture
+
+- **A shop for people.** It opens at home and while the hero is away, and sells by click or with the keys 1 to 8. Spectators follow heroes with these keys as before.
+- **Everybody's items and gold** are in the panels and in the table at the end. Eight item pictures of our own come from the workshop of the ability pictures (`art/icons.py`).
+- **Cracks are visible:** amber splinters circle a hero whom an ability has just hit, and the blow that uses them bursts and shakes the ground.
+- **Champions** are half as large again as other soldiers, with a golden ring. The siege is called out, and its strength stands below the clock.
+- Gold and purchases rise as words beside the hero one plays or follows.
+
 ### 0.12.1 - 2026-12-31: heroes who are equally strong
 
 - **Duels are balanced.** Between bots, every pair of heroes now ends 45% to 55%. Kestrel won 89% against Willow before. [All numbers](docs/GAME_DESIGN.md#are-the-heroes-equally-strong)

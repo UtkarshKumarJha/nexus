@@ -18,6 +18,12 @@ func _run() -> void:
 	_press(KEY_ENTER)
 	while main.orders.hero < 0:
 		await process_frame
+	while not main.hud.shop_open():
+		await process_frame
+	_press(KEY_4)
+	while _hero().items.is_empty():
+		await process_frame
+	print("bought %s, %d gold left" % [_hero().items, _hero().gold])
 	var start: Dictionary = _hero()
 	for i in 60:  # let the camera arrive before clicking on the picture
 		await process_frame
@@ -31,6 +37,7 @@ func _run() -> void:
 	while _hero().abilities[0].wait <= 0.0:
 		await process_frame
 	print("threw a lance")
+	print("the shop is %s" % ("open" if main.hud.shop_open() else "closed"))
 	quit()
 
 

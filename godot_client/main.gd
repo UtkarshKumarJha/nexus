@@ -13,6 +13,7 @@ extends Node
 
 func _ready() -> void:
 	orders.world = world
+	orders.hud = hud
 	hud.world = world
 	bars.world = world
 	world.happened.connect(hud.tell)
@@ -36,6 +37,7 @@ func receive(message: Dictionary) -> void:
 		"snapshot":
 			world.show_snapshot(message)
 			hud.show_snapshot(message)
+			herald.show_siege(message.siege)
 		"stats":
 			hud.show_stats(message.heroes)
 		"speed":

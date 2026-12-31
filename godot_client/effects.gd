@@ -21,6 +21,9 @@ const BROKEN := preload("res://assets/effects/crater.webp")
 const DUST := Color("d6cab2")
 const LEAF := Color("5d9c34")
 const LIFE := Color("9dff8a")  ## the light of healing
+const COIN := Color("ffdf8a")
+const CRACK := Color("ff9a3d")  ## of a hero whom an ability has just hit
+const RICH := 100.0  ## gold that everybody hears of; less than that only the hero in the picture
 const ROCK := Color("8b857d")
 const SCRATCH := 0.04  ## of the health: smaller hits that come together are one number
 enum { GLINT, PUFF, BURST, ORB, FOLIAGE, FEATHER }  ## shapes of spark.gdshader
@@ -32,6 +35,8 @@ var words: Array[Dictionary] = []  ## numbers and names that float up; the bars 
 var missiles := {}  ## id of the owner -> node
 var places := {}  ## id of the owner -> node, for ultimates that stay on the ground
 var sizes := {}  ## name of a hero -> radius and time of its ultimate
+var goods: Array = []  ## what the shop sells
+var purse := -1  ## the hero whose gold is shown, down to the last coin
 var shaking := 0.0  ## how much the ground trembles, 0 to 1
 var _arrows := [Shapes.arrow(Palette.TEAM[0]), Shapes.arrow(Palette.TEAM[1]), Shapes.arrow(Palette.TEAM[2])]
 
@@ -100,6 +105,22 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				_rise(_spot(target, 0.2), LIFE, 4)
 			else:
 				_mend(from, target)
+		"fracture":
+			if target.is_empty():
+				return
+			var chest := _spot(target, 1.2)
+			_burst(chest, CRACK, 3.2)
+			_glints(chest, CRACK, 12, 7.0)
+			_wave(_spot(target, 0.1), 2.2, CRACK)
+			_say(int(target.id), "CRACK +%d" % event.amount, CRACK, 22, 1.2)
+			shaking = maxf(shaking, 0.25)
+		"gold":
+			if not target.is_empty() and (event.amount >= RICH or int(event.target) == purse):
+				_say(int(target.id), "+%d gold" % event.amount, COIN, 15 if event.amount < RICH else 19, 1.3)
+		"buy":
+			if not target.is_empty() and int(event.amount) < goods.size():
+				_say(int(target.id), goods[int(event.amount)].name, COIN, 17, 1.6)
+				_rise(_spot(target, 0.2), COIN, 10)
 		"recall":
 			if from and not target.is_empty():
 				_leave(from.position, Palette.TEAM[int(target.team)])

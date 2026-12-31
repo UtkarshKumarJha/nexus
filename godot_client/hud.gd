@@ -3,11 +3,13 @@ extends Control
 
 const MARGIN := 18.0
 const PAUSE := 100  ## milliseconds between two pictures of the panels: nobody reads faster
-const ROW := Vector2(276, 50)  ## what a hero gets in the list of its team
-const CARD := Vector2(396, 104)
+const ROW := Vector2(276, 68)  ## what a hero gets in the list of its team
+const CARD := Vector2(396, 142)
 const SPECTACLE := 3.2  ## seconds in which a nexus bursts and nothing covers it
 const WIDE := 270.0  ## what is beside the face in a card
 const KEYS := ["Q", "W", "R", "D", "F", "B"]  ## of the abilities, see orders.gd
+const SHOP := Vector2(454, 112)
+const GOODS := 48.0  ## what an item is wide in the shop
 
 var names: Array = ["", ""]
 var time_limit := 0.0
@@ -19,6 +21,10 @@ var outcome := "ongoing"
 var status := "Connecting ..."
 var _ended := false  ## and it is time for the result
 var heroes := {}  ## id -> newest state
+var shop: Array = []  ## what the server sells: item, name, cost, effect
+var slots := 4  ## for items
+var home := Vector3.ZERO  ## how far the fountains are from the middle, and how wide: x and radius
+var siege := 1.0  ## how much more buildings suffer by now
 var lanes := 1  ## and so many towers in each team
 var towers := [0.0, 0.0]  ## share of hp left, of all of them together
 var bases := [0.0, 0.0]
@@ -45,6 +51,10 @@ func start(welcome: Dictionary) -> void:
 	ultimate_level = int(welcome.ultimate_level)
 	recall_time = welcome.recall_time
 	lanes = welcome.map.lanes.size()
+	shop = welcome.shop
+	slots = int(welcome.item_slots)
+	home = Vector3(welcome.map.fountain_x, 0, welcome.map.fountain_radius)
+	siege = 1.0
 	outcome = "ongoing"
 	_forget_end()
 	stats = []
@@ -64,6 +74,7 @@ func show_snapshot(snapshot: Dictionary) -> void:
 	time = snapshot.time
 	var news: bool = outcome != snapshot.outcome
 	outcome = snapshot.outcome
+	siege = snapshot.siege
 	if news:
 		_forget_end()
 	towers = [0.0, 0.0]
@@ -142,7 +153,7 @@ func _refresh() -> void:
 ## Takes those that are shown out of `gone`. To hide and show one again would have it painted anew.
 func _show_pieces(gone: Dictionary) -> void:
 	var health := (towers + bases).map(func(share: float) -> int: return roundi(58 * share))
-	_piece(gone, "score", _score, [size, names, _left(), _kills(0), _kills(1), health])
+	_piece(gone, "score", _score, [size, names, _left(), _kills(0), _kills(1), health, siege])
 	var watched: int = mine if mine >= 0 else world.follow
 	for team in 2:
 		var y := MARGIN + Minimap.height() + 22.0
@@ -153,6 +164,58 @@ func _show_pieces(gone: Dictionary) -> void:
 			if names.size() > 2 and not _ended:  # the result has a table with all of them
 				_piece(gone, "row %d" % id, _row.bind(id, y, id == watched), state + _waiting(heroes[id], 0.5) + [y, id == watched])
 				y += ROW.y + 7.0
+
+
+	if shop_open():
+		_piece(gone, "shop", _shop, [size, heroes[mine].items, heroes[mine].gold, _pointed()])
+
+
+## A player can buy at home, and while the hero is away. The server has the last word.
+func shop_open() -> bool:
+	var hero: Dictionary = heroes.get(mine, {})
+	if outcome != "ongoing" or not hero.has("hp") or hero.items.size() >= slots:
+		return false
+	var x := home.x * (1 if mine % 2 else -1)
+	return hero.hp <= 0.0 or Vector2(hero.x - x, hero.y).length() <= home.z
+
+
+## The place of an item in the shop, between the cards of a duel.
+func _goods(i: int) -> Rect2:
+	var corner := Vector2(size.x / 2.0 - SHOP.x / 2.0, size.y - 52.0 - SHOP.y)
+	return Rect2(corner + Vector2(14 + (GOODS + 6) * i, 34), Vector2.ONE * GOODS)
+
+
+## The number of the item under the mouse, or -1.
+func _pointed() -> int:
+	for i in shop.size():
+		if _goods(i).has_point(world._pointer):
+			return i
+	return -1
+
+
+## The name of the item that a click here buys, or nothing.
+func item_here() -> String:
+	var i := _pointed() if shop_open() else -1
+	return shop[i].item if i >= 0 else ""
+
+
+func _shop(on: CanvasItem) -> void:
+	var hero: Dictionary = heroes[mine]
+	var pointed := _pointed()
+	Kit.panel(on, Rect2(_goods(0).position - Vector2(14, 34), SHOP), Kit.GOLD)
+	var line := _goods(0).position - Vector2(0, 12)
+	if pointed >= 0:
+		Kit.text(on, "%s: %s" % [shop[pointed].name, shop[pointed].effect], line, 15, Palette.TEXT, Kit.LEFT, SHOP.x - 28)
+	else:
+		Kit.text(on, "Shop: click, or press 1 to 8", line, 15, Palette.MUTED)
+	for i in shop.size():
+		var box := _goods(i)
+		var has: bool = shop[i].item in hero.items
+		var can: bool = hero.gold >= shop[i].cost and not has
+		Kit.item(on, box.grow(2.0) if i == pointed and can else box, shop[i].item, can or has)
+		Kit.text(on, str(i + 1), box.position + Vector2(5, 13), 12, Palette.GOLD if can else Palette.MUTED)
+		var price := "owned" if has else str(int(shop[i].cost))
+		Kit.text(on, price, box.position + Vector2(GOODS / 2, GOODS + 17), 13, Palette.GOLD if can else Palette.MUTED, Kit.MIDDLE)
 
 
 func _piece(gone: Dictionary, title: String, paint: Callable, now: Array) -> void:
@@ -167,6 +230,7 @@ func _piece(gone: Dictionary, title: String, paint: Callable, now: Array) -> voi
 func _state_of(hero: Dictionary) -> Array:
 	var state := [size, hero.level, hero.kills, hero.deaths]
 	if hero.has("hp"):
+		state.append_array([hero.items, hero.gold])
 		var mana := roundi(WIDE * hero.mana / hero.max_mana)
 		state.append_array([ceili(hero.hp), hero.max_hp, mana, ceili(hero.shield), ceili(hero.get("back_in", 0.0))])
 	return state
@@ -239,6 +303,8 @@ func _clock(on: CanvasItem, middle: Vector2) -> void:
 	Kit.panel(on, Rect2(middle - Vector2(54, 26), Vector2(108, 54)), Kit.GOLD)
 	var color := Palette.GOLD if left <= 30 else Palette.TEXT
 	Kit.text(on, "%d:%02d" % [left / 60, left % 60], middle + Vector2(0, 11), 30, color, Kit.MIDDLE)
+	if siege > 1.0:
+		Kit.text(on, "SIEGE  x%.2f" % siege, middle + Vector2(0, 46), 14, Palette.GOLD, Kit.MIDDLE)
 
 
 ## Everything about one hero: blue at the left, red at the right.
@@ -256,6 +322,7 @@ func _card(on: CanvasItem, id: int) -> void:
 	if not hero.has("hp"):
 		Kit.text(on, "Out of sight", Vector2(x, corner.y + 58), 20, Palette.MUTED)
 		return
+	_belongings(on, hero, Vector2(x, corner.y + 101), 30.0)
 	if not alive:
 		Kit.text(on, str(ceili(hero.back_in)), face + Vector2(0, 15), 40, Palette.TEXT, Kit.MIDDLE)
 		Kit.text(on, "Defeated", Vector2(x, corner.y + 50), 22, Palette.TEXT)
@@ -270,6 +337,16 @@ func _card(on: CanvasItem, id: int) -> void:
 		_ability(on, hero, i, Rect2(x + 44 * i + (10 if i > 2 else 0), corner.y + 53, 40, 40))
 	var doing := Vector2(x if team == 0 else x + WIDE, corner.y - 9)
 	Kit.text(on, _doing(hero), doing, 15, Palette.TEXT, Kit.LEFT if team == 0 else Kit.RIGHT)
+
+
+## What a hero has bought, and what is left of its gold.
+func _belongings(on: CanvasItem, hero: Dictionary, corner: Vector2, wide: float) -> void:
+	for i in slots:
+		Kit.item(on, Rect2(corner + Vector2((wide + 3) * i, 0), Vector2.ONE * wide), hero.items[i] if i < hero.items.size() else "")
+	if hero.gold != null:  # nobody tells that of an enemy
+		var end := corner + Vector2((wide + 3) * slots + 0.4 * wide + 4, wide / 2)
+		Kit.coin(on, end, 0.25 * wide)
+		Kit.text(on, str(int(hero.gold)), end + Vector2(0.42 * wide, 0.19 * wide), int(maxf(0.6 * wide, 12.0)), Palette.GOLD, Kit.LEFT, 0.0, 4 if wide > 20.0 else 0)
 
 
 ## The button of one ability: its first, second, ultimate, the two heals, and the way home.
@@ -323,12 +400,14 @@ func _row(on: CanvasItem, id: int, y: float, watched: bool) -> void:
 		Kit.bar(on, bar, hero.hp / hero.max_hp, Palette.TEAM[team], 0.0, hero.shield / hero.max_hp)
 		Kit.bar(on, Rect2(bar.position + Vector2(0, 12), Vector2(bar.size.x, 4)), hero.mana / hero.max_mana, Palette.MANA)
 		for i in 6:
-			_ability(on, hero, i, Rect2(corner + Vector2((199 if team == 0 else 6) + 24 * (i % 3), 3.5 + 23 * (i / 3)), Vector2(21, 21)))
+			_ability(on, hero, i, Rect2(corner + Vector2((199 if team == 0 else 6) + 24 * (i % 3), 11.5 + 24 * (i / 3)), Vector2(21, 21)))
 	elif hero.has("hp"):
 		_small(on, "Back in %d s" % ceili(hero.back_in), bar.position + Vector2(0, 12), 12, Palette.MUTED)
 		Kit.text(on, str(ceili(hero.back_in)), face + Vector2(0, 8), 22, Palette.TEXT, Kit.MIDDLE)
 	else:
 		_small(on, "Out of sight", bar.position + Vector2(0, 12), 12, Palette.MUTED)
+	if hero.has("hp"):
+		_belongings(on, hero, bar.position + Vector2(0, 20), 17.0)
 	Kit.badge(on, face + Vector2(18 if team == 0 else -18, 15), 8.5, int(hero.level))
 
 

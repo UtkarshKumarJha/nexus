@@ -145,7 +145,9 @@ Press **Enter** in the client to take your seat.
 | D, F | Heal yourself, or everybody around you |
 | B | Recall: go home, if nobody hits you for three seconds |
 | S | Stop |
-| 1 to 9, 0 | Follow a hero, or show the whole map |
+| 1 to 8, or a click | At home and while defeated: buy an item. The shop opens by itself |
+| 1 to 9 | While you only watch: follow a hero |
+| 0 | Show the whole map |
 | Escape | Back to your hero, or to the action |
 | Mouse wheel | Closer, or further away |
 | Tab | Scoreboard |

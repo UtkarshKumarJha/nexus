@@ -16,6 +16,7 @@ var _calls: Array[Dictionary] = []  ## the first one is on the screen
 var _age := 0.0
 var _streaks := {}  ## hero -> kills since it last died
 var _rows := {}  ## hero -> [kills in a row, when the last one was]
+var _sieged := true  ## the siege has begun, or this client came later than that
 var _band := GradientTexture2D.new()
 
 
@@ -33,6 +34,7 @@ func start() -> void:
 	_calls = []
 	_streaks = {}
 	_rows = {}
+	_sieged = true
 	hide()
 	set_process(false)
 
@@ -43,8 +45,15 @@ func tell(event: Dictionary, source: Dictionary, target: Dictionary) -> void:
 	var side := int(source.get("team", 1 - int(target.team)))
 	match target.kind:
 		"hero": _tell_kill(source, target)
-		"tower": _call("TOWER DESTROYED", "%s lost a tower" % ["Blue", "Red"][int(target.team)], 1 - int(target.team))
+		"tower": _call("TOWER DESTROYED", "champions will lead %s's waves here" % ["blue", "red"][1 - int(target.team)], 1 - int(target.team))
 		"warden" when side < 2: _call("WARDEN DEFEATED", "by %s" % ["Blue", "Red"][side], side)
+
+
+## `siege` is how much more buildings suffer: 1 until the siege begins.
+func show_siege(siege: float) -> void:
+	if siege > 1.0 and not _sieged:
+		_call("THE SIEGE BEGINS", "from now on, every wave weakens all buildings", 2, {}, {}, true)
+	_sieged = siege > 1.0
 
 
 func _tell_kill(source: Dictionary, target: Dictionary) -> void:

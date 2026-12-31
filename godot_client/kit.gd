@@ -15,9 +15,10 @@ const GLOSS := Rect2(204, 106, 8, 60)
 const PLAIN := Rect2(228, 108, 8, 8)
 const TOWER := Rect2(248, 104, 64, 64)
 const NEXUS := Rect2(316, 104, 64, 64)
-const SIGNS: Array[String] = [  ## the abilities, in the order of their pictures
+const SIGNS: Array[String] = [  ## abilities and items, in the order of their pictures
 	"Lance", "Slipstep", "Lancefall", "Quake", "Bulwark", "Avalanche", "Snare", "Mend", "Wildbloom",
 	"Renew", "Wellspring", "Recall",
+	"windsteel", "quickstring", "farsight", "boots", "plate", "bloodroot", "splinter", "breaker",
 ]
 
 static var _plates := {}
@@ -81,11 +82,7 @@ static func portrait(on: CanvasItem, middle: Vector2, radius: float, face: Textu
 ## `from` is the level at which the hero will learn it, if it has not.
 static func ability(on: CanvasItem, box: Rect2, name: String, wait: float, full: float, key := "", from := 0) -> void:
 	var ready := wait <= 0.0 and from == 0
-	var which := SIGNS.find(name)
-	var side := ICONS.get_width() / 4.0
-	var picture := Rect2(Vector2(which % 4, which / 4) * side, Vector2(side, side)).grow(-5.0)
-	var light := Color.WHITE if ready else Color(0.60, 0.64, 0.74)
-	on.draw_texture_rect_region(ICONS, box.grow(-0.06 * box.size.x), picture, light)
+	_picture(on, box, name, ready)
 	var middle := box.get_center()
 	if from == 0 and not ready:
 		var left := clampf(wait / maxf(full, 0.01), 0.0, 1.0)
@@ -104,6 +101,28 @@ static func ability(on: CanvasItem, box: Rect2, name: String, wait: float, full:
 		text(on, str(ceili(wait)), middle + Vector2(0, box.size.y * 0.18), int(box.size.y * 0.50), Palette.TEXT, MIDDLE)
 	if key != "":
 		text(on, key, box.position + Vector2(5, 13), 12, Palette.GOLD)
+
+
+static func _picture(on: CanvasItem, box: Rect2, name: String, bright: bool) -> void:
+	var which := SIGNS.find(name)
+	var side := ICONS.get_width() / 4.0
+	var picture := Rect2(Vector2(which % 4, which / 4) * side, Vector2(side, side)).grow(-5.0)
+	on.draw_texture_rect_region(ICONS, box.grow(-0.06 * box.size.x), picture, Color.WHITE if bright else Color(0.60, 0.64, 0.74))
+
+
+## A square with the picture of an item, or an empty one. A `bright` one has a golden edge.
+static func item(on: CanvasItem, box: Rect2, name := "", bright := true) -> void:
+	if name == "":
+		on.draw_texture_rect_region(Plate.SHEET, box.grow(-0.05 * box.size.x), PLAIN, Color(DARK, 0.6))
+	else:
+		_picture(on, box, name, bright)
+	on.draw_texture_rect_region(Plate.SHEET, box.grow(0.04 * box.size.x), READY if name and bright else WAITS, Color(1, 1, 1, 1.0 if name else 0.55))
+
+
+static func coin(on: CanvasItem, middle: Vector2, radius: float) -> void:
+	on.draw_circle(middle, radius + 1.0, EDGE)
+	on.draw_circle(middle, radius, Color("e0a02c"))
+	on.draw_circle(middle, 0.68 * radius, Palette.GOLD)
 
 
 ## The sign of a tower, or of a base.

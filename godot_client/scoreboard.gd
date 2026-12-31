@@ -2,7 +2,7 @@ class_name Scoreboard
 ## What everybody did so far, as a table. The server counts; players see the numbers of a match
 ## that is still going on only after its end.
 
-const WIDTH := 640.0
+const WIDTH := 744.0
 const ROW := 26.0
 const COLUMNS := {  ## title -> [name in the server's message, right edge]
 	"Damage to heroes": ["hero_damage", 432.0],
@@ -25,6 +25,7 @@ static func draw(
 	_right(on, "Kills / deaths", corner.x + 306, y, Palette.MUTED)
 	for title: String in COLUMNS:
 		_right(on, title, corner.x + COLUMNS[title][1], y, Palette.MUTED)
+	_right(on, "Items", corner.x + 674, y, Palette.MUTED)
 	var ids := heroes.keys()
 	ids.sort_custom(func(a: int, b: int) -> bool: return [a % 2, a] < [b % 2, b])
 	for id: int in ids:
@@ -37,6 +38,9 @@ static func draw(
 		for title: String in COLUMNS:
 			var value := "-" if stats.is_empty() else str(int(stats[id][COLUMNS[title][0]]))
 			_right(on, value, corner.x + COLUMNS[title][1], y, Palette.TEXT)
+		var items: Array = hero.get("items", [])
+		for i in items.size():
+			Kit.item(on, Rect2(corner.x + 642 + 23 * i, y - 15, 20, 20), items[i])
 
 
 static func _right(on: CanvasItem, text: String, x: float, y: float, color: Color) -> void:

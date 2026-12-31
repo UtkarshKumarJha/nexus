@@ -3,6 +3,7 @@ extends Node
 ## they do.
 ##
 ## Right click walks or attacks, S stops. KEYS use abilities, those with an aim towards the cursor.
+## In the shop, a left click or the number of an item buys it.
 
 signal ordered(message: Dictionary)
 
@@ -14,6 +15,7 @@ const KEYS := {
 var hero := -1  ## the hero this client plays, or -1 for a spectator
 var open_seats: Array = []  ## seats that wait for a person
 var world: Node3D
+var hud: Control  ## it knows where things lie in the shop
 var _repeat_in := 0.0
 
 
@@ -26,8 +28,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		_click()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_buy(hud.item_here())
 	elif event is InputEventKey:
-		if event.keycode in KEYS:
+		if event.keycode in range(KEY_1, KEY_1 + hud.shop.size()):
+			_buy(hud.shop[event.keycode - KEY_1].item)
+		elif event.keycode in KEYS:
 			_aim(KEYS[event.keycode])
 		elif event.keycode == KEY_S:
 			ordered.emit({"type": "order", "order": "stop"})
@@ -48,6 +54,12 @@ func _click() -> void:
 	else:
 		ordered.emit({"type": "order", "order": "attack", "target": enemy.id})
 		world.effects.click(Vector2(enemy.x, enemy.y), Palette.TEAM[1 - hero % 2])
+
+
+## The server refuses what is too dear, or too far from home.
+func _buy(item: String) -> void:
+	if item:
+		ordered.emit({"type": "order", "order": "buy", "item": item})
 
 
 func _walk() -> void:

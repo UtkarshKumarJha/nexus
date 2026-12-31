@@ -3,7 +3,7 @@ extends Node3D
 ## Shows the match between the two newest snapshots, so it looks smooth at every speed.
 ##
 ## The camera keeps both heroes of a duel in the picture. In a team match it goes to the most exciting
-## scene and stays there for a while. Keys: 1 to 9 follow a hero, 0 shows the whole
+## scene and stays there for a while. Keys: 1 to 9 follow a hero for spectators, 0 shows the whole
 ## map, Escape returns to the action. The mouse wheel goes closer or further away.
 
 signal happened(event: Dictionary, source: Dictionary, target: Dictionary)
@@ -108,6 +108,7 @@ func start(welcome: Dictionary) -> void:
 	_gap = welcome.tick_seconds
 	Figure.recall_time = welcome.recall_time
 	effects.sizes = welcome.ultimates
+	effects.goods = welcome.shop
 	units = {}
 	before = {}
 	facing = {}
@@ -172,6 +173,7 @@ func _turn_to(snapshot: Dictionary) -> void:
 				facing[id] = step.normalized()
 			if units[id].hp != before[id].hp and units[id].kind in ["tower", "base"]:
 				_arena.wear(Vector2(units[id].x, units[id].y), 1.0 - units[id].hp / units[id].max_hp)
+	effects.purse = mine if mine >= 0 else follow
 	for event: Dictionary in snapshot.events:
 		_react(event)
 	fog.look(snapshot.units, mine)
@@ -286,7 +288,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			MOUSE_BUTTON_WHEEL_UP: _zoom = maxf(_zoom / 1.1, 0.45)
 			MOUSE_BUTTON_WHEEL_DOWN: _zoom = minf(_zoom * 1.1, 1.6)
 	elif event is InputEventKey and event.pressed:
-		if event.keycode in range(KEY_0, KEY_9 + 1):
+		if event.keycode in range(KEY_0, KEY_9 + 1) and (mine < 0 or event.keycode == KEY_0):  # players shop with them
 			follow = event.keycode - KEY_1
 			whole = event.keycode == KEY_0
 			_zoom = 1.0

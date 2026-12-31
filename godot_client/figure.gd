@@ -67,6 +67,7 @@ const LOOKS := {
 		"skin": "res://assets/characters/warden.webp",
 	},
 }
+const CHAMPION := 1.45  ## how much larger the one is who leads a wave past a fallen tower
 const FRONT := ["guard", "veteran", "bulwark"]  ## who fights in the front row of a wave
 static var recall_time := 3.0  ## as the server says
 var lift := 0.0  ## how high it is in the air, on a leap
@@ -106,6 +107,7 @@ var _thorns: Node3D
 var _whirl: Node3D
 var _hang := 0.0  ## how far somebody is bent forward who is stunned
 var _way_home: Node3D
+var _cracks: Node3D
 var _leaving := false  ## for home
 
 
@@ -115,6 +117,12 @@ func _init(unit: Dictionary) -> void:
 		"tower": _build_tower(team, unit)
 		"base": _build_castle(team, unit)
 		"hero": _build_body(LOOKS[unit.hero], team)
+		"minion" when unit.get("champion"):
+			var look: Dictionary = LOOKS["shooter" if unit.reach > 1.0 else "bulwark"].duplicate()
+			look.size *= CHAMPION
+			_build_body(look, team)
+			add_child(_at(0.05, Shapes.ring(0.95, Color(Palette.TEAM[team], 0.95), 0.03, 0.9)))
+			add_child(_at(0.06, Shapes.ring(1.15, Palette.GOLD, 0.04, 0.0, 12.0)))
 		"minion": _build_body(LOOKS["shooter" if unit.reach > 1.0 else FRONT[int(unit.id) % 3]], team)
 		_: _build_body(LOOKS[unit.kind], team)
 	_calm_step = 0.0 if unit.kind == "hero" else 1.0 / 32.0
@@ -128,7 +136,8 @@ func _init(unit: Dictionary) -> void:
 		_thorns = Shapes.thing(Shapes.thorns(), THINGS)
 		_whirl = _at(face + 0.1, Shapes.thing(Shapes.whirl(), null))
 		_way_home = _build_way_home(Palette.TEAM[team])
-		for extra: Node3D in [_shield, _power, _thorns, _whirl, _way_home]:
+		_cracks = _build_cracks()
+		for extra: Node3D in [_shield, _power, _thorns, _whirl, _way_home, _cracks]:
 			extra.hide()
 			add_child(extra)
 
@@ -256,6 +265,19 @@ func _build_castle(team: int, unit: Dictionary) -> void:
 	add_child(_shield)
 
 
+## Splinters around a hero whom an ability has cracked: whoever attacks it now strikes harder.
+func _build_cracks() -> Node3D:
+	var whole := Node3D.new()
+	var paint := Shapes.paint(CRYSTAL, {"color": Effects.CRACK, "pattern": PATTERN})
+	for i in 4:
+		var splinter := Shapes.thing(Shapes.crystal(0.20), paint)
+		splinter.position = Vector3(cos(i * TAU / 4), 0.22 * (i % 2) - 0.1, sin(i * TAU / 4)) * 0.95
+		splinter.rotation = Vector3(0.5, i, 0.7)
+		whole.add_child(splinter)
+	whole.add_child(_at(-1.13, Shapes.ring(1.12, Effects.CRACK, 0.05, 0.5, 5.0)))
+	return _at(1.2, whole)
+
+
 ## A circle of signs, a pillar of light, and sparks that rise in it.
 func _build_way_home(color: Color) -> Node3D:
 	var whole := Node3D.new()
@@ -338,6 +360,8 @@ func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, speed: float, g
 		_whirl.rotation.y += 7.0 * delta
 		_hang = move_toward(_hang, float(unit.stunned > 0.0), 6.0 * delta)
 		_power.visible = unit.strong > 0.0
+		_grow(_cracks, unit.cracked > 0.0, Vector3.ONE, 9.0 * delta)
+		_cracks.rotation.y += 3.0 * delta
 
 
 ## Something appears or goes within a tenth of a second. `ways` are the directions it grows in.

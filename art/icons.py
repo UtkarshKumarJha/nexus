@@ -1,4 +1,4 @@
-"""The pictures on the buttons of abilities: twelve small scenes, each with its own light.
+"""The pictures of abilities and items: twenty small scenes, each with its own light.
 
 blender -b --factory-startup --python art/icons.py -- godot_client/assets/panels [NAME ...]
 
@@ -642,7 +642,313 @@ def crest(red: bool):
         pipe(horn, 0.045 * (1 - t) ** 0.7 + 0.004, brass, 10, FRONT)
 
 
-# The name of the ability, how it is made, and the colour behind it.
+# ------------------------------------------------------------------------------------------ items
+
+
+def windsteel():
+    """A sword whose blade cuts the wind."""
+    along = np.array([0.66, 0, 0.75]) / math.hypot(0.66, 0.75)
+    aside, light = np.cross(along, FRONT), stuff((0.45, 0.85, 1.0), glow=5)
+    guard = -0.62 * along
+    rows = [
+        (0.0, 0.15, 0.06),
+        (0.10, 0.17, 0.07),
+        (1.25, 0.14, 0.055),
+        (1.62, 0.085, 0.04),
+        (1.85, 0.002, 0.002),
+    ]
+    points = [
+        guard + along * s + aside * w * x + FRONT * d * y
+        for s, w, d in rows
+        for x, y in ((1, 0), (0, 1), (-1, 0), (0, -1))
+    ]
+    forge.mesh("blade", np.array(points), forge.squares(5, 4, ring=True), steel(), soft=False)
+    t = np.linspace(-1, 1, 21)
+    horns = guard + aside * (0.42 * t)[:, None] + along * (0.13 * t**2 - 0.02)[:, None]
+    pipe(horns, 0.075 - 0.03 * np.abs(t), gold())
+    pipe([guard, guard - along * 0.50], 0.062, stuff((0.10, 0.03, 0.02), 0.7))
+    for k in range(5):
+        at = guard - along * (0.08 + 0.09 * k)
+        pipe([at, at - along * 0.025], 0.072, gold())
+    ball, faces = forge.ball(3)
+    forge.mesh("pommel", ball * 0.11 + guard - along * 0.56, faces, gold())
+    forge.mesh(
+        "stone", ball * 0.075 + guard + FRONT * 0.09, faces, stuff((0.2, 0.7, 1.0), 0.1, 0, 2.0)
+    )
+    for off, start, long, bend in (
+        (0.36, 0.1, 1.5, 0.16),
+        (-0.36, 0.3, 1.4, -0.16),
+        (0.58, 0.5, 0.9, 0.12),
+        (-0.60, 0.0, 0.9, -0.12),
+    ):
+        at = guard + aside * off + along * start
+        streak(at, at + along * long, 0.030, light, bend)
+
+
+def quickstring():
+    """A bow with three arrows on a string of light."""
+    t = np.linspace(-1, 1, 61)
+    z, x = 1.06 * t, -0.42 + 0.86 * np.cos(t * math.pi / 2) ** 0.8 - 0.20 * np.abs(t) ** 5
+    bow = np.stack([x, 0 * t, z], 1)
+    pipe(bow, 0.030 + 0.055 * np.cos(t * math.pi / 2) ** 0.7, wood())
+    for low, high in ((27, 33), (12, 15), (45, 48), (0, 3), (57, 60)):
+        pipe(bow[low : high + 1], 0.095 if low == 27 else 0.066, gold())
+    light = stuff((1.0, 0.75, 0.20), glow=6)
+    nock = np.array([-0.88, 0, 0])
+    for end in (bow[1], bow[-2]):
+        pipe([end, nock], 0.016, light, 6)
+    feather = stuff((0.75, 0.16, 0.05), 0.6)
+    for lean in (-0.26, 0.0, 0.26):
+        way = np.array([math.cos(lean), 0, math.sin(lean)])
+        aside = np.cross(way, FRONT)
+        spear(nock - [0, 0.12, 0], nock + way * 1.98 - [0, 0.12, 0], 0.42)
+        for side in (-1, 1):
+            root = nock + way * 0.05 - [0, 0.14, 0]
+            leaf(root + way * 0.30, root + aside * side * 0.13 - way * 0.05, 0.05, feather, 0.05)
+    for z0, long in ((-0.62, 0.7), (0.62, 0.7), (-0.88, 0.4), (0.86, 0.4)):
+        streak((0.45, 0.4, z0), (0.45 + long, 0.4, z0), 0.028, light)
+
+
+def farsight():
+    """A spyglass that has seen something."""
+    way = np.array([0.80, -0.36, 0.48])
+    way /= np.linalg.norm(way)
+    start = np.array([-0.92, 0.3, -0.62])
+    brown, light = stuff((0.13, 0.045, 0.02), 0.45), stuff((0.45, 1.0, 0.75), glow=3)
+    for s, e, r in ((0.0, 0.62, 0.17), (0.55, 1.20, 0.235), (1.12, 1.90, 0.31)):
+        pipe([start + way * s, start + way * e], r, brown, 32)
+        for at in (s, e - 0.07):
+            pipe([start + way * at, start + way * (at + 0.08)], r + 0.035, gold(), 32)
+    end = start + way * 1.93
+    side = np.cross(way, [0, 0, 1.0])
+    side /= np.linalg.norm(side)
+    up = np.cross(side, way)
+    turn = np.linspace(0, math.tau, 49)[:-1]
+    round_ = np.cos(turn)[:, None] * side + np.sin(turn)[:, None] * up
+    forge.mesh(
+        "lens", end + round_ * 0.27, np.arange(48)[None], stuff((0.10, 0.85, 0.60), 0.05, 0, 1.6)
+    )
+    pipe(np.concatenate([end + round_ * 0.30, end + round_[:1] * 0.30]), 0.05, gold())
+    for k in range(4):
+        a = k * math.pi / 2
+        out = np.array([math.cos(a), 0, math.sin(a)])
+        middle = end + [0, -0.5, 0]
+        streak(middle + out * 0.05, middle + out * (0.75 if k % 2 else 0.60), 0.032, light)
+
+
+def boots():
+    """A courier's boot with a wing at its heel."""
+    skin, dark = stuff((0.24, 0.10, 0.035), 0.5), stuff((0.06, 0.03, 0.018), 0.6)
+    t = np.linspace(0, 1, 40)
+    bend = smooth(0.52, 0.80, t)
+    path = np.stack(
+        [
+            -0.18 + 0.86 * np.clip(t - 0.60, 0, 1) / 0.40,
+            0 * t,
+            0.88 - 1.55 * t + 0.33 * bend * np.clip((t - 0.7) / 0.3, 0, 1),
+        ],
+        1,
+    )
+    path[:, 2] = np.where(
+        t < 0.62, 0.88 - 2.25 * t, 0.88 - 2.25 * 0.62 - 0.10 * smooth(0.62, 0.8, t)
+    )
+    wide = (
+        0.33
+        - 0.09 * smooth(0.0, 0.45, t)
+        + 0.05 * smooth(0.5, 0.65, t)
+        - 0.10 * smooth(0.75, 1.0, t)
+    )
+    pipe(path, wide, skin, 24)
+    ball, faces = forge.ball(4)
+    forge.mesh("toe", ball * [0.22, 0.2, 0.17] + path[-1] + [0.02, 0, -0.02], faces, skin)
+    forge.mesh("heel", ball * [0.27, 0.27, 0.27] + path[24] + [-0.02, 0, -0.02], faces, skin)
+    block((0.22, 0, -0.84), (0.66, 0.24, 0.055), dark, 0, 0.05)
+    block((-0.22, 0, -0.93), (0.20, 0.23, 0.07), dark, 0, 0.04)
+    ring((-0.18, 0, 0.84), 0.34, 0.07, stuff((0.62, 0.50, 0.32), 0.9), tilt=1.35)
+    for z, r in ((0.42, 0.315), (-0.15, 0.275)):
+        ring((-0.18, 0, z), r, 0.045, gold(), tilt=1.35)
+    white = stuff((0.80, 0.86, 0.95), 0.5)
+    root = np.array([-0.30, -0.36, -0.40])
+    for count, long, near in ((6, 1.05, 0.0), (5, 0.66, -0.06)):
+        for k, turn in enumerate(np.radians(np.linspace(98, 172, count))):
+            way = np.array([math.cos(turn), 0, math.sin(turn)])
+            leaf(
+                root + [0, near, 0],
+                root + way * long * (1.0 - 0.07 * k) + [0, near, 0],
+                0.115,
+                white,
+                0.05,
+                None,
+                0.6,
+            )
+    light = stuff((0.55, 0.9, 1.0), glow=5)
+    for z, long in ((-0.70, 0.5), (-0.92, 0.75), (-0.50, 0.35)):
+        streak((-1.22, -0.3, z), (-1.22 + long, -0.3, z), 0.030, light)
+
+
+def plate():
+    """The breastplate of a guard of Highgate."""
+    iron, trim = stuff((0.33, 0.37, 0.44), 0.30, 1.0), gold()
+    z = np.linspace(-0.95, 0.80, 29)
+    half = 0.56 + 0.26 * smooth(-0.65, 0.25, z) - 0.24 * smooth(0.28, 0.80, z)
+    across = np.linspace(-1, 1, 25)
+    x = half[:, None] * across
+    chest = 0.30 * np.exp(-(((np.abs(x) - 0.30) / 0.30) ** 2) - ((z[:, None] - 0.22) / 0.42) ** 2)
+    points = np.stack([x, 0.65 * x**2 - 0.30 - chest, np.repeat(z[:, None], 25, 1)], -1)
+    neck = np.maximum(0, 0.34 - np.abs(x)) * smooth(0.45, 0.80, z)[:, None]
+    points[..., 2] -= 1.1 * neck
+    forge.mesh("chest", points.reshape(-1, 3), forge.squares(29, 25), iron)
+    for edge in (points[:, 0], points[:, -1], points[0], points[-1]):
+        pipe(edge, 0.045, trim)
+    pipe(points[:22, 12] + 0.015 * FRONT, 0.028, trim)
+    for k in (3, 7):
+        pipe(points[k] + 0.012 * FRONT, 0.024, stuff((0.16, 0.18, 0.22), 0.4, 1.0))
+    for side in (-1, 1):  # what covers the shoulders
+        for k in range(3):
+            turn = np.linspace(0, math.pi, 21)
+            far = 0.30 - 0.035 * k
+            arc = np.stack(
+                [
+                    side * (0.76 + 0.045 * k) + far * np.cos(turn),
+                    0 * turn - 0.12 + 0.03 * k,
+                    0.40 - 0.15 * k + 0.7 * far * np.sin(turn),
+                ],
+                1,
+            )
+            pipe(arc, 0.085, iron if k else trim, 12)
+    ball, faces = forge.ball(1)
+    forge.mesh(
+        "gem",
+        ball * [0.13, 0.09, 0.17] + [0, -0.50, 0.12],
+        faces,
+        stuff((1.0, 0.45, 0.08), 0.1, 0, 2.4),
+        soft=False,
+    )
+    ring((0, -0.49, 0.12), 0.185, 0.035, trim)
+
+
+def bloodroot():
+    """A root that drinks: a red bulb, its veins, and what falls from it."""
+    red, dark, light = (
+        stuff((0.42, 0.006, 0.02), 0.18, 0, 0.25),
+        stuff((0.10, 0.025, 0.02), 0.6),
+        stuff((1.0, 0.12, 0.08), glow=5),
+    )
+    t = np.linspace(0, math.pi, 30)
+    forge.spun(
+        "bulb",
+        [
+            (
+                max(0.56 * math.sin(a) ** 0.9 * (1 - 0.25 * math.cos(a)), 0.001),
+                0.62 * math.cos(a) + 0.12,
+            )
+            for a in t
+        ],
+        red,
+    )
+    for k in range(7):  # the roots hold the bulb and run together below it
+        turn = math.pi * (k + 0.5) / 7
+        s = np.linspace(0, 1, 30)
+        far = (
+            0.64 * np.sin(np.clip(s * 1.25, 0, 1) * math.pi) ** 0.8 * math.cos(turn)
+            + 0.30 * math.cos(turn) * s**3
+        )
+        path = np.stack(
+            [
+                far,
+                -0.62 * np.sin(math.pi * np.clip(s * 1.2, 0, 1)) * math.sin(turn),
+                0.80 - 1.95 * s,
+            ],
+            1,
+        )
+        pipe(path, 0.058 * (1 - s) ** 0.6 + 0.010, dark, 8)
+    leaf_ = stuff((0.05, 0.16, 0.03), 0.4)
+    for side, high in ((-1, 1.05), (1, 1.12), (-0.3, 1.22)):
+        leaf((0, -0.1, 0.72), (0.62 * side, -0.25, high), 0.15, leaf_, 0.14, light)
+    ball, faces = forge.ball(3)
+    for x, z, size in (
+        (-0.52, -0.62, 0.085),
+        (0.50, -0.50, 0.10),
+        (0.18, -0.98, 0.075),
+        (-0.22, -1.02, 0.06),
+    ):
+        forge.mesh("drop", ball * [size, size, 1.35 * size] + [x, -0.5, z], faces, light)
+        streak((x, -0.5, z + 0.06), (x, -0.5, z + 0.34), 0.020, light)
+
+
+def splinter():
+    """Shards of a nexus, tied together."""
+    violet = {"hue": (0.32, 0.04, 0.85), "more": (0.10, 0.06, 0.0)}
+    before = set(bpy.data.objects)
+    for middle, size, lean in (
+        ((0.0, -0.15, -0.05), 0.98, 0.0),
+        ((-0.50, 0.15, -0.20), 0.68, -0.42),
+        ((0.52, 0.10, -0.22), 0.72, 0.40),
+        ((0.25, -0.35, -0.50), 0.46, 0.85),
+        ((-0.24, -0.40, -0.52), 0.42, -0.8),
+    ):
+        gem((0, 0, 0), size, **violet)
+        for thing in set(bpy.data.objects) - before:
+            thing.rotation_euler, thing.location = (0, lean, 0), middle
+        before = set(bpy.data.objects)
+    turn = np.linspace(0, math.tau, 49)
+    for z, r in ((-0.52, 0.44), (-0.62, 0.40)):
+        pipe(
+            np.stack([r * np.cos(turn), 0.42 * np.sin(turn) - 0.12, z + 0.10 * np.sin(turn)], 1),
+            0.050,
+            gold(),
+        )
+    light = stuff((0.80, 0.50, 1.0), glow=6)
+    for k in range(8):
+        a = math.tau * (k + 0.3) / 8
+        way = np.array([math.cos(a), 0, math.sin(a)])
+        streak(way * 0.95 + [0, 0.5, 0.1], way * 1.22 + [0, 0.5, 0.1], 0.030, light)
+
+
+def breaker():
+    """A ram that goes through a wall."""
+    stone, light = stuff((0.24, 0.22, 0.20), 0.85), stuff((1.0, 0.50, 0.10), glow=5)
+    way = np.array([0.86, -0.30, -0.30])
+    way /= np.linalg.norm(way)
+    start = np.array([-1.35, 0.35, 0.45])
+    pipe([start, start + way * 1.45], 0.25, wood(), 20)
+    for s in (0.25, 0.75, 1.20):
+        pipe(
+            [start + way * s, start + way * (s + 0.10)],
+            0.285,
+            stuff((0.12, 0.12, 0.14), 0.5, 1.0),
+            24,
+        )
+    head = [start + way * s for s in (1.36, 1.46, 1.72, 1.86, 2.10)]
+    pipe(head, np.array([0.30, 0.38, 0.36, 0.26, 0.03]), steel(), 8)
+    pipe([start + way * 1.38, start + way * 1.46], 0.41, gold(), 24)
+    tip, chance = np.asarray(head[-1]), np.random.default_rng(5)
+    for k in range(9):
+        a = math.tau * k / 9 + 0.2
+        out = np.array([math.cos(a), 0, math.sin(a)])
+        streak(
+            tip + out * 0.12 + [0, -0.2, 0],
+            tip + out * chance.uniform(0.38, 0.62) + [0, -0.2, 0],
+            0.034,
+            light,
+        )
+    for row in range(6):  # the wall, with a hole where the ram is
+        for col in range(2):
+            at = np.array([0.98 + 0.42 * col - 0.20 * (row % 2), 0.45, -1.10 + 0.40 * row])
+            if np.linalg.norm((at - tip)[[0, 2]]) > 0.42:
+                block(at, (0.195, 0.2, 0.18), stone, chance.uniform(-0.05, 0.05), 0.03)
+    for k in range(9):
+        a = chance.uniform(0, math.tau)
+        rock(
+            40 + k,
+            tip + [0.62 * math.cos(a), -0.3, 0.62 * math.sin(a)],
+            chance.uniform(0.05, 0.12),
+            stone,
+            k,
+        )
+
+
+# The name of the ability or item, how it is made, and the colour behind it.
 SCENES = {
     "Lance": (lance, (0.05, 0.16, 0.36)),
     "Slipstep": (slipstep, (0.16, 0.30, 0.42)),
@@ -656,6 +962,14 @@ SCENES = {
     "Renew": (renew, (0.34, 0.05, 0.08)),
     "Wellspring": (wellspring, (0.03, 0.24, 0.28)),
     "Recall": (recall, (0.06, 0.13, 0.36)),
+    "windsteel": (windsteel, (0.07, 0.17, 0.26)),
+    "quickstring": (quickstring, (0.26, 0.18, 0.05)),
+    "farsight": (farsight, (0.03, 0.22, 0.18)),
+    "boots": (boots, (0.10, 0.18, 0.30)),
+    "plate": (plate, (0.14, 0.17, 0.24)),
+    "bloodroot": (bloodroot, (0.26, 0.03, 0.04)),
+    "splinter": (splinter, (0.17, 0.06, 0.34)),
+    "breaker": (breaker, (0.32, 0.17, 0.05)),
 }
 
 

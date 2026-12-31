@@ -2,7 +2,21 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** sound, items and 5v5 are planned for later. For looks, nothing is decided yet.
+**Next:** sound, stronger blows, then characters and environment again.
+
+## 0.12.2 - 31 December 2026: items, a shop and champions
+
+**Design**
+- **Eight items with pictures of their own:** a sword that cuts the wind, a bow with a string of light, a spyglass, winged boots, a breastplate, a root that drinks, shards of a nexus and a ram. Made in the same workshop as the ability pictures, so they belong together.
+- **A shop** opens at home and while your hero is defeated.
+- **Items and gold of every hero** are in the panels.
+- **The siege** has a sign below the clock.
+
+**Characters**
+- **Champions:** the soldier who leads a wave past a fallen tower is half as large again and stands on a golden ring.
+- **Cracks:** glowing splinters circle a hero whom an ability has just hit. The next blow makes them burst.
+
+![The shop, and the panels with items and gold](docs/images/looks/0.12.2.webp)
 
 ## 0.11.32 - 30 December 2026: soldiers in colours of their own, and legs with light and shadow
 

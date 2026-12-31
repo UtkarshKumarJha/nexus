@@ -20,9 +20,10 @@ from backend.app import create_app
 from backend.arena import Arena, contest, lineup
 from backend.live import LiveMatch
 from backend.players import controller
-from backend.protocol import ABILITIES, PROTOCOL, Message, snapshot, welcome
+from backend.protocol import ABILITIES, ITEMS, PROTOCOL, Message, snapshot, welcome
 from simulation import MatchConfig, Outcome
 from simulation.config import three_lanes
+from simulation.contracts import Item
 
 ROOT = Path(__file__).parent.parent
 CLIENT = ROOT / "godot_client"
@@ -48,12 +49,14 @@ def test_client_and_server_speak_the_same_protocol() -> None:
     assert versions == [str(PROTOCOL)]
 
 
-def test_every_ability_has_its_own_picture() -> None:
+def test_every_ability_and_item_has_its_own_picture() -> None:
     listed = (
         (CLIENT / "kit.gd").read_text().split("const SIGNS: Array[String] = [")[1].split("\n]")[0]
     )
     signs = re.findall(r'"(\w+)"', listed)
-    assert sorted(signs) == sorted({name for names in ABILITIES.values() for name in names})
+    named = {name for names in ABILITIES.values() for name in names}
+    assert sorted(signs) == sorted(named | {item.name.lower() for item in Item})
+    assert [*ITEMS] == [*Item]  # the client finds what was bought by its number
     # They are in the sheet in the order in which they were painted.
     assert signs == re.findall(r'^    "(\w+)": \(', (ROOT / "art" / "icons.py").read_text(), re.M)
 
@@ -212,3 +215,4 @@ def test_a_person_can_play_with_mouse_and_keyboard() -> None:
     assert walked is not None, output
     assert float(walked[1]) < 0.3
     assert "threw a lance" in output
+    assert 'bought ["boots"]' in output and "the shop is closed" in output  # it is far from home

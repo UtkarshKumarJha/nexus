@@ -18,6 +18,7 @@ func _init(units: Array, sizes: Dictionary) -> void:
 			cast.append(unit)
 	for reach: float in [0.4, 0.4, 0.4, 4.0]:  # a minion of each kind: numbers in a row, see Figure.FRONT
 		cast.append({"kind": "minion", "team": 0, "reach": reach, "radius": 0.4})
+	cast.append(cast[-1].merged({"champion": true}))
 	var effects := Effects.new()
 	effects.sizes = sizes
 	var figures := {}
@@ -42,7 +43,7 @@ func _init(units: Array, sizes: Dictionary) -> void:
 func _play(effects: Effects, cast: Array[Dictionary], figures: Dictionary) -> void:
 	for i in cast.size():
 		var other := (i + 1) % cast.size()
-		for kind: String in ["damage", "death", "heal", "respawn", "level_up", "recall", "cast"]:
+		for kind: String in ["damage", "death", "heal", "respawn", "level_up", "recall", "fracture", "cast"]:
 			for amount: int in [2, 3, 4, 6] if kind == "cast" else [1]:
 				var event := {"kind": kind, "source": i, "target": other, "amount": amount}
 				effects.add(event, cast[i], cast[other], figures)
