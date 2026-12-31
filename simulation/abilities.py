@@ -3,7 +3,7 @@
 | Hero | First ability | Second ability | Ultimate |
 |---|---|---|---|
 | Kestrel | Lance: a projectile | Slipstep: a dash that readies Lance again | Lancefall |
-| Bastion | Quake: hurts and stuns all around it | Bulwark: a shield for a while | Avalanche |
+| Bastion | Quake: hurts and stuns all around it | Bulwark: shields the team | Avalanche |
 | Willow | Snare: a projectile that also roots | Mend: heals the ally in most need | Wildbloom |
 
 Every hero also has Renew, which heals itself, Wellspring, which heals its team around it, and
@@ -145,8 +145,7 @@ def cast(
     elif action == Action.ABILITY_2:
         me["ability_2_ready"] = tick + cooldown
         if hero == Hero.BASTION:
-            me["shield"] = rules["bulwark_shield"]
-            me["shield_until"] = tick + 1 + rules["bulwark_time"]
+            raise_shields(entities, rules, tick, slot)
         elif hero == Hero.WILLOW:
             best = weakest_ally(entities, rules, slot)
             heal(entities, log, slot, best, strength(me, rules["mend_amount"], rules))
@@ -241,6 +240,23 @@ def is_friend(entities: Records, slot: int, other: int, x: float, y: float, radi
         and unit["kind"] in (Kind.HERO, Kind.MINION)
         and touches(unit, x, y, radius)
     )
+
+
+@njit(cache=True)
+def raise_shields(entities: Records, rules: np.void, tick: int, slot: int) -> None:
+    """Shield a hero, and with a share of that every teammate close by."""
+    me = entities[slot]
+    full = strength(me, rules["bulwark_shield"], rules)
+    for other in range(len(entities)):
+        unit, near = entities[other], rules["bulwark_reach"]
+        if unit["kind"] != Kind.HERO or not is_friend(
+            entities, slot, other, me["x"], me["y"], near
+        ):
+            continue
+        amount = full if other == slot else rules["bulwark_share"] * full
+        if tick >= unit["shield_until"] or unit["shield"] < amount:
+            unit["shield"], unit["shield_by"] = amount, slot
+            unit["shield_until"] = tick + 1 + rules["bulwark_time"]
 
 
 @njit(cache=True)

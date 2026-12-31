@@ -58,7 +58,7 @@ RENEW = 1.6  # below half of its hp, and twice that below 30%
 WASTED = 0.4  # points lost for a Renew that heals nothing. Part of it, if part is wasted
 SHARED_SELF = 0.8  # by Wellspring, Mend and Wildbloom for the caster, in the same two steps
 SHARED = 1.5  # for a teammate, twice that below half of its hp, and three times below 30%
-ABSORBED = 4.0  # by a Bulwark. The enemy is paid for this damage although it did nothing
+ABSORBED = 4.0  # by a Bulwark, for who raised it. The enemy is paid for this damage all the same
 HELD = 0.4  # points for each second in which an enemy hero can do nothing. Half, if it can fight
 CLOSE = 8.0  # between two bodies: about as far as a hero can strike
 # Ideas of the owner, for `wise` rewards.
@@ -180,7 +180,7 @@ def teamwork(
     (unit, hero). Who stood by while an enemy hero killed a teammate, and hurt no enemy hero, loses
     points in `own`, so that no enemy is paid for it.
     """
-    # shortcut: healing or shielding a teammate is no help yet, needed once Willow plays in teams.
+    # shortcut: healing or shielding a teammate gives no share in its kills, only its own price.
     heroes, point = len(earned), POINT * share
     for event in events[:used]:
         if event["kind"] == EventKind.DAMAGE and 0 <= event["source"] < heroes:
@@ -262,7 +262,9 @@ def abilities(
     for hero in range(heroes):
         absorbed = shields[hero] - entities[hero]["shield"]
         if absorbed > 0.0:
-            earned[hero, 5] += POINT * ABSORBED * absorbed / entities[hero]["max_hp"]
+            earned[entities[hero]["shield_by"], 5] += (
+                POINT * ABSORBED * absorbed / entities[hero]["max_hp"]
+            )
 
 
 @njit(cache=True)

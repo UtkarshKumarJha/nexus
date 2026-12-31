@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, fields
 
 import numpy as np
 
-from simulation.contracts import Hero
+from simulation.contracts import Hero, Team
 
 TICKS_PER_SECOND = 20
 DT = 1.0 / TICKS_PER_SECOND
@@ -63,6 +63,7 @@ class MatchConfig:
 
     heroes_per_team: int = 1
     roster: tuple[str, ...] = ("kestrel",)  # who plays in each team, over and over
+    red_roster: tuple[str, ...] = ()  # if red has others, for measuring how strong heroes are
     passives: int = 1  # 0 takes each hero its passive ability
     jungle: int = 0  # 1 puts creatures between the lanes; needs 3 lanes
     lanes: int = 1  # or 3, which needs a map as wide as `three_lanes` makes it
@@ -104,15 +105,15 @@ class MatchConfig:
     gold_share: float = 0.4  # of what a kill pays, for teammates close by
     item_slots: int = 4
     windsteel_cost: float = 500.0
-    windsteel_damage: float = 30.0
+    windsteel_damage: float = 26.0
     quickstring_cost: float = 500.0
     quickstring_speed: float = 0.25  # more attacks
-    farsight_cost: float = 400.0
+    farsight_cost: float = 450.0
     farsight_range: float = 0.25  # further
     boots_cost: float = 300.0
-    boots_speed: float = 0.5
+    boots_speed: float = 0.6
     plate_cost: float = 500.0
-    plate_cut: float = 0.15  # less damage
+    plate_cut: float = 0.18  # less damage
     bloodroot_cost: float = 450.0
     bloodroot_hp: float = 150.0
     bloodroot_drink: float = 0.1  # of the damage to units
@@ -120,7 +121,7 @@ class MatchConfig:
     splinter_power: float = 0.25
     splinter_haste: float = 0.2  # shorter cooldowns
     breaker_cost: float = 450.0
-    breaker_bonus: float = 0.5  # more damage to towers and bases
+    breaker_bonus: float = 0.6  # more damage to towers and bases
 
     lance_damage: float = 130.0
     lance_speed: float = 14.0
@@ -139,9 +140,11 @@ class MatchConfig:
     quake_cooldown: float = 8.0
     bulwark_shield: float = 180.0
     bulwark_time: float = 3.0
+    bulwark_reach: float = 4.0  # for teammates, who get this share of the shield:
+    bulwark_share: float = 0.6
     bulwark_mana: float = 50.0
     bulwark_cooldown: float = 12.0
-    snare_damage: float = 70.0
+    snare_damage: float = 85.0
     snare_speed: float = 12.0
     snare_range: float = 8.0
     snare_radius: float = 0.35
@@ -197,7 +200,7 @@ class MatchConfig:
             radius=0.5,
             move_speed=3.5,
             max_mana=300.0,
-            attack_damage=55.0,
+            attack_damage=50.0,
             attack_range=5.0,
             attack_period=1.0,
             bounty=100.0,
@@ -210,7 +213,7 @@ class MatchConfig:
             radius=0.6,
             move_speed=3.4,
             max_mana=250.0,
-            attack_damage=62.0,
+            attack_damage=72.0,
             attack_range=1.3,
             attack_period=1.0,
             bounty=100.0,
@@ -219,11 +222,11 @@ class MatchConfig:
     )
     willow: UnitStats = field(
         default=UnitStats(
-            max_hp=520.0,
+            max_hp=620.0,
             radius=0.5,
-            move_speed=3.4,
+            move_speed=3.5,
             max_mana=350.0,
-            attack_damage=42.0,
+            attack_damage=50.0,
             attack_range=5.5,
             attack_period=1.0,
             bounty=100.0,
@@ -345,7 +348,7 @@ class MatchConfig:
             raise ValueError("minion counts must not be negative")
         if self.heroes_per_team < 1:
             raise ValueError("heroes_per_team must be at least 1")
-        if not self.roster or not set(self.roster) <= HEROES.keys():
+        if not self.roster or not {*self.roster, *self.red_roster} <= HEROES.keys():
             raise ValueError(f"roster must name heroes: {', '.join(HEROES)}")
         if self.lanes not in (1, 3):
             raise ValueError("lanes must be 1 or 3")
@@ -381,9 +384,10 @@ class MatchConfig:
     def stats_of(self, hero: str) -> UnitStats:
         return self.hero if hero == "kestrel" else getattr(self, hero)
 
-    def lineup(self) -> tuple[str, ...]:
+    def lineup(self, team: int = Team.BLUE) -> tuple[str, ...]:
         """The hero in each place of a team."""
-        return tuple(self.roster[i % len(self.roster)] for i in range(self.heroes_per_team))
+        roster = (self.red_roster or self.roster) if team == Team.RED else self.roster
+        return tuple(roster[i % len(roster)] for i in range(self.heroes_per_team))
 
 
 TEAM = ("kestrel", "bastion", "willow")  # in this order, over and over

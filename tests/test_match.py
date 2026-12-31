@@ -94,7 +94,7 @@ def assert_exact_mirror(units: Records) -> None:
     for name in ENTITY.names or ():
         if name in MIRRORED:
             assert (blue[name] == -red[name]).all(), name
-        elif name in ("target", "cracked_by"):
+        elif name in ("target", "cracked_by", "shield_by"):
             assert (blue[name] == np.where(red[name] < 0, -1, red[name] ^ 1)).all()
         elif name != "team":
             assert (blue[name] == red[name]).all(), name

@@ -9,7 +9,7 @@ A 66 x 16 lane along the x axis. Distances from the centre are the same for both
 | Thing | Distance from centre | HP | Radius | Damage | Range | Attack every |
 |---|---|---|---|---|---|---|
 | Tower | 15 | 1000 | 1.0 | 120 | 8.5 | 1 s |
-| Hero start | 29.5, behind the base, moved up to 1 in x and y by the seed | 600 (300 mana) | 0.5 | 55 | 5.0 | 1 s |
+| Hero start | 29.5, behind the base, moved up to 1 in x and y by the seed | 600 (300 mana) | 0.5 | 50 | 5.0 | 1 s |
 | Base | 25 | 1500 | 1.5 | 120 | 8.5 | 2 s |
 
 Heroes walk 3.5 units/s, so they meet in the middle after about 9 seconds. A tower reaches a hero whose centre is within 10 units, which leaves 10 units of neutral ground between the towers. A base shoots as well since 0.9.5, half as often. Both reach further than every hero, so whoever attacks one without minions in front is shot. Items may change that later: a hero with enough range could then hurt a tower from safety. Ranges are measured between the edges of bodies.
@@ -92,13 +92,13 @@ A teammate within 10 units of the victim gets 40% of that on top. Items are boug
 
 | Item | Gold | Effect |
 |---|---|---|
-| Courier Boots | 300 | Walks 0.5 units/s faster |
-| Farsight | 400 | Attacks reach 25% further. Towers still reach further than anybody |
+| Courier Boots | 300 | Walks 0.6 units/s faster |
+| Farsight | 450 | Attacks reach 25% further. Towers still reach further than anybody |
 | Bloodroot | 450 | 150 hp, and heals by 10% of the damage it does to units |
-| Breaker | 450 | Attacks do 50% more damage to towers and bases |
-| Windsteel | 500 | 30 attack damage |
+| Breaker | 450 | Attacks do 60% more damage to towers and bases |
+| Windsteel | 500 | 26 attack damage |
 | Quickstring | 500 | Attacks follow each other 25% faster |
-| Highgate Plate | 500 | Takes 15% less damage |
+| Highgate Plate | 500 | Takes 18% less damage |
 | Nexus Splinter | 500 | Abilities are 25% stronger and ready 20% sooner |
 
 Bots always buy the same four, in the same order. There is no selling yet.
@@ -119,9 +119,9 @@ Both teams always get the same heroes, so results measure skill and not match-up
 
 | Hero | Role | HP | Mana | Speed | Damage | Range |
 |---|---|---|---|---|---|---|
-| Kestrel | Fragile ranged skirmisher | 600 | 300 | 3.5 | 55 | 5.0 |
-| Bastion | Sturdy protector, fights up close | 850 | 250 | 3.4 | 62 | 1.3 |
-| Willow | Supporter who heals and holds | 520 | 350 | 3.4 | 42 | 5.5 |
+| Kestrel | Fragile ranged skirmisher | 600 | 300 | 3.5 | 50 | 5.0 |
+| Bastion | Sturdy protector, fights up close | 850 | 250 | 3.4 | 72 | 1.3 |
+| Willow | Supporter who heals and holds | 620 | 350 | 3.5 | 50 | 5.5 |
 
 ![Two Bastions under their Bulwarks, and what their Quakes do to the ground](images/team-fight.webp)
 
@@ -150,14 +150,14 @@ Lance rewards aim and a clear line; Slipstep rewards timing, and gives a second 
 | Ability | Effect | Mana | Cooldown |
 |---|---|---|---|
 | Quake | 90 damage to every enemy within 3 units, who can do nothing for 0.75 s. Ignores buildings | 60 | 8 s |
-| Bulwark | Absorbs 180 damage for up to 3 s | 50 | 12 s |
+| Bulwark | Absorbs 180 damage for up to 3 s, and 60% of that for every teammate within 4 units | 50 | 12 s |
 | **Avalanche** (ultimate) | Leaps up to 7 units and lands after 0.6 s: 180 damage to every enemy within 3 units, who can do nothing for 1 s. Ignores buildings | 100 | 45 s |
 
 ### Willow
 
 | Ability | Effect | Mana | Cooldown |
 |---|---|---|---|
-| Snare | Projectile: 12 units/s, 8 range, 0.35 radius. 70 damage, and the target can neither walk nor dash for 1.25 s. It can still fight | 50 | 8 s |
+| Snare | Projectile: 12 units/s, 8 range, 0.35 radius. 85 damage, and the target can neither walk nor dash for 1.25 s. It can still fight | 50 | 8 s |
 | Mend | Heals 130 hp of the hero with the smallest share of hp left within 7 units, itself included | 70 | 8 s |
 | **Wildbloom** (ultimate) | A garden of 4 units around her for 4 s. As it opens, enemies in it take 80 damage and are held for 1.25 s. Then it heals her team in it every half second, 320 hp in all | 120 | 45 s |
 
@@ -196,6 +196,22 @@ A wave of 4 per team every 30 s, starting at 0 s: three melee and one ranged. Th
 
 Each team has 12 minion slots, three full waves. Minions that do not fit are not spawned.
 
+### Are the heroes equally strong?
+
+Measured with bots since 0.12.1, with `uv run python -m training.balance`. Both teams get heroes by chance, and every bot buys four items by chance. A table reads: the hero in the row wins so many of its duels against the one in the column. 4000 duels, about 3 points of error each:
+
+| | Kestrel | Bastion | Willow |
+|---|---|---|---|
+| **Kestrel** | | 49% | 55% |
+| **Bastion** | 51% | | 46% |
+| **Willow** | 45% | 54% | |
+
+Before, with the numbers of 0.12.0, Kestrel won 89% against Willow and 59% against Bastion. Kestrel now hits for 50 instead of 55. Bastion hits for 72 instead of 62. Willow has 620 hp instead of 520, 50 damage instead of 42, and a stronger Snare.
+
+**In teams of three on the large map, Bastion is still too weak in the hands of bots:** a team with one more Bastion than average wins 14 points less (Kestrel +6, Willow +8; 1500 matches, error 1.3). More hp or damage hardly changed that. It dies least, but bots do not stand in front of each other, and since 0.12.1 its Bulwark covers teammates close by, which bots do not plan for. Whether agents can use it is for the [training](experiments/2026-12-31-whole-match.md) to show, and Bastion is not changed again before that.
+
+**No item is one that everybody must buy.** Instead of an average item, the best one adds 6 points for a hero (Boots for Bastion, Windsteel for Willow) and the worst takes 5. The error is 3.3 points.
+
 ### Does it fit in five minutes?
 
 Measured over 40 matches per row, a scripted pusher against a bot that does nothing and one that acts at random:
@@ -229,5 +245,5 @@ At first, buildings had the same hp for every team size. A trained team of three
 
 ## Open design questions
 
-1. **Progression.** Answered in 0.12.0 with items and full ultimates. Not measured yet: whether one item is so good that everybody should always buy it.
+1. **Progression.** Answered in 0.12.0 with items and full ultimates. No item is so good that everybody should always buy it (0.12.1).
 2. **Stalling.** Answered in 0.3.4: agents trained against the pusher learned to draw every match, so time now decides on building hp (D-012). Then agents learned to take a small lead and win on time, so 0.12.0 added the siege (D-028).

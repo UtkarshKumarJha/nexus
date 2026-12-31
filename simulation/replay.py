@@ -105,5 +105,6 @@ def _config(numbers: dict[str, Any]) -> MatchConfig:
     values: dict[str, Any] = {
         name: UnitStats(**value) if name in units else value for name, value in numbers.items()
     }
-    values["roster"] = tuple(values["roster"])
+    for name in ("roster", "red_roster"):
+        values[name] = tuple(values[name])
     return MatchConfig(**values)

@@ -33,10 +33,18 @@ def play(match: MatchState, ticks: int, given: dict[int, Order]) -> None:
         step(match, commands)
 
 
+def test_red_can_have_other_heroes() -> None:
+    match = new_match(MatchConfig(roster=("kestrel",), red_roster=("bastion",)), 0)
+    heroes = match.entities[:2]
+    assert heroes["hero"].tolist() == [Hero.KESTREL, Hero.BASTION]
+    assert heroes["max_hp"].tolist() == [match.config.hero.max_hp, match.config.bastion.max_hp]
+    assert match.config.lineup() == ("kestrel",)
+
+
 def test_the_roster_decides_who_plays_and_both_teams_get_the_same(match: MatchState) -> None:
     units = match.entities
     assert units["hero"][:6].tolist() == [0, 0, 1, 1, 2, 2]
-    assert units["max_hp"][[KESTREL, BASTION, WILLOW]].tolist() == [600.0, 850.0, 520.0]
+    assert units["max_hp"][[KESTREL, BASTION, WILLOW]].tolist() == [600.0, 850.0, 620.0]
     with pytest.raises(ValueError, match="roster"):
         MatchConfig(roster=("dragon",))
     with pytest.raises(ValueError, match="roster"):
@@ -55,13 +63,13 @@ def test_quake_hurts_and_stuns_everyone_near_from_the_next_tick(match: MatchStat
     place(match, RED_WILLOW, 0.0, 6.0)
     walk = order(move=(1.0, 0.0))
     play(match, 1, {BASTION: FIRST, RED_KESTREL: walk})
-    assert units["hp"][[RED_KESTREL, RED_WILLOW]].tolist() == [510.0, 520.0]
+    assert units["hp"][[RED_KESTREL, RED_WILLOW]].tolist() == [510.0, 620.0]
     x = units["x"][RED_KESTREL]
     assert x > 3.0  # both acted at once, so it still walked in this tick
     play(match, 15, {RED_KESTREL: attack(BASTION)})  # 0.75 s
     assert units["hp"][BASTION] == 850.0
     play(match, 1, {RED_KESTREL: attack(BASTION)})
-    assert units["hp"][BASTION] == 850.0 - 55.0
+    assert units["hp"][BASTION] == 850.0 - 50.0
 
 
 def test_a_stun_stops_a_dash_and_quakes_at_the_same_time_hit_both(match: MatchState) -> None:
@@ -83,10 +91,10 @@ def test_bulwark_absorbs_damage_until_it_is_used_up_or_runs_out(match: MatchStat
     place(match, RED_KESTREL, 4.0, 0.0)
     play(match, 1, {BASTION: SECOND})
     play(match, 1, {RED_KESTREL: attack(BASTION)})
-    assert (units["hp"][BASTION], units["shield"][BASTION]) == (850.0, 125.0)
+    assert (units["hp"][BASTION], units["shield"][BASTION]) == (850.0, 130.0)
     units["attack_damage"][RED_KESTREL] = 200.0
     play(match, 20, {RED_KESTREL: attack(BASTION)})
-    assert units["hp"][BASTION] == 850.0 - 75.0
+    assert units["hp"][BASTION] == 850.0 - 70.0
     units["ability_2_ready"][BASTION], units["mana"][BASTION] = 0, 250.0
     play(match, 1, {BASTION: SECOND})
     play(match, 60, {})
@@ -96,6 +104,20 @@ def test_bulwark_absorbs_damage_until_it_is_used_up_or_runs_out(match: MatchStat
     assert units["hp"][BASTION] == before - 200.0
 
 
+def test_bulwark_also_shields_teammates_close_by_with_less(match: MatchState) -> None:
+    units, rules = match.entities, match.config
+    place(match, BASTION, 0.0, 0.0)
+    place(match, KESTREL, 0.0, rules.bulwark_reach)
+    place(match, WILLOW, 0.0, -rules.bulwark_reach - 2.0)
+    place(match, RED_KESTREL, 4.0, 0.0)
+    units["shield"][KESTREL], units["shield_until"][KESTREL] = 20.0, 100  # a weaker one is replaced
+    play(match, 1, {BASTION: SECOND})
+    full = rules.bulwark_shield
+    assert units["shield"][[BASTION, KESTREL, WILLOW]].tolist() == [full, 0.6 * full, 0.0]
+    assert units["shield"][RED_KESTREL] == 0.0
+    assert units["shield_by"][KESTREL] == BASTION
+
+
 def test_snare_roots_but_a_rooted_hero_can_still_attack(match: MatchState) -> None:
     units = match.entities
     place(match, WILLOW, 0.0, 0.0)
@@ -103,14 +125,14 @@ def test_snare_roots_but_a_rooted_hero_can_still_attack(match: MatchState) -> No
     play(match, 1, {WILLOW: order(action=Action.ABILITY_1, aim=(1.0, 0.0))})
     while units["hp"][RED_KESTREL] == 600.0:
         play(match, 1, {})
-    assert units["hp"][RED_KESTREL] == 530.0
+    assert units["hp"][RED_KESTREL] == 515.0
     x = units["x"][RED_KESTREL]
     away = order(move=(1.0, 0.0), action=Action.ABILITY_2, aim=(1.0, 0.0))
     play(match, 24, {RED_KESTREL: away})
     assert units["x"][RED_KESTREL] == x
     assert units["ability_2_ready"][RED_KESTREL] == 0  # the dash was refused, not wasted
     play(match, 1, {RED_KESTREL: attack(WILLOW)})
-    assert units["hp"][WILLOW] == 520.0 - 55.0
+    assert units["hp"][WILLOW] == 620.0 - 50.0
     play(match, 10, {RED_KESTREL: away})
     assert units["x"][RED_KESTREL] > x
 
@@ -130,7 +152,7 @@ def test_mend_heals_the_near_ally_in_most_need_but_never_beyond_full(match: Matc
     units["ability_2_ready"][WILLOW] = 0
     place(match, BASTION, 0.0, 9.0)  # too far
     play(match, 1, {WILLOW: SECOND})
-    assert units["hp"][[KESTREL, BASTION, WILLOW]].tolist() == [600.0, 800.0, 520.0]
+    assert units["hp"][[KESTREL, BASTION, WILLOW]].tolist() == [600.0, 800.0, 620.0]
 
 
 def test_agents_know_who_everyone_is_and_what_holds_them(match: MatchState) -> None:
@@ -173,18 +195,18 @@ def test_passives_change_damage_and_recovery_as_described() -> None:
     place(match, RED_KESTREL, 4.0, 0.0)
     units["hp"][RED_KESTREL] = 239.0  # below 40%
     play(match, 1, {KESTREL: attack(RED_KESTREL), RED_KESTREL: attack(KESTREL)})
-    assert units["hp"][RED_KESTREL] == 239.0 - 55.0 * 1.25
-    assert units["hp"][KESTREL] == 600.0 - 55.0
+    assert units["hp"][RED_KESTREL] == 239.0 - 50.0 * 1.25
+    assert units["hp"][KESTREL] == 600.0 - 50.0
 
     place(match, RED_BASTION, 0.0, 4.0)
     units["hp"][RED_BASTION], units["attack_ready"][KESTREL] = 340.0, 0  # exactly 40%: not yet
     play(match, 1, {KESTREL: attack(RED_BASTION)})
-    assert units["hp"][RED_BASTION] == 340.0 - 55.0
+    assert units["hp"][RED_BASTION] == 340.0 - 50.0
     units["attack_ready"][KESTREL] = 0
     play(match, 1, {KESTREL: attack(RED_BASTION)})
-    assert units["hp"][RED_BASTION] == 285.0 - 55.0 * 1.25 * 0.75
+    assert units["hp"][RED_BASTION] == 290.0 - 50.0 * 1.25 * 0.75
 
     units["hp"][[KESTREL, RED_KESTREL, WILLOW]] = 300.0
     place(match, WILLOW, 0.0, -5.0)
     play(match, 20, {})
-    assert units["hp"][[KESTREL, RED_KESTREL, WILLOW]] == pytest.approx([306.0, 300.0, 305.2])
+    assert units["hp"][[KESTREL, RED_KESTREL, WILLOW]] == pytest.approx([306.0, 300.0, 306.2])

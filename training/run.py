@@ -40,6 +40,7 @@ class RunConfig:
     opponents: tuple[str, ...] = ("idle", "random", "pusher")  # each gets an equal share
     heroes: int = 1  # in each team
     map: str = "lane"
+    mixed: bool = False  # draw the heroes of every match by chance, instead of the usual ones
     buildings: float = 1.0  # how much of their hp they have; less makes a short game for beginners
     rewards: str = "hints"  # or points, contest, stakes, careful: training/vector.py
     matches: int = 64
@@ -77,7 +78,7 @@ def make_lane(config: RunConfig) -> Lane:
     )
     game = replace(game, tower=tower, base=base)
     rewards = Rewards[config.rewards.upper()]
-    return Lane(Matches(players, config.seed, game, config.ppo.discount, rewards))
+    return Lane(Matches(players, config.seed, game, config.ppo.discount, rewards, config.mixed))
 
 
 def train(folder: Path, config: RunConfig | None = None, stop_after: int | None = None) -> Policy:
@@ -266,6 +267,7 @@ def main() -> None:
     )
     parser.add_argument("--heroes", type=int, default=1, help="in each team")
     parser.add_argument("--map", choices=MAPS, default="lane")
+    parser.add_argument("--mixed", action="store_true", help="heroes drawn by chance")
     parser.add_argument("--buildings", type=float, default=1.0, help="share of their hp")
     parser.add_argument("--rewards", choices=[r.name.lower() for r in Rewards], default="hints")
     parser.add_argument("--lessons", type=int, default=0, help="updates with a bot's advice")
@@ -288,6 +290,7 @@ def main() -> None:
         tuple(given.opponents),
         given.heroes,
         given.map,
+        given.mixed,
         buildings=given.buildings,
         rewards=given.rewards,
         start=given.start,

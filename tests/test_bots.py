@@ -64,12 +64,12 @@ def test_the_archer_shoots_while_it_steps_back() -> None:
     match = new_match(MatchConfig(heroes_per_team=2, roster=TEAM), seed=0)
     units, commands = match.entities, np.zeros(4, COMMAND)
     units["x"][:4], units["y"][:4] = (-2.0, 25.0, -25.0, 1.5), 0.0  # blue Kestrel, red Bastion
-    units["ability_2_ready"][0] = 10_000  # only steps, no dash
+    units["ability_2_ready"][[0, 3]] = 10_000  # only steps and shots, no dash and no shield
     for _ in range(20):
         for slot in (0, 3):
             archer(units, match.rules, match.tick, slot, 0, commands[slot])
         step(match, commands)
-    assert units["x"][0] < -2.5 and units["x"][3] < 0.5  # one goes back, the other comes after it
+    assert units["x"][0] < -2.3 and units["x"][3] < 0.5  # one goes back, the other comes after it
     assert units["hp"][3] < units["max_hp"][3]
 
 

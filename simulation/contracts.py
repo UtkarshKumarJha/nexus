@@ -110,6 +110,7 @@ ENTITY = np.dtype(
         ("rooted_until", "i8"),  # may not walk or dash
         ("shield", "f8"),  # absorbs this much damage
         ("shield_until", "i8"),
+        ("shield_by", "i4"),  # the slot of the hero who gave it
         ("lane", "f8"),  # the y of the middle of a minion's lane
         ("lane_y", "f8"),  # its place in the formation: how far beside that middle
         ("spawned_at", "i8"),  # tells apart minions that use the same slot one after another

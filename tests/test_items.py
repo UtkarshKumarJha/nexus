@@ -90,17 +90,19 @@ def fight(match: MatchState, order: Order, ticks: int = 1) -> float:
 def test_items_do_what_the_shop_promises(match: MatchState) -> None:
     config = match.config
     hero = dressed(match, Item.WINDSTEEL, Item.QUICKSTRING, Item.FARSIGHT, Item.BOOTS)
-    assert hero["attack_damage"] == config.hero.attack_damage + 30.0
+    assert hero["attack_damage"] == config.hero.attack_damage + config.windsteel_damage
     assert hero["attack_range"] == config.hero.attack_range * 1.25
     assert hero["attack_period"] == 16
-    assert hero["move_speed"] == 4.0
+    assert hero["move_speed"] == config.hero.move_speed + config.boots_speed
     fresh = new_match(config, 0)
     dressed(fresh, Item.SPLINTER)
     assert fight(fresh, lance(1, 0), 10) == pytest.approx(1.25 * config.lance_damage)
     assert fresh.entities["ability_1_ready"][BLUE_HERO] == 1 + round(0.8 * 6 * TICKS_PER_SECOND)
     fresh = new_match(config, 0)
     fresh.entities["items"][RED_HERO] = 1 << Item.PLATE
-    assert fight(fresh, attack(RED_HERO)) == pytest.approx(0.85 * config.hero.attack_damage)
+    assert fight(fresh, attack(RED_HERO)) == pytest.approx(
+        (1 - config.plate_cut) * config.hero.attack_damage
+    )
 
 
 def test_bloodroot_heals_by_a_share_of_the_damage_to_units_only(match: MatchState) -> None:
@@ -122,7 +124,7 @@ def test_breaker_hurts_buildings_more_and_heroes_as_before(match: MatchState) ->
     place(match, BLUE_HERO, 10.0, 0.0)
     match.entities["attack_ready"][BLUE_HERO] = 0
     play(match, 1, blue=attack(RED_TOWER))
-    assert match.entities["hp"][RED_TOWER] == match.config.tower.max_hp - 1.5 * damage
+    assert match.entities["hp"][RED_TOWER] == match.config.tower.max_hp - 1.6 * damage
 
 
 def test_every_item_is_in_the_shop_with_an_effect_that_can_be_filled_in() -> None:

@@ -5,6 +5,7 @@ not influence each other, so the number of threads never changes a result.
 """
 
 from collections.abc import Sequence
+from dataclasses import replace
 from enum import IntEnum
 from typing import Any
 
@@ -48,7 +49,7 @@ from simulation import (
     Team,
     new_match,
 )
-from simulation.config import DT
+from simulation.config import DT, HEROES
 from simulation.contracts import Records
 from simulation.kernel import advance
 from simulation.match import MAX_EVENTS
@@ -103,8 +104,10 @@ class Matches:
         config: MatchConfig | None = None,
         discount: float = 0.995,
         rewards: Rewards = Rewards.HINTS,
+        mixed: bool = False,
     ) -> None:
         self.config = config or MatchConfig()
+        self.mixed = mixed  # every match draws the heroes of both teams by chance
         self.discount, self.rewards = discount, rewards
         self.home = 0.0  # reward for each second at home, for beginners: training/run.py
         self.on_time = 1.0  # what a win on time is worth, if a destroyed base is worth 1
@@ -206,7 +209,11 @@ class Matches:
         seed = int(self._seeds.integers(2**63))
         self.seeds[match], self.ticks[match], self.stats[match] = seed, 0, 0.0
         self.hurt[match], self.debts[match] = NEVER, 0.0
-        self.entities[match] = new_match(self.config, seed).entities
+        config = self.config
+        if self.mixed:
+            blue, red = self._seeds.choice([*HEROES], (2, config.heroes_per_team)).tolist()
+            config = replace(config, roster=tuple(blue), red_roster=tuple(red))
+        self.entities[match] = new_match(config, seed).entities
         self.projectiles[match] = np.zeros(self.projectiles.shape[1], self.projectiles.dtype)
 
     def _look(self) -> None:

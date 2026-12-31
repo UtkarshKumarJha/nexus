@@ -22,6 +22,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.1 - 2026-12-31: heroes who are equally strong
+
+- **Duels are balanced.** Between bots, every pair of heroes now ends 45% to 55%. Kestrel won 89% against Willow before. [All numbers](docs/GAME_DESIGN.md#are-the-heroes-equally-strong)
+- **Bastion's Bulwark covers teammates** within 4 units with 60% of its shield, grows with levels like every other ability, and pays the one who raised it in training.
+- **`training/balance.py` measures how strong heroes and items are,** with bots or with a trained agent. `red_roster` in the rules lets the teams have different heroes.
+- **Training with `--mixed`** draws the heroes of every match by chance.
+- **Known limit:** in teams of three, bots do badly with Bastion.
+
 ### 0.12.0 - 2026-12-31: gold, items, and a siege
 
 - **Eight items,** bought at home with gold from kills, four for each hero (`simulation/items.py`, D-027).

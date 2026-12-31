@@ -46,16 +46,14 @@ class MatchState:
 
 def new_match(config: MatchConfig, seed: int) -> MatchState:
     """Set up a match. The seed only places the heroes; no later tick uses randomness."""
+    size = config.heroes_per_team
     jitter_x, jitter_y = np.random.default_rng(seed).uniform(-1.0, 1.0, 2) * config.spawn_jitter
-    heroes = config.lineup()
+    heroes = [(config.lineup(Team.BLUE)[i], config.lineup(Team.RED)[i]) for i in range(size)]
     # Teammates start side by side, two body widths apart.
-    rows = 4.0 * max(config.stats_of(hero).radius for hero in heroes) * np.arange(len(heroes))
-    rows -= rows.mean()
+    widest = max(config.stats_of(hero).radius for pair in heroes for hero in pair)
+    rows = 4.0 * widest * (np.arange(size) - (size - 1) / 2)
     red_layout = [
-        *(
-            (Kind.HERO, config.stats_of(hero), config.hero_spawn_x + jitter_x, jitter_y + y)
-            for hero, y in zip(heroes, rows, strict=True)
-        ),
+        *((Kind.HERO, config.hero, config.hero_spawn_x + jitter_x, jitter_y + y) for y in rows),
         *((Kind.TOWER, config.tower, config.tower_x, y) for y in lane_centres(config)),
         (Kind.BASE, config.base, config.base_x, 0.0),
     ]
@@ -64,20 +62,22 @@ def new_match(config: MatchConfig, seed: int) -> MatchState:
     minions = config.waves_at_once * wave_size * config.lanes * len(Team)
     creatures = _creatures(config)
     entities = np.zeros(buildings_and_heroes + minions + len(creatures), ENTITY)
-    entities["target"] = entities["cracked_by"] = -1
+    entities["target"] = entities["cracked_by"] = entities["shield_by"] = -1
     entities["kind"][buildings_and_heroes:] = Kind.MINION  # free slots until a wave spawns
     entities["team"][buildings_and_heroes:] = np.arange(minions + len(creatures)) % len(Team)
     entities[buildings_and_heroes + minions :] = creatures
     for i, (kind, stats, x, y) in enumerate(red_layout):
         for team, side in ((Team.BLUE, -1.0), (Team.RED, 1.0)):
-            _place(entities[i * len(Team) + team], kind, team, stats, side * x, side * y)
+            slot = i * len(Team) + team
+            if kind == Kind.HERO:
+                stats = config.stats_of(heroes[i][team])
+                entities["hero"][slot] = HEROES[heroes[i][team]]
+            _place(entities[slot], kind, team, stats, side * x, side * y)
     # As strong for each hero as in a duel. Otherwise a team that rushes one lane wins in a minute.
     buildings = np.isin(entities["kind"], (Kind.TOWER, Kind.BASE))
-    entities["hp"][buildings] *= len(heroes)
-    entities["max_hp"][buildings] *= len(heroes)
-    for i, hero in enumerate(heroes):
-        entities["hero"][2 * i : 2 * i + 2] = HEROES[hero]
-        entities["gold"][2 * i : 2 * i + 2] = config.start_gold
+    entities["hp"][buildings] *= size
+    entities["max_hp"][buildings] *= size
+    entities["gold"][: 2 * size] = config.start_gold
     return MatchState(
         config,
         rules_record(config),
@@ -139,7 +139,7 @@ def _place(unit: np.void, kind: Kind, team: int, stats: UnitStats, x: float, y: 
     unit["attack_damage"], unit["attack_range"] = stats.attack_damage, stats.attack_range
     unit["attack_period"] = to_ticks(stats.attack_period)
     unit["bounty"], unit["prize"] = stats.bounty, stats.gold
-    unit["cracked_by"] = -1
+    unit["cracked_by"] = unit["shield_by"] = -1
     unit["level"] = 1 if kind == Kind.HERO else 0
 
 
