@@ -4,6 +4,15 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** characters and environment again.
 
+## 0.12.6 - 31 December 2026: heroes stand out
+
+**Characters**
+- **Heroes are 15% larger,** the Warden too. Soldiers stay as they were, so everybody sees at once who matters.
+- **Stronger light on everybody.** The side away from the sun is really in shade now, colours are richer, and legs are darker than heads. Before, a grey haze lay over every edge, and grey armour got lost on grey stones.
+- **The sun draws a warm line** along the side of a body that it touches.
+
+![Before on the left, now on the right](docs/images/looks/0.12.6.webp)
+
 ## 0.12.5 - 31 December 2026: evening falls with the siege
 
 **The maps**

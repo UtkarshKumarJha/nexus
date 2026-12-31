@@ -30,15 +30,15 @@ const NECK := 1.1  ## how far a head turns, in radians
 ## What each unit looks like. A cast in `whole` moves the legs too, even on the run.
 const LOOKS := {
 	"kestrel": {
-		"model": "res://assets/characters/kestrel.glb", "size": 1.2, "face": 2.16,
+		"model": "res://assets/characters/kestrel.glb", "size": 1.38, "face": 2.16,
 		"skin": "res://assets/characters/kestrel.webp", "whole": ["ability_2"],
 	},
 	"bastion": {
-		"model": "res://assets/characters/bastion.glb", "size": 1.3, "face": 2.16,
+		"model": "res://assets/characters/bastion.glb", "size": 1.48, "face": 2.16,
 		"skin": "res://assets/characters/bastion.webp", "whole": ["ability_1", "ability_2", "ultimate"],
 	},
 	"willow": {
-		"model": "res://assets/characters/willow.glb", "size": 1.16, "face": 2.16,
+		"model": "res://assets/characters/willow.glb", "size": 1.34, "face": 2.16,
 		"skin": "res://assets/characters/willow.webp", "whole": ["ability_1", "ability_2", "ultimate"],
 		"light": Vector3(0.45, 0.46, 0.75),  # in her staff, seen from the hand that holds it
 	},
@@ -63,7 +63,7 @@ const LOOKS := {
 		"skin": "res://assets/characters/mossback.webp",
 	},
 	"warden": {
-		"model": "res://assets/characters/warden.glb", "size": 1.7, "face": 2.16,
+		"model": "res://assets/characters/warden.glb", "size": 1.95, "face": 2.16,
 		"skin": "res://assets/characters/warden.webp",
 	},
 }

@@ -22,6 +22,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.6 - 2026-12-31: heroes stand out
+
+- **Light on figures** (`person.gdshader`): a real shadow side, richer colours, darker towards the ground, and a bright edge only where the sun touches it. No measurable cost.
+- **Heroes and the Warden are drawn 15% larger.** Only the picture: their bodies in the simulation, and so the rings, are the same. With 24 figures, 0.4 ms more of the graphics chip (6.7 to 7.1 ms).
+- **MSAA was tried again** instead of the smoothing in `contour.gdshader`: no better to look at, and 5.6 ms (2x) or 8.8 ms (4x) more of the graphics chip. It stays off.
+- `training.evaluate --blind`: also plays an agent against itself without sight of its teammates, to see whether it uses what it sees of them.
+
 ### 0.12.5 - 2026-12-31: evening falls with the siege
 
 - **The hour follows the siege:** golden light after two waves of it, night after six. It is one formula in the shaders (`hour.gdshaderinc`), and costs 0.3 ms of the graphics chip for a picture.
