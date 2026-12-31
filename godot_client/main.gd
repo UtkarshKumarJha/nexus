@@ -17,6 +17,7 @@ func _ready() -> void:
 	orders.hud = hud
 	hud.world = world
 	bars.world = world
+	$Screen/Hurt.world = world
 	world.happened.connect(hud.tell)
 	herald.hud = hud
 	world.happened.connect(herald.tell)
@@ -25,6 +26,8 @@ func _ready() -> void:
 	herald.called.connect(sound.announce)
 	hud.ended.connect(sound.finish)
 	orders.ordered.connect(connection.send)
+	orders.useless.connect(hud.refuse)
+	orders.useless.connect(func(_ability: int) -> void: sound.play("no", {}, Sound.STRONG))
 	speeds.chosen.connect(connection.send)
 	connection.message_received.connect(receive)
 	connection.status_changed.connect(_on_status_changed)

@@ -86,6 +86,18 @@ def replay(messages: list[Message], folder: Path, *wishes: str) -> None:
 
 
 @needs_godot
+def test_a_blow_is_felt(tmp_path: Path) -> None:
+    shown = LiveMatch(("a", "b"), (controller("idle"), controller("idle")), seed=0)
+    messages = [welcome(shown)]
+    for _ in range(5):
+        shown.tick()
+        messages.append(snapshot(shown, team=None))
+    recording = tmp_path / "messages.jsonl"
+    recording.write_text("\n".join(map(json.dumps, messages)))
+    assert "blows are felt" in run_godot("-s", "res://tests/feel.gd", "--", str(recording))
+
+
+@needs_godot
 def test_what_happens_can_be_heard(tmp_path: Path) -> None:
     config = replace(MatchConfig(), roster=("kestrel",), red_roster=("bastion",))
     shown = LiveMatch(("a", "b"), (controller("archer"), controller("archer")), 0, config)

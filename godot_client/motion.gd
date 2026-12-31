@@ -99,6 +99,10 @@ func be(state: String, pace := 1.0) -> void:
 	self["parameters/%s_pace/scale" % state] = clampf(pace, -FASTEST, FASTEST)
 
 
+func runs() -> bool:
+	return _state == "run"
+
+
 ## `whole`: with the legs too, even on the run.
 func act(title: String, whole := false) -> void:
 	_arms.animation = title

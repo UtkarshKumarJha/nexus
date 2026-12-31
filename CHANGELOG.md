@@ -22,6 +22,14 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.4 - 2026-12-31: blows with weight
+
+- **Damage is shown when it arrives.** Arrows, seeds and the light of towers fly 0.13 to 0.2 seconds, and only then the target flinches, sounds and shows its number.
+- **Heavy blows** (above 12% of all health, and cracks) stop both heroes for 75 ms if they stand, push the picture, and shake it, less with distance.
+- **Danger is visible:** a red rim after a hit and below 30% health, for the hero one plays or follows.
+- **Buttons tell why nothing happens:** blue without enough mana, a red flash and a knock for one that is not ready. The server sends what abilities cost (protocol 13).
+- **The cost stays the same:** 3.75 ms of the processor and 6.2 ms of the graphics chip for a picture of a 3v3 with 25 figures (Intel Iris Xe, 1920 x 1200, three trainings running beside it).
+
 ### 0.12.3 - 2026-12-31: the game can be heard
 
 - **Sound for everything that happens:** attacks, abilities, hits, deaths, falling towers, gold, purchases, the siege, victory and defeat. Two layers of music follow how hot a fight is, over a forest with wind and birds. Everything is computed by `art/synth.py`, `art/sound.py` and `art/music.py`, without any recording.

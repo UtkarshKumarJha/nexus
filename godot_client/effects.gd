@@ -23,6 +23,9 @@ const LEAF := Color("5d9c34")
 const LIFE := Color("9dff8a")  ## the light of healing
 const COIN := Color("ffdf8a")
 const CRACK := Color("ff9a3d")  ## of a hero whom an ability has just hit
+const SPELL := Color("d9b8ff")  ## damage by an ability
+const FLIES := {"tower": 0.2, "base": 0.2, "willow": 0.15}  ## seconds, and 0.13 for all others who shoot
+const HEARD := 9.0  ## world units from the middle of the picture in which a blow shakes it fully
 const RICH := 100.0  ## gold that everybody hears of; less than that only the hero in the picture
 const ROCK := Color("8b857d")
 const SCRATCH := 0.04  ## of the health: smaller hits that come together are one number
@@ -38,6 +41,8 @@ var sizes := {}  ## name of a hero -> radius and time of its ultimate
 var goods: Array = []  ## what the shop sells
 var purse := -1  ## the hero whose gold is shown, down to the last coin
 var shaking := 0.0  ## how much the ground trembles, 0 to 1
+var kick := Vector3.ZERO  ## how far a blow has pushed the picture
+var heart := Vector3.ZERO  ## what the camera looks at
 var _arrows := [Shapes.arrow(Palette.TEAM[0]), Shapes.arrow(Palette.TEAM[1]), Shapes.arrow(Palette.TEAM[2])]
 
 
@@ -51,6 +56,7 @@ func clear() -> void:
 
 func _process(delta: float) -> void:
 	shaking = maxf(shaking - 3.5 * delta, 0.0)
+	kick *= exp(-13.0 * delta)
 	for word in words:
 		word.age += delta
 	words = words.filter(func(word: Dictionary) -> bool: return word.age < word.life)
@@ -78,12 +84,9 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				_glints(chest, Color("ffc070"), 4, 3.5)
 				if from:
 					_slash(from, chest, Palette.TEAM[int(source.team)])
-			if event.amount > HEAVY * target.max_hp and target.kind not in ["tower", "base"]:
-				_dust(_spot(target, 0.3), 4, 0.9, 2.0, 0.7)
-				_glints(chest, Color("fff0d0"), 7, 5.5)
-			if target.kind != "minion":
-				var color := Palette.GOLD if int(event.source) >= 0 else Palette.TEXT
-				_count(int(target.id), event.amount, color, event.amount < SCRATCH * target.max_hp)
+				if source.get("hero") == "bastion":  # a hammer that heavy also hits the ground
+					_dust(_spot(target, 0.2), 4, 1.1 * small, 2.4, 0.8)
+					_stones(_spot(target, 0.2), 5, 0.13)
 		"death":
 			if target.is_empty():
 				return
@@ -96,6 +99,8 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				_rise(_spot(target, 0.4), Palette.TEAM[team], 18 if big else 6)
 				if big:
 					_burst(_spot(target, 1.0), Palette.TEAM[team], 3.0)
+					_wave(_spot(target, 0.06), 3.0, Palette.TEAM[team])
+					jolt(_spot(target, 0.0), 0.8)
 		"heal":
 			if target.is_empty():
 				return
@@ -112,8 +117,8 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 			_burst(chest, CRACK, 3.2)
 			_glints(chest, CRACK, 12, 7.0)
 			_wave(_spot(target, 0.1), 2.2, CRACK)
-			_say(int(target.id), "CRACK +%d" % event.amount, CRACK, 22, 1.2)
-			shaking = maxf(shaking, 0.25)
+			_say(int(target.id), "CRACK +%d" % event.amount, CRACK, 22, 1.2, 24)  # above the damage
+			jolt(chest, 0.6)
 		"gold":
 			if not target.is_empty() and (event.amount >= RICH or int(event.target) == purse):
 				_say(int(target.id), "+%d gold" % event.amount, COIN, 15 if event.amount < RICH else 19, 1.3)
@@ -160,7 +165,7 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				["willow", 4]:
 					_wave(_spot(source, 0.06), sizes.willow.radius + 0.5, LIFE)
 					_dust(_spot(source, 0.2), 8, 1.2, 2.0, 1.0, 0.6 * sizes.willow.radius)
-					shaking = 0.4
+					jolt(_spot(source, 0.0), 0.4)
 				[_, 6]:
 					_wave(_spot(source, 0.06), 5.5, LIFE)
 					_wave(_spot(source, 0.08), 3.0, Color.WHITE)
@@ -170,6 +175,34 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 				_:
 					_wave(_spot(source, 0.06), 2.0, Palette.TEAM[team])
 					_burst(from.hand(), Palette.TEAM[team], 1.8)
+
+
+## What a blow does where it arrives, which is later than the attack when something has to fly there.
+func land(event: Dictionary, source: Dictionary, target: Dictionary) -> void:
+	var share: float = event.amount / target.max_hp
+	if share > HEAVY and target.kind not in ["tower", "base"]:
+		_dust(_spot(target, 0.3), 4, 0.9, 2.0, 0.7)
+		_glints(_spot(target, 1.0), Color("fff0d0"), 7, 5.5)
+		if target.kind == "hero" and not source.is_empty():
+			var way := Vector3(target.x - source.x, 0, target.y - source.y).normalized()
+			jolt(_spot(target, 0.0), minf(1.6 * share, 0.6), way)
+	if target.kind != "minion":
+		var color := Palette.TEXT if source.is_empty() else Palette.GOLD if strikes(event) else SPELL
+		_count(int(target.id), event.amount, color, share < SCRATCH)
+
+
+## The picture trembles and gives way to a blow, less for one far from its middle.
+func jolt(at: Vector3, strength: float, way := Vector3.ZERO) -> void:
+	strength *= clampf(2.0 - Vector2(at.x - heart.x, at.z - heart.z).length() / HEARD, 0.0, 1.0)
+	shaking = maxf(shaking, strength)
+	kick = (kick + 0.45 * strength * way).limit_length(0.35)
+
+
+## Seconds until this damage is seen to arrive.
+static func flight(event: Dictionary, source: Dictionary) -> float:
+	if source.get("reach", 0.0) <= NEAR or not strikes(event):
+		return 0.0
+	return FLIES.get(source.get("hero", source.kind), 0.13)
 
 
 ## Whether this damage comes from an ordinary attack, and not from an ability.
@@ -364,7 +397,7 @@ func _quake(hero: Dictionary, team: int) -> void:
 	_dust(_spot(hero, 0.3), 12, 1.9, 3.0, 1.3, 2.4)  # around the hero, not in front
 	_stones(_spot(hero, 0.2), 16, 0.30, 1.5)
 	_glints(_spot(hero, 0.3), Color("ffb060"), 14, 7.0)
-	shaking = 1.0
+	jolt(_spot(hero, 0.0), 1.0)
 
 
 ## Mend: light flows from the staff, and leaves whirl around whoever gets it.
@@ -397,16 +430,17 @@ func _whirl(at: Vector3, amount: int) -> void:
 func _shot(from: Vector3, to: Vector3, team: int, kind: String) -> void:
 	if from.is_equal_approx(to):
 		return
+	var takes: float = FLIES.get(kind, 0.13)
 	match kind:
-		"tower", "base": _fly(from, to, Palette.TEAM[team], 2.6, 0.2)
-		"minion": _fly(from, to, Palette.TEAM[team], 0.9, 0.13)
+		"tower", "base": _fly(from, to, Palette.TEAM[team], 2.6, takes)
+		"minion": _fly(from, to, Palette.TEAM[team], 0.9, takes)
 		"willow":
-			_fly(from, to, LIFE, 1.2, 0.15)
+			_fly(from, to, LIFE, 1.2, takes)
 			_whirl(to - Vector3(0, 0.4, 0), 5)
 		_:
 			var arrow := Shapes.thing(_arrows[team], THINGS)
 			arrow.scale = Vector3.ONE * 1.3
-			_fly(from, to, Palette.TEAM[team], 0.7, 0.13, arrow)
+			_fly(from, to, Palette.TEAM[team], 0.7, takes, arrow)
 
 
 ## Something flies there within `takes` seconds and bursts: a ball of light, unless it is an arrow.
@@ -460,7 +494,7 @@ func _collapse(building: Dictionary, team: int) -> void:
 	_wave(_spot(building, 0.06), 7.0, Palette.TEAM[team])
 	_glints(_spot(building, 3.0), Palette.TEAM[team], 26, 9.0)
 	_stones(_spot(building, 2.0), 18, 0.45)
-	shaking = 1.0
+	jolt(_spot(building, 0.0), 1.0)
 	if building.kind == "base":  # what was in the crystal goes up into the sky
 		shaking = 2.0
 		_beam(_spot(building, 0.0), Palette.TEAM[team].lightened(0.3), 2.6)
@@ -650,13 +684,14 @@ func _beam(at: Vector3, color: Color, size := 1.0, on: Node3D = self) -> void:
 	end.chain().tween_callback(light.queue_free)
 
 
-## Something to read beside the bar of a unit. What comes at the same time gets a lane of its own.
-func _say(id: int, text: String, color: Color, points: int, life := 0.9) -> void:
-	var taken := words.filter(func(word: Dictionary) -> bool: return word.id == id and word.age < 0.6).map(func(word: Dictionary) -> int: return word.lane)
+## Something to read beside the bar of a unit, or `high` pixels above that. What comes at the same time
+## gets a lane of its own.
+func _say(id: int, text: String, color: Color, points: int, life := 0.9, high := 0) -> void:
+	var taken := words.filter(func(word: Dictionary) -> bool: return word.id == id and word.age < 0.6 and word.high == high).map(func(word: Dictionary) -> int: return word.lane)
 	var lane := 0
 	while lane in taken:
 		lane += 1
-	words.append({"id": id, "text": text, "color": color, "points": points, "age": 0.0, "life": life, "lane": lane})
+	words.append({"id": id, "text": text, "color": color, "points": points, "age": 0.0, "life": life, "lane": lane, "high": high})
 
 
 ## Damage. Scratches add up to one number for a moment, or a wave of soldiers would fill the picture.

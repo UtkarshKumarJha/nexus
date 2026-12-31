@@ -79,8 +79,8 @@ static func portrait(on: CanvasItem, middle: Vector2, radius: float, face: Textu
 
 
 ## A square with the picture of an ability. While it waits, a shade runs around it like a clock.
-## `from` is the level at which the hero will learn it, if it has not.
-static func ability(on: CanvasItem, box: Rect2, name: String, wait: float, full: float, key := "", from := 0) -> void:
+## `from` is the level at which the hero will learn it, if it has not. Without enough mana it turns blue.
+static func ability(on: CanvasItem, box: Rect2, name: String, wait: float, full: float, key := "", from := 0, poor := false) -> void:
 	var ready := wait <= 0.0 and from == 0
 	_picture(on, box, name, ready)
 	var middle := box.get_center()
@@ -93,7 +93,9 @@ static func ability(on: CanvasItem, box: Rect2, name: String, wait: float, full:
 			shade.append(middle + way * half / maxf(absf(way.x), absf(way.y)))
 		if left > 0.01:
 			on.draw_colored_polygon(shade, Color(0.01, 0.02, 0.04, 0.55))
-	on.draw_texture_rect_region(Plate.SHEET, box.grow(0.04 * box.size.x), READY if ready else WAITS)
+	if poor and from == 0:
+		on.draw_rect(box.grow(-0.06 * box.size.x), Color(0.05, 0.16, 0.62, 0.55))
+	on.draw_texture_rect_region(Plate.SHEET, box.grow(0.04 * box.size.x), READY if ready and not poor else WAITS)
 	if from > 0:
 		if box.size.y > 30.0:
 			text(on, "LV %d" % from, middle + Vector2(0, box.size.y * 0.12), int(box.size.y * 0.32), Palette.TEXT, MIDDLE)

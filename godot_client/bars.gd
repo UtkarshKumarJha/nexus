@@ -63,6 +63,6 @@ func _draw() -> void:
 			continue
 		var done: float = word.age / word.life
 		var side := 1 - 2 * (int(word.lane) % 2)  # to the right and the left in turn, then further out
-		var spot: Vector2 = word.spot + Vector2(side * (BESIDE + 44 * (int(word.lane) / 2) + 22 * sqrt(done)), 5 - 8 * sqrt(done))
+		var spot: Vector2 = word.spot + Vector2(side * (BESIDE + 44 * (int(word.lane) / 2) + 22 * sqrt(done)), 5 - word.high - 8 * sqrt(done))
 		var pop := 1.0 + 0.7 * maxf(1.0 - word.age / 0.14, 0.0)
 		Kit.text(self, word.text, spot, int(word.points * pop), Color(word.color, 1.0 - done * done * done), Kit.LEFT if side > 0 else Kit.RIGHT)

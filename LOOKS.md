@@ -2,7 +2,21 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** stronger blows, then characters and environment again.
+**Next:** characters and environment again.
+
+## 0.12.4 - 31 December 2026: blows with weight
+
+**Fights**
+- **A hit lands when the arrow does.** Before, a hero flinched and lost health while the arrow was still on its way.
+- **Heavy blows stop both heroes** for a blink, push the picture in their direction and shake it. Far away from the middle nothing shakes.
+- **Bastion's hammer** throws up dust and stones where it strikes. A defeated hero leaves a wave of light in the colour of the team.
+- **Damage by abilities** is violet, attacks stay gold, and cracks stand above both.
+
+**Design**
+- **A red rim** when your hero is hit, and as long as it is close to death.
+- **Buttons turn blue without enough mana,** and flash red with a dull knock when you press one that is not ready.
+
+![On the left a hero with a fifth of its health is held and cracked, on the right two cracks at once](docs/images/looks/0.12.4.webp)
 
 ## 0.12.3 - 31 December 2026: the game can be heard
 

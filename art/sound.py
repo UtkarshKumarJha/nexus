@@ -90,7 +90,7 @@ def hammer(i: int) -> Wave:
         (0, 0.55, ring(0.55, shape(60 + i, 14, 260, 4200, 0.22))),
         (0.02, 0.35, crumbs(0.35, i, 9, 300, 2200, 0.02)),
     )
-    return add((0, 0.35, swing), (0.10, 1.0, blow))
+    return add((0, 0.35, swing), (0, 1.0, blow))  # the client shows an attack from the blow on
 
 
 def staff(i: int) -> Wave:
@@ -609,6 +609,15 @@ def dirge(i: int) -> Wave:
     )
 
 
+def no(i: int) -> Wave:
+    """A button that does nothing now."""
+    knocks = (
+        (0, 1.0, ring(0.10, shape(320, 6, 150, 700, 0.022))),
+        (0.07, 0.8, boom(0.10, 120, 90, 0.03)),
+    )
+    return add(*knocks)
+
+
 # What makes the sound, how many variants there are, and how loud it is. 0 would be the most.
 LIST: dict[str, tuple[Callable[[int], Wave], int, float]] = {
     "bow": (bow, 4, -25),
@@ -646,6 +655,7 @@ LIST: dict[str, tuple[Callable[[int], Wave], int, float]] = {
     "level": (level, 1, -20),
     "coin": (coin, 4, -31),
     "buy": (buy, 1, -21),
+    "no": (no, 1, -27),
     "siege": (siege, 1, -15),
     "fanfare": (fanfare, 1, -17),
     "dirge": (dirge, 1, -17),

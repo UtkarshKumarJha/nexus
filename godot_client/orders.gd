@@ -6,6 +6,7 @@ extends Node
 ## In the shop, a left click or the number of an item buys it.
 
 signal ordered(message: Dictionary)
+signal useless(ability: int)  ## it is not ready, or there is not enough mana for it
 
 const REPEAT := 0.1  ## seconds between orders while the button is held
 const KEYS := {
@@ -34,7 +35,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode in range(KEY_1, KEY_1 + hud.shop.size()):
 			_buy(hud.shop[event.keycode - KEY_1].item)
 		elif event.keycode in KEYS:
-			_aim(KEYS[event.keycode])
+			_aim(KEYS[event.keycode])  # the server decides, even if it looks useless from here
+			var which := KEYS.keys().find(event.keycode)
+			if not hud.can(which):
+				useless.emit(which)
 		elif event.keycode == KEY_S:
 			ordered.emit({"type": "order", "order": "stop"})
 

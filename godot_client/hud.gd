@@ -11,6 +11,7 @@ const SPECTACLE := 3.2  ## seconds in which a nexus bursts and nothing covers it
 const WIDE := 270.0  ## what is beside the face in a card
 const KEYS := ["Q", "W", "R", "D", "F", "B"]  ## of the abilities, see orders.gd
 const SHOP := Vector2(454, 112)
+const REFUSED := 260  ## milliseconds that a button shows red
 const GOODS := 48.0  ## what an item is wide in the shop
 
 var names: Array = ["", ""]
@@ -25,6 +26,7 @@ var _ended := false  ## and it is time for the result
 var heroes := {}  ## id -> newest state
 var shop: Array = []  ## what the server sells: item, name, cost, effect
 var slots := 4  ## for items
+var mana := {}  ## name of a hero -> what its abilities cost
 var home := Vector3.ZERO  ## how far the fountains are from the middle, and how wide: x and radius
 var siege := 1.0  ## how much more buildings suffer by now
 var lanes := 1  ## and so many towers in each team
@@ -37,6 +39,7 @@ var stats: Array = []  ## what each hero did so far, when the server tells
 var _feed := Feed.new()
 var _faces := {}  ## [hero, team] -> its portrait
 var _waits := {}  ## [hero, ability] -> how long the wait was when it began
+var _refused := [-1, 0]  ## the ability that one asked for in vain, and until when that is shown
 var _drawn := 0  ## when, in milliseconds
 var _pieces := {}  ## name -> Piece
 var _crest: TextureRect  ## of the winner, while the result is shown
@@ -55,6 +58,7 @@ func start(welcome: Dictionary) -> void:
 	lanes = welcome.map.lanes.size()
 	shop = welcome.shop
 	slots = int(welcome.item_slots)
+	mana = welcome.mana
 	home = Vector3(welcome.map.fountain_x, 0, welcome.map.fountain_radius)
 	siege = 1.0
 	outcome = "ongoing"
@@ -247,7 +251,33 @@ func _doings(hero: Dictionary) -> Array:
 ## How long each ability still waits, in steps of so many seconds: a small clock needs few.
 func _waiting(hero: Dictionary, step: float) -> Array:
 	var waits: Array = hero.get("abilities", []).map(func(one: Dictionary) -> float: return snappedf(one.wait, step))
-	return waits + [snappedf(hero.get("recall", 0.0), minf(step, 0.1))]
+	for i in waits.size():
+		waits.append(_lacks_mana(hero, i))
+	return waits + [snappedf(hero.get("recall", 0.0), minf(step, 0.1)), _in_vain(hero)]
+
+
+func _lacks_mana(hero: Dictionary, i: int) -> bool:
+	return i < mana[hero.hero].size() and hero.mana < mana[hero.hero][i]
+
+
+## The ability of this hero that was just asked for in vain, or -1.
+func _in_vain(hero: Dictionary) -> int:
+	return _refused[0] if int(hero.id) == mine and Time.get_ticks_msec() < _refused[1] else -1
+
+
+## Whether the ability with this number could begin about now.
+func can(i: int) -> bool:
+	var hero: Dictionary = heroes.get(mine, {})
+	if hero.get("hp", 0.0) <= 0.0:
+		return false
+	if i >= hero.abilities.size():
+		return true
+	return hero.abilities[i].wait < 0.2 and not _lacks_mana(hero, i) and (i != 2 or hero.level >= ultimate_level)
+
+
+func refuse(i: int) -> void:
+	_refused = [i, Time.get_ticks_msec() + REFUSED]
+	_refresh()
 
 
 func _kills(team: int) -> int:
@@ -277,7 +307,7 @@ func _draw() -> void:
 	elif open_seats:
 		_notice("Waiting for the other players", 18, Palette.TEXT)
 	elif mine >= 0:
-		_notice("Right click: walk, attack   Q W R: abilities   D F: heal   B: recall   S: stop   M N: sound, music", 12, Palette.MUTED)
+		_notice("Right click: walk, attack   S: stop   M: sound   N: music", 12, Palette.MUTED)
 
 
 ## Names, kills and buildings of both sides, with the clock in the middle.
@@ -365,7 +395,9 @@ func _ability(on: CanvasItem, hero: Dictionary, i: int, box: Rect2) -> void:
 		full = _waits[key]
 	var from := ultimate_level if i == 2 and hero.level < ultimate_level else 0
 	var button: String = KEYS[i] if int(hero.id) == mine and box.size.x >= 40.0 else ""
-	Kit.ability(on, box, title, wait, full, button, from)
+	Kit.ability(on, box, title, wait, full, button, from, _lacks_mana(hero, i))
+	if i == _in_vain(hero):
+		on.draw_rect(box, Color(0.9, 0.12, 0.05, 0.45))
 
 
 func _face(hero: Dictionary) -> Texture2D:

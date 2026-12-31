@@ -24,6 +24,7 @@ const LEAP := 3.4  ## the highest point of an Avalanche
 const SCENE := 9.0  ## heroes this close to each other are in the same scene
 const WATCHERS := ["hero", "camp", "warden"]
 const WATCHES := 11.0  ## how far away a hero draws the eyes of others
+const HOLDS := 0.075  ## seconds that a heavy blow stops both heroes
 const FLIGHT := 1.0  ## seconds that the camera has to reach a nexus before it bursts
 const STAYS := 4.0  ## seconds that the camera stays with a scene at least
 const JUMP := 60.0  ## units per second: whoever moved faster did not walk
@@ -196,11 +197,12 @@ func _react(event: Dictionary) -> void:
 			# An ability that lands hurts as well, but its hero has long shown it.
 			if actor and not target.is_empty() and Effects.strikes(event):
 				actor.attack(Vector2(target.x - source.x, target.y - source.y))
-			if victim:
-				var along := Vector2.ZERO
-				if not source.is_empty() and not target.is_empty():
-					along = Vector2(target.x - source.x, target.y - source.y).normalized()
-				victim.hit(along, clampf(event.amount / target.max_hp, 0.0, 1.0) if target else 0.0)
+			if not target.is_empty():
+				var wait := Effects.flight(event, source)
+				if wait > 0.0 and units.get(int(target.id), {}).get("hp", 0.0) > 0.0:  # else it is gone by then
+					get_tree().create_timer(wait).timeout.connect(_land.bind(event, source, target))
+				else:
+					_land(event, source, target)
 		"cast":
 			if actor:
 				actor.cast(int(event.amount) - 1, _aim_of(int(event.source)))  # 1 is an attack
@@ -212,6 +214,22 @@ func _react(event: Dictionary) -> void:
 					_arena.ruin(Vector2(target.x, target.y), 0.7 / maxf(speed, 1.0))
 				victim.fall(speed)
 	happened.emit(event, source, target)
+
+
+## A blow arrives.
+func _land(event: Dictionary, source: Dictionary, target: Dictionary) -> void:
+	effects.land(event, source, target)
+	var share := clampf(event.amount / target.max_hp, 0.0, 1.0)
+	var along := Vector2.ZERO
+	if not source.is_empty():
+		along = Vector2(target.x - source.x, target.y - source.y).normalized()
+	var victim: Figure = figures.get(int(event.target))
+	if victim:
+		victim.hit(along, share)
+	if share > Effects.HEAVY and target.kind == "hero" and speed <= 2.0:
+		for id: int in [int(event.source), int(event.target)]:
+			if figures.has(id):
+				figures[id].hold(HOLDS)
 
 
 ## Everybody shall see the last nexus burst, so it waits until the camera is there.
@@ -401,8 +419,11 @@ func _move_camera(delta: float) -> void:
 	_distance = lerpf(_distance, distance, glide)
 	camera.size = 2.0 * slope * _distance
 	camera.position = _inside(_focus, picture.x / picture.y) + FACING.z * FAR
+	effects.heart = _focus
 	if effects.shaking > 0.0:
-		camera.position += FACING.y * 0.12 * effects.shaking * sin(0.07 * Time.get_ticks_msec())
+		var now := Time.get_ticks_msec()
+		camera.position += 0.12 * effects.shaking * (FACING.y * sin(0.07 * now) + 0.6 * FACING.x * sin(0.053 * now))
+	camera.position += effects.kick
 
 
 ## The way to the nearest hero of another team, if one is close. Creatures and heroes keep an eye on it.

@@ -95,6 +95,8 @@ var _idea := 0.0  ## where it looks when there is nobody to watch, against its b
 var _bored := 0.0  ## seconds until it looks elsewhere
 var _wind := 0.0  ## that pulls at its cape
 var _hit := 0.0
+var _sting := 1.0  ## how bright the last blow made it
+var _holds := 0.0  ## seconds that a heavy blow still stops it
 var _blow := Vector2.ZERO  ## the way of the last one
 var _shove := Vector2.ZERO  ## how far blows have pushed the body, which swings back
 var _pace := Vector2.ZERO  ## of that, in each second
@@ -415,6 +417,9 @@ func _look_around(delta: float) -> float:
 ## Moving the bones of a crowd is much of the work for a picture. Heroes do it in every frame, all
 ## others in every second one, and nobody whom the camera does not see.
 func _move(delta: float) -> void:
+	if _holds > 0.0:
+		_holds -= delta
+		return
 	_wait += delta
 	if _wait >= _calm_step:
 		if seen:
@@ -422,9 +427,17 @@ func _move(delta: float) -> void:
 		_wait = 0.0
 
 
+## A heavy blow stops whoever gives and gets it for a moment, so that one feels its weight. Nobody stops
+## on the run: that would look like a fault.
+func hold(seconds: float) -> void:
+	if _motion and not _motion.runs():
+		_holds = seconds
+
+
 ## `along` is the way of the blow in world units, `share` the part of all its health that it took.
 func hit(along := Vector2.ZERO, share := 0.0) -> void:
 	_hit = FLASH
+	_sting = clampf(0.55 + 3.0 * share, 0.0, 1.0)
 	_tint()
 	if _motion:
 		_blow = along
@@ -478,4 +491,4 @@ func _act(title: String, at: Vector2) -> void:
 
 func _tint() -> void:
 	if _skin:
-		_skin.set_shader_parameter("hit", _hit / FLASH)
+		_skin.set_shader_parameter("hit", _sting * _hit / FLASH)

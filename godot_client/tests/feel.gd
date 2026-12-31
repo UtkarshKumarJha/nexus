@@ -1,0 +1,81 @@
+extends SceneTree
+## Checks what makes a blow felt: when it arrives, how it shakes the picture, who stops for it, the rim
+## of danger, and the buttons that have to wait.
+##
+##   godot --headless --path godot_client -s res://tests/feel.gd -- FILE
+
+var wrong: Array[String] = []
+
+
+func _initialize() -> void:
+	var main: Node = load("res://main.tscn").instantiate()
+	main.get_node("Connection").set_script(load("res://tests/silent_connection.gd"))
+	root.add_child(main)
+	_run.call_deferred(main)
+
+
+func _check(title: String, fine: bool) -> void:
+	if not fine:
+		wrong.append(title)
+
+
+func _run(main: Node) -> void:
+	await process_frame
+	main._play(0)
+	for line in FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]).split("\n", false):
+		main.receive(JSON.parse_string(line))
+	await create_timer(0.5).timeout  # until the newest one is shown
+	var effects: Effects = main.world.effects
+	var hero: Dictionary = main.world.units[0]
+	var enemy: Dictionary = main.world.units[1]
+
+	var shot := {"kind": "damage", "source": 0, "target": 1, "amount": 200.0, "action": "attack"}
+	_check("an arrow takes its time", Effects.flight(shot, hero) == 0.13)
+	_check("a hammer does not", Effects.flight(shot, hero.merged({"reach": 1.3}, true)) == 0.0)
+	_check("an ability has already arrived", Effects.flight(shot.merged({"action": "Lance"}, true), hero) == 0.0)
+	var victim: Figure = main.world.figures[1]
+	victim._hit = 0.0
+	main.world._react(shot)
+	_check("nobody is hurt before the arrow is there", victim._hit == 0.0 and effects.words.is_empty())
+	await create_timer(0.16).timeout
+	_check("then it hurts", victim._hit > 0.0 and effects.words.any(func(word: Dictionary) -> bool: return word.text == "200"))
+
+	effects.kick = Vector3.ZERO
+	effects.shaking = 0.0
+	effects.jolt(effects.heart + Vector3(40, 0, 0), 1.0, Vector3.RIGHT)
+	_check("far away nothing shakes", effects.shaking == 0.0 and effects.kick == Vector3.ZERO)
+	effects.jolt(effects.heart, 1.0, Vector3.RIGHT)
+	_check("here it does", effects.shaking == 1.0 and effects.kick.x > 0.1)
+	effects._process(1.0)
+	_check("and ends", effects.shaking == 0.0 and effects.kick.length() < 0.001)
+
+	for pace: float in [0.0, 3.0]:
+		victim.show_state(enemy, Vector2.ZERO, Vector2.RIGHT, pace, false, 0.01)
+		victim._holds = 0.0
+		victim.hold(0.05)
+		_check("who %s for a blow" % ("runs does not stop" if pace else "stands stops"), (victim._holds > 0.0) == (pace == 0.0))
+
+	var rim: Hurt = main.get_node("Screen/Hurt")
+	_check("no rim without danger", not rim.visible)
+	hero.hp = 0.1 * hero.max_hp
+	await process_frame
+	await process_frame
+	_check("a rim in danger", rim.visible)
+	hero.hp = hero.max_hp
+	await create_timer(1.2).timeout
+	_check("which goes", not rim.visible)
+
+	hero.mana = hero.max_mana
+	for ability: Dictionary in hero.abilities:
+		ability.wait = 0.0
+	main.hud.heroes[0] = hero
+	_check("a ready ability", main.hud.can(0))
+	hero.abilities[0].wait = 3.0
+	_check("one that waits", not main.hud.can(0) and main.hud.can(1))
+	hero.mana = 10.0
+	_check("no mana", not main.hud.can(1) and main.hud.can(5))
+	main.orders.useless.emit(1)
+	_check("the button says so", main.hud._in_vain(hero) == 1 and main.sound.played.has("no"))
+
+	print("blows are felt" if wrong.is_empty() else "wrong: %s" % ", ".join(wrong))
+	quit()

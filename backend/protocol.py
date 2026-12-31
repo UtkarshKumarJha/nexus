@@ -7,7 +7,7 @@ import numpy as np
 import numpy.typing as npt
 
 from simulation import Action, EventKind, Kind, MatchConfig, MatchState
-from simulation.abilities import missile
+from simulation.abilities import missile, price
 from simulation.combat import siege
 from simulation.config import DT, TICKS_PER_SECOND
 from simulation.contracts import Hero, Item, Records
@@ -17,7 +17,7 @@ from simulation.match import lane_centres
 from simulation.vision import sees, sees_place, sight
 from training.telemetry import STATS
 
-PROTOCOL = 12
+PROTOCOL = 13
 RIVER_SHOWN = 70  # how far the river is described, to both sides of the middle
 
 ABILITIES = {
@@ -98,6 +98,12 @@ def welcome(live: Shown) -> Message:
             }
             for item, (name, effect) in ITEMS.items()
         ],
+        "mana": {  # that each ability costs, in the order of a hero's `abilities`
+            hero.name.lower(): [
+                price(hero, Action.ABILITY_1 + i, live.match.rules)[0] for i in range(len(WAITS))
+            ]
+            for hero in Hero
+        },
         "ultimates": {  # how wide and how long: for Bastion the blow, and the time in the air
             "kestrel": {"radius": config.lancefall_radius, "time": config.lancefall_time},
             "bastion": {"radius": config.avalanche_radius, "time": config.avalanche_time},

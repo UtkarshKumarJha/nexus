@@ -177,10 +177,10 @@ func _tell_blow(event: Dictionary, source: Dictionary, target: Dictionary) -> vo
 			var pair: Array = BLOWS[source.hero]
 			play(pair[0], source, USUAL, small)
 			if pair[1]:
-				_later(0.12, play.bind(pair[1], target, USUAL, small))
+				_later(world.speed * Effects.flight(event, source), play.bind(pair[1], target, USUAL, small))
 		"tower", "base":
 			play("tower", source, USUAL, small, 1.0 if source.kind == "tower" else 0.8)
-			_later(0.15, play.bind("tower_hit", target, USUAL, small))
+			_later(world.speed * Effects.flight(event, source), play.bind("tower_hit", target, USUAL, small))
 		"minion": play("spark" if source.reach > 1.0 else "steel", source, SMALL)
 		"camp": play("hammer", source, SMALL, -4.0, 0.85)
 		"warden": play("hammer", source, USUAL, 0.0, 0.65)
