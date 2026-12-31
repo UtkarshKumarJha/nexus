@@ -24,7 +24,7 @@ They wear no king's colours. They did not come for a king. Each of them believes
 
 The last letter was a warning that the brothers were bringing the chains. It arrived a day late, because Iven had stopped to help a stranger out of the snow. Since then Iven has never stood still.
 
-- **Wears:** a cloak of falcon feathers, rust at the shoulders and slate at the tips. The saffron scarf of the couriers, seen from far away in snow. A brass beak over the forehead.
+- **Wears:** a cloak of falcon feathers: cream on the shoulders, rust below them, and two long wings in slate blue. The saffron scarf of the couriers, seen from far away in snow. A brass beak over the forehead.
 - **Fights like a courier:** from afar and always on the move. *Slipstep* is how one crosses a slope that slides, and *Lancefall* was the signal of the passes: arrows into the sky, for everyone to see.
 - **Says:** "Late once. Never again."
 

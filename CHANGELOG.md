@@ -22,6 +22,11 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.14 - 2026-12-31: colours you know from far away
+
+- New paint for Kestrel and Willow and their second costumes, with a few large fields of colour instead of fine stripes. The models are the same. [Pictures](LOOKS.md)
+- Bright cloth no longer burns out to white in the sun.
+
 ### 0.12.13 - 2026-12-31: a calm floor
 
 - Fights are easier to read: a darker and softer floor, richer heroes with a light edge, duller soldiers. [Pictures](LOOKS.md)

@@ -2,7 +2,17 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** clearer shapes for Kestrel and Willow, who still look like a bush from behind.
+**Next:** new pictures for the README, and the same clear colours for the soldiers of both sides.
+
+## 0.12.14 - 31 December 2026: colours you know from far away
+
+**Characters**
+- **Kestrel has three clear colours now:** cream shoulders, a rust-red middle and long wings in slate blue with pale tips, and over them the orange scarf. Before, every feather had the same fine stripes, and from the height of the camera that was only noise.
+- **Willow's cloak** is a deeper green with light tips, her hair is brighter copper and her dress ivory instead of grey.
+- **The winter costume of Kestrel** follows the same idea in white, silver and charcoal.
+- **Bright cloth keeps its folds.** In full sun, white and cream burned out to one flat white.
+
+![Before on the left, now on the right](docs/images/looks/0.12.14.webp)
 
 ## 0.12.13 - 31 December 2026: a calm floor
 

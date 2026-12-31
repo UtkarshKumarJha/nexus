@@ -368,7 +368,7 @@ shader enamel(
 // `cell`: from the root to the tip, and across. A kestrel is red-brown with dark bars.
 shader plume(
 	color vane = color(0.33, 0.165, 0.075), color bar = color(0.040, 0.028, 0.022), color rim = color(0.62, 0.52, 0.38),
-	float bars = 6,
+	float bars = 6, color tip = color(0.62, 0.52, 0.38), float tips = 0, // so much of its end has another colour
 	vector cell = 0, float tone = 0.5,
 	output color Col = 0, output float Rough = 0.7, output float Height = 0, output color Glow = 0
 ) {
@@ -378,6 +378,7 @@ shader plume(
 	float dark = ramp(-0.1, 0.35, sin(6.2832 * (bars * t + 0.35 * a + 0.2 * tone)) + 0.5 * fbm(point(t * 14, a * 6, tone * 30), 3)) * ramp(0.10, 0.25, t);
 	Col = mix(Col, bar, 0.85 * dark);
 	Col = mix(Col, rim, 0.75 * ramp(0.70, 0.95, a + 0.12 * barb));
+	Col = mix(Col, tip * (0.85 + 0.3 * tone + 0.16 * barb), tips * ramp(0.74, 0.92, t + 0.10 * a));
 	Col = mix(Col, color(0.62, 0.55, 0.44), 0.8 * ramp(0.10, 0.04, a) * (1 - t));
 	Height = barb + 6 * ramp(0.12, 0.0, a); Rough = 0.65;
 }

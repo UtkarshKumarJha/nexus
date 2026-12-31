@@ -35,7 +35,7 @@ void fragment() {
 	if (holds < gone) discard;
 #endif
 	vec3 own = texture(skin, UV).rgb * worn;
-	own = clamp(mix(vec3(dot(own, vec3(0.3, 0.59, 0.11))), own, mix(1.1, 1.6, stature)), 0.0, 1.0) * mix(1.0, 1.18, stature); // richer than the ground,
+	own = clamp(mix(vec3(dot(own, vec3(0.3, 0.59, 0.11))), own, mix(1.1, 1.45, stature)), 0.0, 1.0) * mix(1.0, 1.04, stature); // richer than the ground,
 	own *= mix(0.62 + 0.38 * smoothstep(0.0, 0.7, high), 1.0, COLOR.g); // and darker towards it, so that eyes go to the head
 	vec3 color = own;
 	float strong = length(sun);
@@ -52,6 +52,8 @@ void fragment() {
 	float behind = max(dot(NORMAL.xy, normalize(sun.xy)), 0.0); // the side of its outline that the sun touches
 	color += edge * edge * behind * vec3(0.62, 0.54, 0.40) * strong * (0.3 + color) * (1.0 - COLOR.g) * (1.0 - 0.6 * dusk);
 	color += stature * edge * edge * edge * (0.12 + 1.3 * own) * (1.0 - COLOR.g); // a fine light all around
+	float most = max(color.r, max(color.g, color.b));
+	color *= most > 0.74 ? (0.74 + 0.26 * (1.0 - exp((0.74 - most) / 0.26))) / most : 1.0; // bright cloth keeps its colour and its folds
 #ifdef LEAVING
 	float burns = FRONT_FACING ? 1.0 - smoothstep(0.0, 0.16, holds - gone) : 1.0; // the rim of each hole, and the inside of what is hollow
 	vec3 fire = mix(becomes, vec3(1.0, 0.97, 0.90), FRONT_FACING ? 0.9 * burns * burns * burns : 0.0);

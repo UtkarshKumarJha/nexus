@@ -399,7 +399,7 @@ def wings(o: Outfit) -> None:
     for s in (-1, 1):
         for row, (many, y, long, short, wide, coat) in enumerate((
             (8, 1.40, 0.92, 0.52, 0.050, "pinion"),
-            (7, 1.42, 0.44, 0.30, 0.046, "falcon"),
+            (7, 1.42, 0.44, 0.30, 0.046, "covert"),
             (6, 1.445, 0.25, 0.20, 0.042, "falcon"),
         )):  # fmt: skip
             for i in range(many):
