@@ -151,7 +151,7 @@ def test_agents_see_and_target_the_nearest_creatures_but_only_with_a_jungle(
     seat.order(jungle, (0, Action.ATTACK, row), command)
     assert command["target"] == camp
     lane = new_match(MatchConfig(), seed=0).entities
-    assert not any("creature" in name or "strong" in name for name in feature_names(lane))
+    assert not any("creature" in name for name in feature_names(lane))
 
 
 def test_teams_stay_exact_mirrors_and_values_stay_bounded_in_the_jungle() -> None:

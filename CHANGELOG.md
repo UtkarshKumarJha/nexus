@@ -5,7 +5,8 @@ The project is built in lines, one per milestone, and each line finishes before 
 | Line | About | State |
 |---|---|---|
 | 1.0.0 | The finished game: 5v5, playable by people and AI | Planned |
-| [0.11.x](#011x-the-whole-hero) | The whole hero: ultimates, heals and recall, then rewards and training for them | **In progress** |
+| [0.12.x](#012x-a-whole-match) | A whole match: items, a siege that ends it, sound, and teams that play together | **In progress** |
+| [0.11.x](#011x-the-whole-hero) | The whole hero: ultimates, heals and recall, then rewards and training for them | Finished, `0.11.33` |
 | [0.10.x](#010x-a-world-of-our-own) | A world and characters of our own, realistic, and cheaper to draw | Finished, `0.10.5` |
 | [0.9.x](#09x-looks) | Looks: motion, characters and the map of the duel, as polished as a finished game | Finished, `0.9.7` |
 | [0.7.x](#07x-full-moba) | Full MOBA: teams, three lanes, jungle, more heroes, fog of war | **In progress** |
@@ -16,6 +17,20 @@ The project is built in lines, one per milestone, and each line finishes before 
 | [0.2.x](#02x-environment) | Environment: what agents see, do and are rewarded for | Finished, `0.2.4` |
 | [0.1.x](#01x-game-rules) | Game rules: a complete 1v1 lane | Finished, `0.1.7` |
 | [0.0.x](#00x-foundation) | Foundation: contracts, tests, measurements | Finished, `0.0.1` |
+
+## 0.12.x: a whole match
+
+Rules first, because agents have to start again with them. Then sound and looks, while they train.
+
+### 0.12.0 - 2026-12-31: gold, items, and a siege
+
+- **Eight items,** bought at home with gold from kills, four for each hero (`simulation/items.py`, D-027).
+- **Matches end with a fallen base.** Waves grow, champions lead them past fallen towers, and from the third minute on buildings suffer more and more (D-028). Between bots a base falls in 88% to 95% of matches.
+- **Fractures:** an attack right after an ability strikes harder, also after a teammate's (`simulation/fractures.py`).
+- **Ten levels instead of six,** and ultimates reach their full strength at level 6. Passive abilities work on the small map, too.
+- **Agents see items, levels, gold and how many attacks a unit can still take,** and can buy. Agents of earlier versions cannot play any more.
+- **A stunned hero is offered nothing to do.** Its mask allowed attacks that the rules refuse.
+- Protocol 11: gold, items, cracks, champions and the shop for clients.
 
 ## 0.11.x: the whole hero
 

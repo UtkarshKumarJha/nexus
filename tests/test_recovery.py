@@ -27,7 +27,7 @@ def test_renew_gives_back_a_share_of_the_own_hp_but_never_beyond_full(arena: Mat
     hero["hp"] = 200.0
     events = play(arena, 1, RENEW)[0]
     assert hero["hp"] == 200.0 + config.renew_share * config.hero.max_hp
-    assert events[1].tolist() == (EventKind.HEAL, BLUE_HERO, BLUE_HERO, 150.0)
+    assert events[1].tolist() == (EventKind.HEAL, BLUE_HERO, BLUE_HERO, 150.0, 0)
     assert len(play(arena, 1, RENEW)[0]) == 0  # waits for its cooldown
     hero["hp"], hero["self_heal_ready"] = 590.0, 0
     assert play(arena, 1, RENEW)[0]["amount"].tolist() == [Action.SELF_HEAL, 10.0]

@@ -10,25 +10,17 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit
 
-from simulation.contracts import NEUTRAL, EventKind, Kind, Records, Team
+from simulation.contracts import NEUTRAL, Action, EventKind, Item, Kind, Records, Team
+from simulation.events import Log, emit
+from simulation.fractures import strike_fracture
+from simulation.items import owns
 from simulation.passives import keen_eye, old_stone
 
-# (events, how many are used), and what happened to each slot this tick: damage and the first unit
-# that hit it or -1, both by team, and ticks of stun and of root.
-type Log = tuple[Records, npt.NDArray[np.int64]]
+# What happened to each slot this tick: damage and the first unit that hit it or -1, both by team,
+# and ticks of stun and of root.
 type Hits = tuple[
     npt.NDArray[np.float64], npt.NDArray[np.int64], npt.NDArray[np.int64], npt.NDArray[np.int64]
 ]
-
-
-@njit(cache=True)
-def emit(log: Log, kind: int, source: int, target: int, amount: float) -> None:
-    events, used = log
-    if used[0] == len(events):
-        raise RuntimeError("the event buffer is full")
-    event = events[used[0]]
-    event["kind"], event["source"], event["target"], event["amount"] = kind, source, target, amount
-    used[0] += 1
 
 
 @njit(cache=True)
@@ -76,6 +68,7 @@ def hit(
     source: int,
     target: int,
     amount: float,
+    action: int,
 ) -> None:
     if tick < entities[source]["strong_until"]:
         amount *= 1.0 + rules["blessing"]
@@ -84,7 +77,7 @@ def hit(
     damage[target, team] += amount
     if first[target, team] < 0:
         first[target, team] = source
-    emit(log, EventKind.DAMAGE, source, target, amount)
+    emit(log, EventKind.DAMAGE, source, target, amount, action)
 
 
 @njit(cache=True)
@@ -96,9 +89,21 @@ def attack(
     if tick < attacker["attack_ready"] or not can_attack(entities, source, target):
         return False
     attacker["attack_ready"] = tick + attacker["attack_period"]
-    amount = attacker["attack_damage"] * keen_eye(attacker, entities[target], rules)
-    hit(entities, hits, log, rules, tick, source, target, amount)
+    victim = entities[target]
+    amount = attacker["attack_damage"] * keen_eye(attacker, victim, rules)
+    if is_building(victim) and owns(attacker, Item.BREAKER):
+        amount *= 1.0 + rules["breaker_bonus"]
+    amount += strike_fracture(entities, log, rules, tick, source, target)
+    hit(entities, hits, log, rules, tick, source, target, amount, Action.ATTACK)
     return True
+
+
+@njit(cache=True)
+def siege(rules: np.void, tick: int) -> float:
+    """By how much damage to towers and bases is multiplied. It grows late in a match, so that a
+    match ends with a fallen base and not with the clock."""
+    waves = (tick - rules["siege_from"]) // rules["wave_interval"] + 1
+    return 1.0 + float(rules["siege_growth"]) * max(waves, 0)
 
 
 @njit(cache=True)
@@ -116,6 +121,10 @@ def settle(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int) -
         if root[slot] > 0:
             unit["rooted_until"] = max(unit["rooted_until"], tick + 1 + root[slot])
         total *= old_stone(unit, rules)
+        if owns(unit, Item.PLATE):
+            total *= 1.0 - rules["plate_cut"]
+        if is_building(unit):
+            total *= siege(rules, tick)
         if tick < unit["shield_until"]:
             absorbed = min(unit["shield"], total)
             unit["shield"] -= absorbed
@@ -130,6 +139,19 @@ def settle(entities: Records, hits: Hits, log: Log, rules: np.void, tick: int) -
                 unit["deaths"] += 1
                 if entities[killer]["kind"] == Kind.HERO:
                     entities[killer]["kills"] += 1
+
+
+@njit(cache=True)
+def drink(entities: Records, log: Log, rules: np.void) -> None:
+    """Bloodroot heals its hero by a share of the damage it did this tick, except to buildings."""
+    events, used = log
+    for event in events[: used[0]]:
+        if event["kind"] != EventKind.DAMAGE:
+            continue
+        source, target = entities[event["source"]], entities[event["target"]]
+        if source["hp"] > 0.0 and owns(source, Item.BLOODROOT) and not is_building(target):
+            healed = source["hp"] + rules["bloodroot_drink"] * event["amount"]
+            source["hp"] = min(healed, source["max_hp"])
 
 
 @njit(cache=True)

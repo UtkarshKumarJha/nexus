@@ -4,36 +4,36 @@ Milestone 2 builds the environment described here, and Milestone 3 trains the fi
 
 ## Decisions and time
 
-An agent decides every 4 ticks, 5 times per second, and its command is held in between. A five-minute match is 1,500 decisions.
+An agent decides every 4 ticks, 5 times per second, and its command is held in between. A six-minute match is 1,800 decisions.
 
 ## What an agent sees
 
-122 numbers, mostly between -1 and 1 and never beyond 7. Positions are multiplied by the team's side, so every agent sees itself attacking to the right and one network plays both teams. `environment/observation.py` names every number.
+163 numbers in a duel, mostly between -1 and 1 and never beyond 7. Positions are multiplied by the team's side, so every agent sees itself attacking to the right and one network plays both teams. `environment/observation.py` names every number.
 
 | Group | Contents | Count |
 |---|---|---|
 | Match | Time left, time to next wave, own base exposed, enemy base exposed | 4 |
-| Self | Hp, mana, position (2), velocity (2), waits for attack, both abilities, the ultimate, the two heals and walking, alive, respawn left, in reach of an enemy tower or base, targeted by one, level, progress to the next level | 19 |
-| Enemies | 8 rows of 6: present, hp, offset (2), gap, in attack reach | 48 |
-| Enemy hero | Level, velocity (2), and its Lance in flight: present, offset (2), direction (2) | 8 |
+| Self | Hp, mana, position (2), velocity (2), waits for attack, both abilities, the ultimate, the two heals and walking, alive, respawn left, in reach of an enemy tower or base, targeted by one, progress to the next level, gold, whether it can shop | 20 |
+| Enemies | 8 rows of 7: present, hp, offset (2), gap, in attack reach, how many of the own attacks it can still take | 56 |
+| Enemy hero | Velocity (2), its Lance in flight: present, offset (2), direction (2), and whether it is hidden | 8 |
 | Allies | 7 rows of 5: the same without attack reach | 35 |
-| Both heroes | Time left until a recall is done, and of an ultimate: time left, offset (2) | 8 |
+| Both heroes, 20 each | Time left until a recall is done, of an ultimate: time left, offset (2), which of the three heroes it is, level, how long it stays strengthened, held and cracked, its shield, and which of the eight items it owns | 40 |
 
-Enemy rows are always hero, five nearest minions, tower, base. Ally rows are the same without the hero. In teams there is a row for every enemy hero and every teammate, so the count grows with the team: 149 numbers for 2v2. Missing or dead units are zeros with `present` = 0.
+Enemy rows are always hero, five nearest minions, tower, base. Ally rows are the same without the hero. In teams there is a row for every enemy hero and every teammate, so the count grows with the team: 223 numbers for 2v2. Missing or dead units are zeros with `present` = 0. Level and items are always known: they are on the scoreboard.
 
-On the large map there are also rows for the two nearest creatures, and six numbers for every hero: which of the three it is, how long it stays strengthened, how long it is held, and its shield. That makes 249 numbers for 3v3 and 329 for 5v5.
+On the large map there are also rows for the two nearest creatures. That makes 321 numbers for 3v3 and 441 for 5v5.
 
-Enemy cooldowns are left out because a player would not see them. On the map with fog, rows of units out of sight are zeros, and one more number per enemy hero says that it is alive but hidden.
+Enemy cooldowns and gold are left out because a player would not see them. On the map with fog, rows of units out of sight are zeros.
 
 ## What an agent does
 
 | Choice | Options |
 |---|---|
 | Move | Stay, or one of 8 directions (9) |
-| Action | None, attack, first ability, second ability, ultimate, Renew, Wellspring, Recall (8) |
-| Target | One of the 8 enemy rows (8) |
+| Action | None, attack, first ability, second ability, ultimate, Renew, Wellspring, Recall, buy (9) |
+| Target | One of the 8 enemy rows, or for buying one of the 8 items (8) |
 
-That is 25 outputs instead of 576 combinations. The action is chosen first. The target choice is then masked for that action, because Lance reaches further than an attack. Lance aims at the target's position; aiming ahead can be added if agents never learn to hit with it.
+That is 26 choices instead of 648 combinations. The action is chosen first. The target choice is then masked for that action, because Lance reaches further than an attack. Lance aims at the target's position; aiming ahead can be added if agents never learn to hit with it.
 
 The abilities are those of the agent's hero. Lancefall and Avalanche go to the place of the target. Quake and Wildbloom need no target, Bulwark and Mend choose for themselves, and Slipstep goes in the walking direction. Masks remove only what cannot work: cooldown, mana, range, missing target. They never remove merely bad ideas. A choice that becomes ready within the 4 ticks an order is held is allowed.
 
@@ -90,6 +90,7 @@ The best agent so far was trained with these, without the bold lines. Fixed pric
 | **Holding a hero:** Quake, Avalanche, Snare, Wildbloom | 0.30, 0.40, 0.25, 0.25 | yes |
 | **All own hp in damage absorbed by a Bulwark** | 4 | yes |
 | Lance that hits a hero within 1.5 s after a Slipstep | 0.5 | no |
+| 1000 gold spent on items, since 0.12.0 | 5 | no |
 
 **Bold** lines about teams are only paid with `--together 1`. In [their trial](experiments/2026-12-27-teamwork.md) teams with them had no more assists and lost to teams without them, so they are off. The other bold lines came in 0.11.1. The first agent trained with them [heals when it is hurt](experiments/2026-12-26-whole-hero.md). How each could be cheated, and why it should not pay:
 
@@ -98,6 +99,7 @@ The best agent so far was trained with these, without the bold lines. Fixed pric
 - **Casting for the sake of it** earns nothing: only effects count. That is also why Lancefall has no line of its own. Its damage is paid like any damage, up to 2.7 points for a hero who stays in it.
 - **Getting hurt in order to heal** costs more than healing brings: 5 points for a hero's full hp in damage, at most 4.5 for healing it. Damage by minions costs nothing, which leaves a gap, but Renew and Wellspring wait 30 and 45 seconds.
 - **Both teams healing each other for ever** brings nothing, because one team's gain is the other's loss.
+- **Buying** is paid so that gold is not forgotten. There is room for four items, about 1900 gold in all, so there is nothing to farm. Which items are good is for the matches to show.
 - **Healing minions** is not paid. They pay by themselves when they take a tower.
 - **Recall** has no line. What it is for, healing at home and coming back alive, is paid already.
 - **At full health** the game refuses Renew, so there is nothing to punish. The penalty starts where part of the heal is wasted.

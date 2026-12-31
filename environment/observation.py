@@ -10,7 +10,8 @@ from numba import njit
 
 from simulation.abilities import price, ready_at
 from simulation.combat import can_attack, gap, is_building
-from simulation.contracts import NEUTRAL, Action, Kind, Records
+from simulation.contracts import ITEMS, NEUTRAL, Action, Item, Kind, Records
+from simulation.items import in_shop, owns
 from simulation.levels import progress
 from simulation.movement import side
 from simulation.vision import sees_place, visible
@@ -30,15 +31,21 @@ SELF = (
     *("hp", "mana", "x", "y", "vx", "vy"),
     *("attack_wait", "lance_wait", "slipstep_wait", "lock_left"),
     *("ultimate_wait", "self_heal_wait", "area_heal_wait"),
-    *("alive", "respawn_left", "in_tower_reach", "targeted_by_tower", "level", "next_level"),
+    *("alive", "respawn_left", "in_tower_reach", "targeted_by_tower", "next_level"),
+    *("gold", "in_shop"),
 )
-ENEMY = ("present", "hp", "dx", "dy", "gap", "in_reach")
-ENEMY_HERO = ("level", "vx", "vy", "lance", "lance_dx", "lance_dy", "lance_aim_x", "lance_aim_y")
+ENEMY = ("present", "hp", "dx", "dy", "gap", "in_reach", "blows_left")
+ENEMY_HERO = ("vx", "vy", "lance", "lance_dx", "lance_dy", "lance_aim_x", "lance_aim_y")
 ALLY = ("present", "hp", "dx", "dy", "gap")
 # About every hero: itself, then enemies, then allies.
-ANY_HERO = ("recall_left", "ultimate_left", "ultimate_dx", "ultimate_dy")
-# About every hero, but only on the large map.
-LARGE_MAP = ("kestrel", "bastion", "willow", "strong", "held", "shield")
+ANY_HERO = (
+    *("recall_left", "ultimate_left", "ultimate_dx", "ultimate_dy"),
+    *("kestrel", "bastion", "willow", "level", "strong", "held", "shield", "cracked"),
+    *(item.name.lower() for item in Item),
+)
+WHO, STATE, OWNED = 4, 7, 12  # where who a hero is, how it is, and what it owns begin
+MANY_BLOWS = 10.0  # so many attacks are far from killing something
+A_FORTUNE = 1000.0  # gold
 
 
 def row_names(entities: Records, slot: int, team: int) -> list[str]:
@@ -74,7 +81,7 @@ def feature_names(entities: Records, slot: int = 0) -> list[str]:
         ),
         *(f"ally.{row}.{name}" for row in row_names(entities, slot, team) for name in ALLY),
         *(f"{who}.{name}" for who in _heroes(entities, slot) for name in ANY_HERO),
-        *(_large_map_names(entities, slot) if has_jungle(entities) else []),
+        *(f"{who}.hidden" for who in _heroes(entities, slot) if who.startswith("enemy")),
     ]
 
 
@@ -84,15 +91,6 @@ def _heroes(entities: Records, slot: int) -> list[str]:
     sides = (("enemy", 1 - team), ("ally", team))
     rows = [f"{side}.{row}" for side, its in sides for row in row_names(entities, slot, its)]
     return ["self", *(row for row in rows if ".hero_" in row)]
-
-
-def _large_map_names(entities: Records, slot: int) -> list[str]:
-    """Who each hero is and what affects it, and which enemies are hidden."""
-    heroes = _heroes(entities, slot)
-    return [
-        *(f"{who}.{name}" for who in heroes for name in LARGE_MAP),
-        *(f"{who}.hidden" for who in heroes if who.startswith("enemy")),
-    ]
 
 
 @njit(cache=True)
@@ -158,6 +156,8 @@ def observe(
         if other >= 0:
             _unit(me, entities[other], out[k:])
             out[k + 5] = can_attack(entities, slot, other)
+            blows = entities[other]["hp"] / max(me["attack_damage"], 1.0)
+            out[k + 6] = min(blows / MANY_BLOWS, 1.0)
         k += len(ENEMY)
     for other in range(len(projectiles)):
         enemy, lance = entities[other], projectiles[other]
@@ -165,14 +165,13 @@ def observe(
             continue
         forward = -side(me)
         if seen[other]:
-            out[k] = enemy["level"] / rules["max_level"]
-            out[k + 1] = enemy["vx"] * forward / SPEED_SCALE
-            out[k + 2] = enemy["vy"] * forward / SPEED_SCALE
+            out[k] = enemy["vx"] * forward / SPEED_SCALE
+            out[k + 1] = enemy["vy"] * forward / SPEED_SCALE
         if lance["left"] > 0.0 and sees_place(entities, rules, me["team"], lance["x"], lance["y"]):
-            out[k + 3] = 1.0
-            out[k + 4] = (lance["x"] - me["x"]) * forward / OFFSET_SCALE
-            out[k + 5] = (lance["y"] - me["y"]) * forward / OFFSET_SCALE
-            out[k + 6], out[k + 7] = lance["aim_x"] * forward, lance["aim_y"] * forward
+            out[k + 2] = 1.0
+            out[k + 3] = (lance["x"] - me["x"]) * forward / OFFSET_SCALE
+            out[k + 4] = (lance["y"] - me["y"]) * forward / OFFSET_SCALE
+            out[k + 5], out[k + 6] = lance["aim_x"] * forward, lance["aim_y"] * forward
         k += len(ENEMY_HERO)
     for other in allies:
         if other >= 0:
@@ -185,19 +184,6 @@ def observe(
             if other != slot and (entities[other]["team"] == me["team"]) == allies_turn:
                 _busy(me, entities, rules, tick, other, seen[other], out[k:])
                 k += len(ANY_HERO)
-    if k == len(out):
-        return  # the small map: everyone is Kestrel, and nothing hides or changes it
-    _affected(me, rules, tick, out[k:])
-    k += len(LARGE_MAP)
-    for allies_turn in (False, True):
-        for other in range(len(projectiles)):
-            hero = entities[other]
-            if other != slot and (hero["team"] == me["team"]) == allies_turn:
-                if seen[other] or hero["hp"] <= 0.0:
-                    _affected(hero, rules, tick, out[k:])
-                else:
-                    out[k + hero["hero"]] = 1.0  # who plays is no secret
-                k += len(LARGE_MAP)
     for other in range(len(projectiles)):
         if entities[other]["team"] != me["team"]:
             out[k] = entities[other]["hp"] > 0.0 and not seen[other]
@@ -208,10 +194,24 @@ def observe(
 def _busy(
     me: np.void, entities: Records, rules: np.void, tick: int, other: int, seen: bool, out: Floats
 ) -> None:
-    """How long a hero still recalls, and where its ultimate works for how much longer."""
+    """What a hero is up to, who it is, how it is, and what it owns.
+
+    Who plays, levels and items are on the scoreboard, so they are no secret.
+    """
     hero = entities[other]
     if seen:
         out[0] = _wait(hero["recall_at"], tick, rules["recall_time"])
+    if seen or hero["hp"] <= 0.0:
+        out[STATE + 1] = _wait(hero["strong_until"], tick, rules["blessing_time"])
+        still = max(hero["stunned_until"], hero["rooted_until"])
+        out[STATE + 2] = _wait(still, tick, rules["snare_root"])
+        if tick < hero["shield_until"]:
+            out[STATE + 3] = hero["shield"] / rules["bulwark_shield"]
+        out[STATE + 4] = _wait(hero["cracked_until"], tick, rules["fracture_time"])
+    out[WHO + hero["hero"]] = 1.0
+    out[STATE] = hero["level"] / rules["max_level"]
+    for item in range(ITEMS):
+        out[OWNED + item] = owns(hero, item)
     x, y, until = hero["ultimate_x"], hero["ultimate_y"], hero["ultimate_until"]
     if until > tick and (
         hero["team"] == me["team"] or sees_place(entities, rules, me["team"], x, y)
@@ -219,15 +219,6 @@ def _busy(
         out[1] = _wait(until, tick, rules["wildbloom_time"])  # the longest of them
         out[2] = (x - me["x"]) * -side(me) / OFFSET_SCALE
         out[3] = (y - me["y"]) * -side(me) / OFFSET_SCALE
-
-
-@njit(cache=True)
-def _affected(hero: np.void, rules: np.void, tick: int, out: Floats) -> None:
-    out[hero["hero"]] = 1.0
-    out[3] = _wait(hero["strong_until"], tick, rules["blessing_time"])
-    out[4] = _wait(max(hero["stunned_until"], hero["rooted_until"]), tick, rules["snare_root"])
-    if tick < hero["shield_until"]:
-        out[5] = hero["shield"] / rules["bulwark_shield"]
 
 
 @njit(cache=True)
@@ -270,8 +261,9 @@ def _match_and_self(entities: Records, rules: np.void, tick: int, slot: int, out
         0.0 if alive else _wait(me["respawn_at"], tick, longest_death),
         1.0 * in_reach,
         1.0 * targeted,
-        level / rules["max_level"],
         progress(me, rules["level_experience"]),
+        min(me["gold"] / A_FORTUNE, 2.0),
+        1.0 * in_shop(me, rules),
     )
     for i in range(len(values)):
         out[i] = values[i]

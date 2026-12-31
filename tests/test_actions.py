@@ -25,6 +25,7 @@ from simulation import (
 from simulation.abilities import heals
 from simulation.combat import can_attack, gap
 from simulation.config import HEROES
+from simulation.contracts import Item
 from simulation.vision import visible
 from tests.helpers import BLUE_HERO, RED_HERO, Records, place, play
 
@@ -141,6 +142,9 @@ def test_what_a_mask_allows_really_happens(name: str) -> None:
                     (mine["kind"] == EventKind.DAMAGE) & (mine["target"] == enemies[row])
                 ).any()
                 excused = not can_attack(result.entities, slot, enemies[row])  # it died or left
+            elif action == Action.BUY:
+                happened = ((mine["kind"] == EventKind.BUY) & (mine["amount"] == row)).any()
+                excused = state.entities["dash_until"][slot] > state.tick  # out of its home
             else:
                 happened = ((mine["kind"] == EventKind.CAST) & (mine["amount"] == action)).any()
                 excused = action in (Action.SELF_HEAL, Action.AREA_HEAL) and not heals(
@@ -154,7 +158,7 @@ def test_what_a_mask_allows_really_happens(name: str) -> None:
 def test_a_bots_order_comes_back_as_the_closest_possible_decision() -> None:
     wanted, given = np.zeros(2, COMMAND)
     seen: Counter[int] = Counter()
-    for state in chain(situations(seed=6), situations(seed=10)):  # one alone lacks a recall
+    for state in chain(situations(seed=8), situations(seed=14)):  # recalls are rare
         for slot in (BLUE_HERO, RED_HERO):
             enemies, moves, actions, targets = choices(state, slot)
             pusher(state.entities, state.rules, state.tick, slot, 6, wanted)
@@ -170,14 +174,19 @@ def test_a_bots_order_comes_back_as_the_closest_possible_decision() -> None:
             if action == Action.ATTACK:
                 assert given["target"] == wanted["target"]
             length = np.hypot(wanted["move_x"], wanted["move_y"])
-            if length > 0.5:  # at most half of the angle between two directions away
+            stunned = moves.sum() == 1
+            if length > 0.5 and not stunned:  # at most half the angle between two directions away
                 dot = wanted["move_x"] * given["move_x"] + wanted["move_y"] * given["move_y"]
                 assert dot / length > np.cos(np.pi / 8) - 1e-9
     assert min(seen[action] for action in Action) > 0, seen
 
 
-def test_the_dead_can_only_wait(match: MatchState) -> None:
+def test_the_dead_can_only_wait_and_shop(match: MatchState) -> None:
     match.entities["hp"][BLUE_HERO] = 0.0
+    _, _, actions, targets = choices(match, BLUE_HERO)
+    assert np.flatnonzero(actions).tolist() == [Action.NONE, Action.BUY]
+    assert np.flatnonzero(targets[Action.BUY]).tolist() == [Item.BOOTS]  # there is gold for these
+    match.entities["gold"][BLUE_HERO] = 0.0
     _, moves, actions, targets = choices(match, BLUE_HERO)
     assert np.flatnonzero(moves).tolist() == [0]
     assert np.flatnonzero(actions).tolist() == [Action.NONE]

@@ -24,7 +24,7 @@ def test_a_known_result_is_reported_correctly() -> None:
     against_itself = evaluate(Player.IDLE, Player.IDLE, matches=6)
     assert against_idle["win"] == against_idle["win_as_blue"] == against_idle["win_as_red"] == 1.0
     assert against_itself["draw"] == 1.0
-    assert against_itself["minutes"] == 5.0
+    assert against_itself["minutes"] == 8.0
     assert "win_as_red" in table({"idle": against_idle})
 
 

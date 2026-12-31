@@ -3,8 +3,9 @@
 import numpy as np
 from numba import njit
 
-from simulation.combat import Log, emit, gap
+from simulation.combat import gap
 from simulation.contracts import NEUTRAL, EventKind, Kind, Records
+from simulation.events import Log, emit
 
 
 @njit(cache=True)

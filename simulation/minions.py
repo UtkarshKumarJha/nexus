@@ -22,6 +22,7 @@ def spawn_wave(entities: Records, wave: Records, rules: np.void, tick: int) -> N
     """Put a wave of each team into free slots. Minions that find no slot are not spawned."""
     if tick % rules["wave_interval"] != 0:
         return
+    stronger = 1.0 + rules["wave_growth"] * (tick // rules["wave_interval"])
     for team in (Team.BLUE, Team.RED):
         ready = 0
         for slot in range(len(entities)):
@@ -34,7 +35,24 @@ def spawn_wave(entities: Records, wave: Records, rules: np.void, tick: int) -> N
             if team == Team.BLUE:
                 unit["x"], unit["y"] = -unit["x"], -unit["y"]
                 unit["lane"], unit["lane_y"] = -unit["lane"], -unit["lane_y"]
+            hp = damage = stronger
+            if unit["lane_y"] == 0.0 and unit["attack_range"] < 1.0:  # the middle of the front row
+                if is_open(entities, unit):
+                    unit["champion"] = 1
+                    hp, damage = hp * rules["champion_hp"], damage * rules["champion_damage"]
+            unit["max_hp"] *= hp
+            unit["hp"], unit["attack_damage"] = unit["max_hp"], unit["attack_damage"] * damage
             ready += 1
+
+
+@njit(cache=True)
+def is_open(entities: Records, minion: np.void) -> bool:
+    """Whether the enemy's tower in the lane of this minion has fallen."""
+    for unit in entities:
+        if unit["kind"] == Kind.TOWER and unit["team"] != minion["team"] and unit["hp"] <= 0.0:
+            if unit["y"] == minion["lane"]:
+                return True
+    return False
 
 
 @njit(cache=True)

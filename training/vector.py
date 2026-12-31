@@ -32,6 +32,7 @@ from environment.rewards import (
     recovery,
     refill,
     reward,
+    shopping,
     standing,
     teamwork,
     thrift,
@@ -338,6 +339,7 @@ def _play_one(
                 outnumbering(units, events, used, tick, hurt, earned, own)
         pushing(units, events, used, own)
         following_up(units, events, used, rules, own)
+        shopping(events, used, rules, own)
         tick += 1
         if outcome != Outcome.ONGOING:
             break

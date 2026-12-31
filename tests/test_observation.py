@@ -3,7 +3,16 @@ import pytest
 
 from agents.scripted import pusher, random
 from environment.observation import LIMIT, feature_names, observation
-from simulation import COMMAND, DECISION_TICKS, MatchConfig, MatchState, Outcome, new_match, step
+from simulation import (
+    COMMAND,
+    DECISION_TICKS,
+    Action,
+    MatchConfig,
+    MatchState,
+    Outcome,
+    new_match,
+    step,
+)
 from tests.helpers import (
     BLUE_HERO,
     RED_HERO,
@@ -69,7 +78,8 @@ def test_enemies_are_described_by_where_they_are_from_here(match: MatchState) ->
     match.entities["hp"][RED_HERO] = 0.0
     match.entities["respawn_at"][RED_HERO] = 1000
     view = seen(match)
-    assert not any(value for name, value in view.items() if name.startswith("enemy.hero_0"))
+    known = {name for name, value in view.items() if value and name.startswith("enemy.hero_0")}
+    assert known == {"enemy.hero_0.kestrel", "enemy.hero_0.level"}  # as on the scoreboard
     dead = seen(match, RED_HERO)
     assert (dead["self.alive"], dead["self.respawn_left"]) == (0.0, 1.0)
 
@@ -126,6 +136,6 @@ def test_both_teams_see_the_same_in_a_mirrored_match_and_values_stay_bounded(bot
             commands[1] = commands[0]
             for name in ("move_x", "move_y", "aim_x", "aim_y"):
                 commands[name][1] = -commands[name][0]
-            if commands["target"][0] >= 0:
+            if commands["target"][0] >= 0 and commands["action"][0] != Action.BUY:
                 commands["target"][1] = commands["target"][0] ^ 1
         step(state, commands)

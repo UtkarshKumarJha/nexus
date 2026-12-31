@@ -63,7 +63,7 @@ def test_agents_do_not_see_hidden_heroes_and_know_that_they_are_hidden(match: Ma
     near, far = "enemy.hero_0", "enemy.hero_1"
     assert (view[f"{near}.present"], view[f"{near}.hidden"], view[f"{near}.lance"]) == (1, 0, 1)
     assert (view[f"{far}.present"], view[f"{far}.hidden"], view[f"{far}.lance"]) == (0, 1, 0)
-    assert view[f"{far}.dx"] == view[f"{far}.level"] == 0.0
+    assert view[f"{far}.dx"] == view[f"{far}.vx"] == 0.0
     match.entities["hp"][OTHER] = 0.0
     assert seen(match, BLUE)[f"{far}.hidden"] == 0.0
 
@@ -72,7 +72,7 @@ def test_what_a_hidden_hero_does_changes_nothing_in_the_view(match: MatchState) 
     before = seen(match, BLUE)
     place(match, OTHER, 12.0, -20.0)
     match.entities["hp"][OTHER] = 100.0
-    match.entities["level"][OTHER] = 5
+    match.entities["cracked_until"][OTHER] = 50
     match.entities["vx"][OTHER] = 3.5
     assert seen(match, BLUE) == before
 

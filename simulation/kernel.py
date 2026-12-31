@@ -10,10 +10,12 @@ import numpy as np
 from numba import njit
 
 from simulation.abilities import can_recall, cast, fly
-from simulation.combat import Hits, Log, attack, emit, settle
+from simulation.combat import Hits, attack, drink, settle
 from simulation.config import DT
-from simulation.contracts import Action, EventKind, Kind, Outcome, Records, Team
+from simulation.contracts import ITEMS, Action, EventKind, Kind, Outcome, Records, Team
 from simulation.creatures import creatures_fight_back, creatures_rest
+from simulation.events import Log, emit
+from simulation.items import buy, share_gold
 from simulation.levels import share_experience
 from simulation.minions import minions_and_creatures_walk, minions_choose, spawn_wave
 from simulation.movement import at_home, heroes_walk, resolve, side
@@ -54,7 +56,9 @@ def advance(
     fly(entities, projectiles, hits, log, rules, tick)
     ultimates_work(entities, len(commands), hits, log, rules, tick)
     settle(entities, hits, log, rules, tick)
+    drink(entities, log, rules)
     share_experience(entities, log, rules)
+    share_gold(entities, log, rules)
     towers_defend(entities, log)
     creatures_fight_back(entities, log, rules, tick)
     return outcome(entities, tick + 1 >= rules["time_limit"]), log[1][0]
@@ -68,8 +72,10 @@ def check_commands(commands: Records, units: int) -> None:
             if not math.isfinite(name):
                 raise ValueError("move and aim must be finite")
         action = command["action"]
-        if action < Action.NONE or action > Action.RECALL:
+        if action < Action.NONE or action > Action.BUY:
             raise ValueError("unknown action")
+        if action == Action.BUY and not 0 <= command["target"] < ITEMS:
+            raise ValueError("target is not an item")
         if action == Action.ATTACK and not 0 <= command["target"] < units:
             raise ValueError("target is not an entity slot")
 
@@ -78,6 +84,7 @@ def check_commands(commands: Records, units: int) -> None:
 def revive_and_recover(entities: Records, heroes: int, log: Log, rules: np.void, tick: int) -> None:
     for slot in range(heroes):
         hero = entities[slot]
+        hero["gold"] += rules["gold_per_second"] * DT
         home_x = rules["hero_spawn_x"] * side(hero)
         if hero["hp"] <= 0.0:
             if tick >= hero["respawn_at"]:
@@ -109,6 +116,9 @@ def heroes_act(
 ) -> None:
     for slot in range(len(commands)):
         command = commands[slot]
+        if command["action"] == Action.BUY:
+            buy(entities, log, rules, slot, command["target"])
+            continue
         if tick < entities[slot]["stunned_until"]:
             continue
         if command["action"] == Action.ATTACK:

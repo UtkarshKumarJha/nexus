@@ -32,6 +32,7 @@ def test_a_level_makes_a_hero_stronger_and_its_death_longer(match: MatchState) -
         EventKind.DAMAGE,
         EventKind.DEATH,
         EventKind.LEVEL_UP,
+        EventKind.GOLD,
     ]
     assert (log["target"][2], log["amount"][2]) == (BLUE_HERO, 2.0)
     hero = units[BLUE_HERO]
@@ -57,10 +58,10 @@ def test_a_level_makes_a_hero_stronger_and_its_death_longer(match: MatchState) -
 def test_levels_cost_more_each_time_and_stop_at_the_highest(match: MatchState) -> None:
     units, config = match.entities, match.config
     reached = []
-    for experience in (99.0, 100.0, 299.0, 300.0, 600.0, 1500.0, 9999.0):
-        units["experience"][BLUE_HERO] = experience
+    for steps in (0.99, 1.0, 2.99, 3.0, 6.0, 15.0, 99.0):
+        units["experience"][BLUE_HERO] = steps * config.level_experience
         play(match, 1)
         reached.append(int(units["level"][BLUE_HERO]))
-    assert reached == [1, 2, 2, 3, 4, 6, 6]
-    assert units["max_hp"][BLUE_HERO] == pytest.approx(config.hero.max_hp + 5 * config.hp_per_level)
+    assert reached == [1, 2, 2, 3, 4, 6, 10]
+    assert units["max_hp"][BLUE_HERO] == pytest.approx(config.hero.max_hp + 9 * config.hp_per_level)
     assert units["level"][RED_HERO] == 1

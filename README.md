@@ -85,6 +85,8 @@ What agents are still bad at:
 
 *Above, the ultimates of the three heroes: Lancefall, Avalanche and Wildbloom. Below: Renew, Wellspring and Recall.*
 
+Kills bring gold, and gold buys [eight different items](docs/GAME_DESIGN.md#gold-and-items) at home. From the third minute on, a siege makes buildings weaker with every wave, so a match ends with a fallen base.
+
 Destroy the tower to open the enemy base, then destroy the base. Both shoot further than you do, so let your minions go first. If time runs out, the healthier buildings win. [All rules and numbers](docs/GAME_DESIGN.md)
 
 The rules, the code, the shaders, the painted worlds and all characters are original ([how they are made](art/README.md)). The bodies and movements below the clothes are free ones ([details](godot_client/assets/README.md)).
@@ -161,7 +163,7 @@ Several clients can watch the same match. `--save` keeps recordings in `replays/
 
 ### Train your own agent
 
-A trained duel agent is included, in `runs/c1-five102`. Of 200 matches each it won 96% against the pusher and 86% against the hunter, a bot it never trained with (`uv run python -m training.evaluate c1-five102`, [how it was made](docs/experiments/2026-12-27-win-on-time.md)). An older one, `b4-far103`, is there to compare. To play against it:
+**Version 0.12.0 changed the rules, and new agents are still in training.** The two included ones play up to version 0.11.33 (`git checkout v0.11.33`). `runs/c1-five102` is a trained duel agent. Of 200 matches each it won 96% against the pusher and 86% against the hunter, a bot it never trained with (`uv run python -m training.evaluate c1-five102`, [how it was made](docs/experiments/2026-12-27-win-on-time.md)). An older one, `b4-far103`, is there to compare. To play against it:
 
 ```bash
 uv run python -m backend --blue c1-five102 --red human

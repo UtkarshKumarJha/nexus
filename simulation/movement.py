@@ -65,7 +65,7 @@ def heroes_walk(entities: Records, commands: Records, tick: int) -> None:
     for slot in range(len(commands)):
         hero, command = entities[slot], commands[slot]
         walks = command["move_x"] != 0.0 or command["move_y"] != 0.0
-        if walks or command["action"] not in (Action.NONE, Action.RECALL):
+        if walks or command["action"] not in (Action.NONE, Action.RECALL, Action.BUY):
             hero["recall_at"] = 0
         if hero["hp"] <= 0.0 or held(hero, tick):
             continue

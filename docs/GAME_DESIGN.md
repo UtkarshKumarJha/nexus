@@ -16,7 +16,7 @@ Heroes walk 3.5 units/s, so they meet in the middle after about 9 seconds. A tow
 
 **The river** winds through the middle, 3.4 wide, and stops heroes, also while they dash. They cross it on the lane, which is 8 wide there. Whoever walks against the bank is led along it to the bridge: the part of each step that the bank stops is walked along it instead. Shots fly over it. Minions wade through: they keep to the lane anyway, and would be stuck when somebody lures them away from it. Both sides see exactly the same river.
 
-**Winning:** destroy the enemy base. After 5 minutes, the team whose tower and base have more hp left in total wins. It is a draw if they are equal, or if both bases fall on the same tick.
+**Winning:** destroy the enemy base. It is a draw if both bases fall on the same tick. After 8 minutes, the team whose tower and base have more hp left in total wins, but [the siege](#the-siege) seldom lets it come to that.
 
 **Built so far:** walking, basic attacks, both abilities, minion waves, death and respawn, the fountain, mana, winning and draws. Bodies are solid, towers shoot, and a base shoots too and is safe while its tower stands. All rules of the 1v1 lane are in place.
 
@@ -33,7 +33,7 @@ An 86 x 44 map for teams, `three_lanes()` in the config. Everything not named he
 | Bases and hero starts | 35 and 39.5 from the centre |
 | Waves | 4 minions per team in every lane, every 30 s |
 
-A base is protected until **one** of its towers has fallen. After 10 minutes, the healthier buildings win, all towers and the base together.
+A base is protected until **one** of its towers has fallen. After 12 minutes, the healthier buildings win, all towers and the base together. The siege begins after 4 minutes.
 
 ### Jungle
 
@@ -58,8 +58,54 @@ A lane bends instead of using walls, so there is nothing to walk around except b
 
 ![Five against five on the three-lane map](images/three-lanes.webp)
 
+## The siege
+
+Until 0.11.33 nearly every match between good players ended with the clock: both waves met in the middle and wiped each other out, and nobody had to take a risk. Three things push towards an end now:
+
+- **Waves grow.** Every wave has 8% more hp and damage than the first one, on top of the waves before.
+- **A champion leads the wave** in a lane where the enemy's tower has fallen: one of the three in front, with three times the hp and damage.
+- **The siege.** From 3:00 on, towers and bases take 25% more damage, and 25% more again with every wave. On the large map it is 35%, from 4:00 on.
+
+How often a base falls when bots play each other, 20 to 60 matches each:
+
+| Match | Without siege, base fell | With siege, base fell | Length in the middle, 10% to 90% of matches |
+|---|---|---|---|
+| 1v1, pusher against pusher | 75% | 88% to 92% | 5.5 to 5.9 min, 4.3 to 8.0 |
+| 2v2, hunters | 70% | 95% | 5.5 to 5.9 min, 4.0 to 7.4 |
+| 3v3, hunters | 45% | 95% | 7.8 min, 6.5 to 10.9 |
+| 5v5, hunters | 10% | 90% | 9.7 min, 7.4 to 11.9 |
+
+The lane was measured with 15% and 30% and got the value in between.
+
+## Gold and items
+
+Everybody starts with 300 gold and gets 2 more every second. The rest comes from kills:
+
+| Gold for | | |
+|---|---|---|
+| Minion, close by or from afar | 20, 25 | Only for a hero who strikes the last blow |
+| Creature of a camp | 60 | the same |
+| Hero | 150 | the same |
+| Tower, Warden | 150, 100 | For every hero of the team, wherever it is |
+
+A teammate within 10 units of the victim gets 40% of that on top. Items are bought at home, or while waiting to come back to life. There is room for four of the eight, one of each, and they stay until the end:
+
+| Item | Gold | Effect |
+|---|---|---|
+| Courier Boots | 300 | Walks 0.5 units/s faster |
+| Farsight | 400 | Attacks reach 25% further. Towers still reach further than anybody |
+| Bloodroot | 450 | 150 hp, and heals by 10% of the damage it does to units |
+| Breaker | 450 | Attacks do 50% more damage to towers and bases |
+| Windsteel | 500 | 30 attack damage |
+| Quickstring | 500 | Attacks follow each other 25% faster |
+| Highgate Plate | 500 | Takes 15% less damage |
+| Nexus Splinter | 500 | Abilities are 25% stronger and ready 20% sooner |
+
+Bots always buy the same four, in the same order. There is no selling yet.
+
 ## Combat
 
+- **Fracture:** whoever is hit by an ability of an enemy hero is cracked for 3 s. The next attack of any hero of that team on it does 40 more damage, and 5 more for each level, and closes the crack. An attack right after an ability pays, and most of all one after a teammate's.
 - **Basic attack:** hits instantly, then the hero stands still for 0.25 s. Without that cost, running while shooting would beat everything else.
 - **Targets of towers and bases:** the nearest minion, or a hero if there is none, until the target dies or leaves. A tower switches at once to a hero in its reach who hurts its own hero.
 - **Protected base:** takes no damage while its tower stands.
@@ -117,8 +163,6 @@ Lance rewards aim and a clear line; Slipstep rewards timing, and gives a second 
 
 ### Passive abilities
 
-Only on the large map, so the lane and its agents stay as they are.
-
 | Hero | Passive |
 |---|---|
 | Kestrel | Keen Eye: basic attacks do 25% more damage to targets below 40% hp |
@@ -127,7 +171,7 @@ Only on the large map, so the lane and its agents stay as they are.
 
 ### Levels
 
-Heroes start at level 1 and can reach 6. When an enemy dies within 10 units, living heroes nearby share its bounty, whoever landed the last hit.
+Heroes start at level 1 and can reach 10. When an enemy dies within 10 units, living heroes nearby share its bounty, whoever landed the last hit.
 
 | Bounty | |
 |---|---|
@@ -135,7 +179,7 @@ Heroes start at level 1 and can reach 6. When an enemy dies within 10 units, liv
 | Ranged minion | 40 |
 | Hero | 100 |
 
-The first level costs 100, the next 200, then 300, and so on. Each level adds 50 hp, 5 attack damage, and 12 to the damage or healing of abilities, spread over all pulses of an ultimate. Renew and Wellspring grow with maximum hp instead. A hero who dies misses the experience of the wave, comes back later, and hands the enemy a bounty.
+The first level costs 75, the next 150, then 225, and so on. Each level adds 50 hp, 5 attack damage, and 12 to the damage or healing of abilities, spread over all pulses of an ultimate. Renew and Wellspring grow with maximum hp instead. **From level 6 on an ultimate is at its full strength:** 25% more damage or healing, and ready after three quarters of the time. A hero who dies misses the experience of the wave, comes back later, and hands the enemy a bounty.
 
 ### Bodies
 
@@ -185,5 +229,5 @@ At first, buildings had the same hp for every team size. A trained team of three
 
 ## Open design questions
 
-1. **Progression.** Levels were added in Milestone 4. Item shops stay out until 5v5.
-2. **Stalling.** Answered in 0.3.4: agents trained against the pusher learned to draw every match, so time now decides on building hp (D-012). If agents learn to take a small lead and hide, add stronger late waves.
+1. **Progression.** Answered in 0.12.0 with items and full ultimates. Not measured yet: whether one item is so good that everybody should always buy it.
+2. **Stalling.** Answered in 0.3.4: agents trained against the pusher learned to draw every match, so time now decides on building hp (D-012). Then agents learned to take a small lead and win on time, so 0.12.0 added the siege (D-028).

@@ -3,7 +3,7 @@
 import numpy as np
 import numpy.typing as npt
 
-from simulation import COMMAND, Action, MatchState, step
+from simulation import COMMAND, EVENT, Action, EventKind, MatchState, step
 
 type Records = npt.NDArray[np.void]
 type Order = tuple[float, float, float, float, int, int]
@@ -25,6 +25,11 @@ STAY = order()
 
 def orders(blue: Order = STAY, red: Order = STAY) -> Records:
     return np.array([blue, red], COMMAND)
+
+
+def made_up(*events: tuple[EventKind, int, int, float]) -> Records:
+    """Events that never happened: kind, source, target and amount."""
+    return np.array([(*event, 0) for event in events], EVENT)
 
 
 def attack(target: int) -> Order:

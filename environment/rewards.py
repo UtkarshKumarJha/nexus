@@ -23,6 +23,7 @@ from simulation.abilities import price, touches
 from simulation.combat import gap, is_building
 from simulation.config import DT, to_ticks
 from simulation.contracts import NEUTRAL, Action, EventKind, Hero, Kind, Outcome, Records, Team
+from simulation.items import cost, haste
 from simulation.levels import progress
 from simulation.movement import at_home
 
@@ -30,11 +31,11 @@ type Parts = npt.NDArray[np.float64]
 type Ticks = npt.NDArray[np.int64]
 
 HINTS = ("base", "tower", "hero_hp", "deaths", "levels")
-PARTS = ("win", *HINTS, "abilities")
+PARTS = ("win", *HINTS, "abilities", "items")
 WEIGHTS = (0.30, 0.20, 0.05, 0.02, 0.02)  # of the hints; a win is worth 1
 
 # Instead of the hints.
-ACHIEVEMENTS = ("base", "tower", "hero_damage", "kills", "minions", "abilities")
+ACHIEVEMENTS = ("base", "tower", "hero_damage", "kills", "minions", "abilities", "items")
 PRICES = (20.0, 10.0, 5.0, 5.0, 1.0)  # in points; damage: for the full hp of a hero
 DEATH = 5.0  # points a hero loses by dying, whoever killed it, when losses count
 TOGETHER = 2.0  # points for everyone with a hand in a kill, if it took more than one
@@ -70,6 +71,7 @@ UPPER_HAND = 1.0  # points for everyone with a hand in such a kill, on top of TO
 REFILL = 1.0  # points for the full hp of healing at home, above LOW
 MANA = 0.5  # points for all mana: abilities cost it, and home gives it back
 EMPTY = 1.0  # points lost for an ultimate that reaches nobody
+SPENT = 5.0  # points for each 1000 gold spent on items: gold that is kept helps nobody
 
 
 @njit(cache=True)
@@ -255,7 +257,7 @@ def abilities(
             else:
                 paid = SHARED * healed * (1 + before)
         elif event["kind"] == EventKind.DAMAGE and unit["hp"] > 0.0:
-            paid = HELD * held_for(entities[source]["hero"], unit, event["amount"], rules, tick)
+            paid = HELD * held_for(entities[source]["hero"], event["action"], rules)
         earned[source, 5] += POINT * paid
     for hero in range(heroes):
         absorbed = shields[hero] - entities[hero]["shield"]
@@ -264,26 +266,14 @@ def abilities(
 
 
 @njit(cache=True)
-def held_for(hero: int, victim: np.void, damage: float, rules: np.void, tick: int) -> float:
-    """Seconds for which this blow of a hero holds its victim, counting half if it can fight.
-
-    A blow that holds is told from an attack in the same tick by its damage: no attack is as strong.
-    """
+def held_for(hero: int, action: int, rules: np.void) -> float:
+    """Seconds for which this blow of a hero holds its victim, counting half if it can fight."""
+    if action == Action.ATTACK or hero == Hero.KESTREL:
+        return 0.0
+    first = action == Action.ABILITY_1
     if hero == Hero.BASTION:
-        for stun, least in (
-            (rules["quake_stun"], rules["quake_damage"]),
-            (rules["avalanche_stun"], rules["avalanche_damage"]),
-        ):
-            if victim["stunned_until"] == tick + 1 + stun and damage >= least:
-                return float(stun * DT)
-    elif hero == Hero.WILLOW:
-        for root, least in (
-            (rules["snare_root"], rules["snare_damage"]),
-            (rules["wildbloom_root"], rules["wildbloom_damage"]),
-        ):
-            if victim["rooted_until"] == tick + 1 + root and damage >= least:
-                return float(root * DT / 2)
-    return 0.0
+        return float((rules["quake_stun"] if first else rules["avalanche_stun"]) * DT)
+    return float((rules["snare_root"] if first else rules["wildbloom_root"]) * DT / 2)
 
 
 @njit(cache=True)
@@ -319,14 +309,14 @@ def pushing(entities: Records, events: Records, used: int, earned: Parts) -> Non
 
 
 @njit(cache=True)
-def is_lance_hit(entities: Records, event: np.void, rules: np.void) -> bool:
-    """Whether a Kestrel hurt a hero with a Lance. No attack is that strong."""
+def is_lance_hit(entities: Records, event: np.void) -> bool:
+    """Whether a Kestrel hurt a hero with a Lance."""
     return bool(
         event["kind"] == EventKind.DAMAGE
         and entities[event["target"]]["kind"] == Kind.HERO
         and entities[event["source"]]["kind"] == Kind.HERO
         and entities[event["source"]]["hero"] == Hero.KESTREL
-        and event["amount"] >= rules["lance_damage"]
+        and event["action"] == Action.ABILITY_1
     )
 
 
@@ -339,13 +329,21 @@ def following_up(
     The dash itself earns nothing, or agents would dash for the sake of it.
     """
     for event in events[:used]:
-        if not is_lance_hit(entities, event, rules):
+        if not is_lance_hit(entities, event):
             continue
         hero = entities[event["source"]]
-        thrown = hero["ability_1_ready"] - rules["lance_cooldown"]
-        dashed = hero["ability_2_ready"] - rules["slipstep_cooldown"]
+        thrown = hero["ability_1_ready"] - haste(hero, rules["lance_cooldown"], rules)
+        dashed = hero["ability_2_ready"] - haste(hero, rules["slipstep_cooldown"], rules)
         if hero["ability_2_ready"] > 0 and 0 <= thrown - dashed <= RIGHT_AFTER:
             earned[event["source"], 5] += POINT * FOLLOW_UP
+
+
+@njit(cache=True)
+def shopping(events: Records, used: int, rules: np.void, own: Parts) -> None:
+    """Pay for gold that was spent. A match brings only so much of it, so there is no farming."""
+    for event in events[:used]:
+        if event["kind"] == EventKind.BUY:
+            own[event["source"], 6] += POINT * SPENT * cost(int(event["amount"]), rules) / 1000.0
 
 
 @njit(cache=True)

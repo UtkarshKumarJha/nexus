@@ -5,9 +5,10 @@ import math
 import numpy as np
 from numba import njit
 
-from simulation.combat import Log, gap
+from simulation.combat import gap
 from simulation.config import DT
 from simulation.contracts import EventKind, Kind, Records
+from simulation.events import Log
 
 RECOVERY = 0.2  # share of maximum hp per second while nobody fights it
 

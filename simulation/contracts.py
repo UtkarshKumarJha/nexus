@@ -34,6 +34,22 @@ class Hero(IntEnum):
     WILLOW = 2  # a supporter who heals and holds enemies in place
 
 
+class Item(IntEnum):
+    """What gold buys at home. What each does is in `items.py`."""
+
+    WINDSTEEL = 0
+    QUICKSTRING = 1
+    FARSIGHT = 2
+    BOOTS = 3
+    PLATE = 4
+    BLOODROOT = 5
+    SPLINTER = 6
+    BREAKER = 7
+
+
+ITEMS = len(Item)  # compiled code cannot count them
+
+
 class Outcome(IntEnum):
     ONGOING = 0
     BLUE_WIN = 1
@@ -52,6 +68,7 @@ class Action(IntEnum):
     SELF_HEAL = 5  # this and all that follows: the same for every hero
     AREA_HEAL = 6
     RECALL = 7  # stand still for `recall_time`, then be home
+    BUY = 8  # an item, at home or while dead
 
 
 class EventKind(IntEnum):
@@ -62,6 +79,9 @@ class EventKind(IntEnum):
     LEVEL_UP = 4
     HEAL = 5
     RECALL = 6  # a hero has come home
+    GOLD = 7  # the target earned it from the death of the source
+    BUY = 8
+    FRACTURE = 9  # an attack struck where an ability had just hit: see `fractures.py`
 
 
 ENTITY = np.dtype(
@@ -114,6 +134,12 @@ ENTITY = np.dtype(
         ("level", "i8"),  # heroes only, from 1
         ("experience", "f8"),
         ("bounty", "f8"),  # experience its death is worth
+        ("prize", "f8"),  # and gold
+        ("gold", "f8"),  # what a hero can spend
+        ("items", "i8"),  # one bit for each Item that it owns
+        ("cracked_until", "i8"),  # a hero whom an ability of its enemies has just hit
+        ("cracked_by", "i8"),
+        ("champion", "i8"),  # 1 for a minion that leads its wave
     ]
 )
 
@@ -136,7 +162,7 @@ COMMAND = np.dtype(
         ("aim_x", "f8"),  # from the hero to where an ability goes. Only an ultimate ends there
         ("aim_y", "f8"),
         ("action", "i8"),
-        ("target", "i8"),  # entity slot, read only by ATTACK
+        ("target", "i8"),  # entity slot for ATTACK, Item for BUY, otherwise not read
     ]
 )
 
@@ -147,6 +173,7 @@ EVENT = np.dtype(
         ("source", "i8"),  # entity slot, or -1; for a death, who gets the credit
         ("target", "i8"),
         ("amount", "f8"),  # damage before it is limited by the hp left, hp that were healed, the
-        # Action that was cast, or the level that was reached
+        # Action that was cast, the level that was reached, gold, or the Item that was bought
+        ("action", "i8"),  # for damage: ATTACK, or the ability that did it
     ]
 )

@@ -1,5 +1,6 @@
 """The messages that a client receives, as plain data for JSON. Change them, change PROTOCOL."""
 
+from dataclasses import asdict
 from typing import Any, Protocol
 
 import numpy as np
@@ -7,14 +8,16 @@ import numpy.typing as npt
 
 from simulation import Action, EventKind, Kind, MatchConfig, MatchState
 from simulation.abilities import missile
+from simulation.combat import siege
 from simulation.config import DT, TICKS_PER_SECOND
-from simulation.contracts import Hero, Records
+from simulation.contracts import Hero, Item, Records
+from simulation.items import cost, owns
 from simulation.lanes import BEND, lane_y, river_x
 from simulation.match import lane_centres
 from simulation.vision import sees, sees_place, sight
 from training.telemetry import STATS
 
-PROTOCOL = 10
+PROTOCOL = 11
 RIVER_SHOWN = 70  # how far the river is described, to both sides of the middle
 
 ABILITIES = {
@@ -22,6 +25,23 @@ ABILITIES = {
     Hero.BASTION: ("Quake", "Bulwark", "Avalanche", "Renew", "Wellspring", "Recall"),
     Hero.WILLOW: ("Snare", "Mend", "Wildbloom", "Renew", "Wellspring", "Recall"),
 }  # in the order of Action, from ABILITY_1 on
+# Names and effects for people. Prices and numbers come from the rules.
+ITEMS = {
+    Item.WINDSTEEL: ("Windsteel", "+{windsteel_damage:.0f} attack damage"),
+    Item.QUICKSTRING: ("Quickstring", "attacks {quickstring_speed:.0%} faster"),
+    Item.FARSIGHT: ("Farsight", "attacks reach {farsight_range:.0%} further"),
+    Item.BOOTS: ("Courier Boots", "+{boots_speed:g} walking speed"),
+    Item.PLATE: ("Highgate Plate", "takes {plate_cut:.0%} less damage"),
+    Item.BLOODROOT: (
+        "Bloodroot",
+        "+{bloodroot_hp:.0f} hp, heals by {bloodroot_drink:.0%} of its damage",
+    ),
+    Item.SPLINTER: (
+        "Nexus Splinter",
+        "abilities {splinter_power:.0%} stronger, {splinter_haste:.0%} sooner",
+    ),
+    Item.BREAKER: ("Breaker", "{breaker_bonus:.0%} more damage to buildings"),
+}
 WAITS = (
     *("ability_1_ready", "ability_2_ready", "ultimate_ready"),
     *("self_heal_ready", "area_heal_ready"),
@@ -34,7 +54,7 @@ SHOWN = (
     *("x", "y", "hp", "max_hp", "mana", "max_mana", "radius", "attack_range", "kind", "team"),
     *("hero", "level", "kills", "deaths", "spawned_at", "strong_until", "shield", "shield_until"),
     *("stunned_until", "rooted_until", "respawn_at", "recall_at", *WAITS),
-    *("ultimate_until", "ultimate_x", "ultimate_y"),
+    *("ultimate_until", "ultimate_x", "ultimate_y", "gold", "items", "cracked_until", "champion"),
 )
 HERO = int(Kind.HERO)
 KIND_NAMES = [kind.name.lower() for kind in Kind]
@@ -67,6 +87,17 @@ def welcome(live: Shown) -> Message:
         "time_limit": config.time_limit,
         "recall_time": config.recall_time,
         "ultimate_level": config.ultimate_level,
+        "mastery_level": config.mastery_level,
+        "item_slots": config.item_slots,
+        "shop": [
+            {
+                "item": item.name.lower(),
+                "name": name,
+                "cost": cost(item, live.match.rules),
+                "effect": effect.format_map(asdict(config)),
+            }
+            for item, (name, effect) in ITEMS.items()
+        ],
         "ultimates": {  # how wide and how long: for Bastion the blow, and the time in the air
             "kestrel": {"radius": config.lancefall_radius, "time": config.lancefall_time},
             "bastion": {"radius": config.avalanche_radius, "time": config.avalanche_time},
@@ -157,6 +188,10 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
                 else 0.0,
                 "stunned": seconds("stunned_until", slot),
                 "held": seconds("rooted_until", slot),  # by the feet: it can still fight
+                "cracked": seconds("cracked_until", slot),  # the next attack on it strikes harder
+                "items": [item.name.lower() for item in Item if owns(entities[slot], item)],
+                # How much an enemy can spend is nobody's business either.
+                "gold": int(column["gold"][slot]) if team in (None, teams[slot]) else None,
                 "back_in": seconds("respawn_at", slot),
                 "recall": seconds("recall_at", slot),  # until it is home, or 0
                 "abilities": [
@@ -166,12 +201,15 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
                 # The plans of the other team are nobody's business.
                 "doing": _doing(live, slot, ids) if team in (None, teams[slot]) else None,
             }
+        elif column["champion"][slot]:
+            shown["champion"] = True
         units.append(shown)
     return {
         "type": "snapshot",
         "tick": match.tick,
         "time": match.tick / TICKS_PER_SECOND,
         "outcome": match.outcome.name.lower(),
+        "siege": round(siege(rules, match.tick), 2),  # how much more buildings suffer by now
         "units": units,
         "hidden": hidden,  # enemy heroes somewhere out of sight: what the score would tell
         "lances": [
@@ -209,7 +247,7 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
                 "target": ids[target] if target >= 0 else -1,
                 "amount": amount,
             }
-            for kind, source, target, amount in match.events.tolist()
+            for kind, source, target, amount, _ in match.events.tolist()
             if seen(source) and seen(target)
         ],
     }
@@ -217,7 +255,7 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
 
 def _doing(live: Shown, slot: int, ids: list[int]) -> Message:
     move_x, move_y, _, _, action, target = live.commands[slot].item()
-    casts = action >= Action.ABILITY_1
+    casts = Action.ABILITY_1 <= action <= Action.RECALL
     names = ABILITIES[Hero(int(live.match.entities["hero"][slot]))]
     return {
         "action": names[action - Action.ABILITY_1] if casts else Action(action).name.lower(),

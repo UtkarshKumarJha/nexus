@@ -15,9 +15,12 @@ import math
 import numpy as np
 from numba import njit
 
-from simulation.combat import Hits, Log, emit, gap, hit
+from simulation.combat import Hits, gap, hit
 from simulation.config import DT
 from simulation.contracts import Action, EventKind, Hero, Kind, Records
+from simulation.events import Log, emit
+from simulation.fractures import crack
+from simulation.items import haste, power
 from simulation.movement import at_home
 
 
@@ -122,6 +125,9 @@ def cast(
         return
     x, y = command["aim_x"] / max(far, 1e-300), command["aim_y"] / max(far, 1e-300)
     mana, cooldown = price(hero, action, rules)
+    cooldown = haste(me, cooldown, rules)
+    if action == Action.ULTIMATE and has_mastered(me, rules):
+        cooldown = round(cooldown * rules["mastery_haste"])
     me["mana"] -= mana
     emit(log, EventKind.CAST, slot, -1, float(action))
     if action == Action.ABILITY_1:
@@ -129,8 +135,9 @@ def cast(
         me["locked_until"] = tick + 1 + rules["attack_lock"]
         if hero == Hero.BASTION:
             reach = me["radius"] + rules["quake_radius"]
-            amount, stun = rules["quake_damage"] + growth(me, rules), rules["quake_stun"]
-            strike(entities, hits, log, rules, tick, slot, me["x"], me["y"], reach, amount, stun, 0)
+            amount, stun = strength(me, rules["quake_damage"], rules), rules["quake_stun"]
+            known = entities, hits, log, rules, tick, slot
+            strike(*known, me["x"], me["y"], reach, amount, stun, 0, action)
         else:
             shot = projectiles[slot]
             shot["x"], shot["y"] = me["x"], me["y"]
@@ -142,7 +149,7 @@ def cast(
             me["shield_until"] = tick + 1 + rules["bulwark_time"]
         elif hero == Hero.WILLOW:
             best = weakest_ally(entities, rules, slot)
-            heal(entities, log, slot, best, rules["mend_amount"] + growth(me, rules))
+            heal(entities, log, slot, best, strength(me, rules["mend_amount"], rules))
         else:
             dash(me, x, y, rules["slipstep_distance"], rules["slipstep_time"], tick)
             # A hero has only one Lance in the air: the next one waits until the last has landed.
@@ -213,11 +220,13 @@ def strike(
     amount: float,
     stun: int,
     root: int,
+    action: int,
 ) -> None:
     """Hurt every enemy in a circle, and hold it for so many ticks."""
     for other in range(len(entities)):
         if can_be_struck(entities, slot, other) and touches(entities[other], x, y, radius):
-            hit(entities, hits, log, rules, tick, slot, other, amount)
+            hit(entities, hits, log, rules, tick, slot, other, amount, action)
+            crack(entities, rules, tick, slot, other)
             hits[2][other] = max(hits[2][other], stun)
             hits[3][other] = max(hits[3][other], root)
 
@@ -271,9 +280,21 @@ def weakest_ally(entities: Records, rules: np.void, slot: int) -> int:
 
 
 @njit(cache=True)
-def growth(me: np.void, rules: np.void) -> float:
-    """What levels add to an ability."""
-    return float((me["level"] - 1) * rules["ability_per_level"])
+def strength(me: np.void, amount: float, rules: np.void) -> float:
+    """The damage or healing of an ability, with what levels and items add to it."""
+    return float((amount + (me["level"] - 1) * rules["ability_per_level"]) * power(me, rules))
+
+
+@njit(cache=True)
+def has_mastered(me: np.void, rules: np.void) -> bool:
+    """Whether its ultimate has reached its full strength."""
+    return bool(me["level"] >= rules["mastery_level"])
+
+
+@njit(cache=True)
+def ultimate_strength(me: np.void, amount: float, rules: np.void) -> float:
+    more = float(rules["mastery_power"]) if has_mastered(me, rules) else 0.0
+    return strength(me, amount, rules) * (1.0 + more)
 
 
 @njit(cache=True)
@@ -315,7 +336,8 @@ def fly(
         shot["left"] -= step
         if struck >= 0:
             shot["left"] = 0.0
-            amount = damage + growth(entities[owner], rules)
-            hit(entities, hits, log, rules, tick, owner, struck, amount)
+            amount = strength(entities[owner], damage, rules)
+            hit(entities, hits, log, rules, tick, owner, struck, amount, Action.ABILITY_1)
+            crack(entities, rules, tick, owner, struck)
             if kind == Hero.WILLOW:
                 hits[3][struck] = max(hits[3][struck], rules["snare_root"])

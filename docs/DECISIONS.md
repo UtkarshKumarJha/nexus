@@ -231,3 +231,27 @@ Decided by the owner on 2026-12-29. Until 0.11.28 the cloth of a hero took the c
 **Soldiers followed in 0.11.32,** also decided by the owner, on 2026-12-30. Both armies wear the same. Many of them stand in one heap, so the glow below each became a clear ring. Nothing in the client colours a body by its team any more.
 
 **Cost:** in a mirrored fight the two Kestrels look the same. If that turns out to be hard to read, the ring should become stronger, not the costume blue.
+
+## D-027 Items are bought with one more action, and nobody buys for you
+
+Decided on 2026-12-31. The owner asked for items and progression.
+
+- **One action, `BUY`, whose target is the item.** It fits the shape every policy already has: an action, then a target that is masked for that action. In a duel there are eight enemy rows, so there are eight items.
+- **Only at home or while dead,** so going home is a decision with a second reason, and nobody shops in a fight.
+- **What an item changes that every hero has** (damage, range, pace) is written into the hero once. The rest is asked for where it matters, with `owns`. Items cannot be sold, so nothing has to be undone.
+
+**What was not done:** buying automatically from a list, as some games offer. It would have been easier to learn, but then no agent could ever show which items are good. Bots do follow a list.
+
+**Events now say which action caused damage.** Until 0.11.33 a hit by Lance was recognised by its size, because no attack was as strong. With items that is no longer true.
+
+**Cost:** agents trained before 0.12.0 cannot play any more: they see fewer numbers and have fewer choices. Recordings of older versions are refused.
+
+## D-028 A match ends with a base: the siege
+
+Decided on 2026-12-31. The owner asked for matches that finish. Paying half for a win on time (0.11.4) made agents attack more, but teams still destroyed a base in fewer than 2% of matches. The reason was in the rules: equal waves cancel each other out in the middle, so a small lead and patience beat every risk.
+
+**Chosen:** buildings take more damage with every wave from a certain minute on, waves grow, and a champion leads the wave where a tower has fallen. Bots now finish 88% to 95% of their matches in the time limit. [All numbers](GAME_DESIGN.md#the-siege)
+
+**Alternatives:** growing waves alone changed little on the large map (10% of 5v5 matches), because both sides grow alike. Fewer hp for buildings would let a team that rushes one lane win in a minute. No time limit at all would let two careful teams play for ever, which no training run can afford.
+
+**Whether trained agents finish as well** is for their evaluation to show, `base_destroyed` in `training/evaluate.py`.

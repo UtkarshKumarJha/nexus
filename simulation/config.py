@@ -40,6 +40,7 @@ class UnitStats:
     attack_range: float = 0.0  # between the edges of the two bodies
     attack_period: float = 1.0
     bounty: float = 0.0  # experience for the heroes who are near when it dies
+    gold: float = 0.0  # for the hero who kills it, or for the whole team: see `items.py`
 
     def __post_init__(self) -> None:
         _require_sensible_numbers(self, tuple(f.name for f in fields(self)))
@@ -62,7 +63,7 @@ class MatchConfig:
 
     heroes_per_team: int = 1
     roster: tuple[str, ...] = ("kestrel",)  # who plays in each team, over and over
-    passives: int = 0  # 1 gives each hero its passive ability
+    passives: int = 1  # 0 takes each hero its passive ability
     jungle: int = 0  # 1 puts creatures between the lanes; needs 3 lanes
     lanes: int = 1  # or 3, which needs a map as wide as `three_lanes` makes it
     lane_gap: float = 14.0  # between the middles of neighbouring lanes
@@ -75,7 +76,7 @@ class MatchConfig:
     hero_spawn_x: float = 29.5  # behind the base
     tower_x: float = 15.0
     spawn_jitter: float = 1.0
-    time_limit: float = 300.0
+    time_limit: float = 480.0
 
     respawn_time: float = 20.0
     respawn_per_level: float = 2.0  # longer for every level after the first
@@ -84,14 +85,42 @@ class MatchConfig:
     fountain_radius: float = 3.0  # around the hero spawn
     fountain_rate: float = 0.3  # share of maximum hp and mana per second
 
-    max_level: int = 6
-    level_experience: float = (
-        100.0  # the first level costs this much, each later one this much more
-    )
+    max_level: int = 10
+    level_experience: float = 75.0  # the first level costs this much, each later one this much more
     experience_range: float = 10.0
     hp_per_level: float = 50.0
     damage_per_level: float = 5.0
     ability_per_level: float = 12.0  # more damage or healing
+
+    mastery_level: int = 6  # from here on an ultimate has its full strength
+    mastery_power: float = 0.25  # more damage or healing
+    mastery_haste: float = 0.75  # share of its cooldown that is left
+    fracture_time: float = 3.0
+    fracture_damage: float = 40.0
+    fracture_per_level: float = 5.0
+
+    start_gold: float = 300.0
+    gold_per_second: float = 2.0
+    gold_share: float = 0.4  # of what a kill pays, for teammates close by
+    item_slots: int = 4
+    windsteel_cost: float = 500.0
+    windsteel_damage: float = 30.0
+    quickstring_cost: float = 500.0
+    quickstring_speed: float = 0.25  # more attacks
+    farsight_cost: float = 400.0
+    farsight_range: float = 0.25  # further
+    boots_cost: float = 300.0
+    boots_speed: float = 0.5
+    plate_cost: float = 500.0
+    plate_cut: float = 0.15  # less damage
+    bloodroot_cost: float = 450.0
+    bloodroot_hp: float = 150.0
+    bloodroot_drink: float = 0.1  # of the damage to units
+    splinter_cost: float = 500.0
+    splinter_power: float = 0.25
+    splinter_haste: float = 0.2  # shorter cooldowns
+    breaker_cost: float = 450.0
+    breaker_bonus: float = 0.5  # more damage to towers and bases
 
     lance_damage: float = 130.0
     lance_speed: float = 14.0
@@ -172,6 +201,7 @@ class MatchConfig:
             attack_range=5.0,
             attack_period=1.0,
             bounty=100.0,
+            gold=150.0,
         )
     )
     bastion: UnitStats = field(
@@ -184,6 +214,7 @@ class MatchConfig:
             attack_range=1.3,
             attack_period=1.0,
             bounty=100.0,
+            gold=150.0,
         )
     )
     willow: UnitStats = field(
@@ -196,13 +227,19 @@ class MatchConfig:
             attack_range=5.5,
             attack_period=1.0,
             bounty=100.0,
+            gold=150.0,
         )
     )
     # Towers and bases have this many hp for each hero in a team. Both shoot, and reach further than
     # any hero: whoever attacks one without minions in front is shot.
     tower: UnitStats = field(
         default=UnitStats(
-            max_hp=1000.0, radius=1.0, attack_damage=120.0, attack_range=8.5, attack_period=1.0
+            max_hp=1000.0,
+            radius=1.0,
+            attack_damage=120.0,
+            attack_range=8.5,
+            attack_period=1.0,
+            gold=150.0,
         )
     )
     base: UnitStats = field(
@@ -215,6 +252,11 @@ class MatchConfig:
     wave_x: float = 22.0
     wave_lane: float = 1.6  # how far minions step aside to pass a tower
     minion_sight: float = 6.0
+    siege_from: float = 180.0  # from here on, buildings take more damage with every wave
+    siege_growth: float = 0.25
+    wave_growth: float = 0.08  # of the hp and damage of minions, more in every wave
+    champion_hp: float = 3.0  # times as much, once the enemy's tower in its lane has fallen
+    champion_damage: float = 3.0
     waves_at_once: int = 3  # room for this many full waves per team
     melee_per_wave: int = 3
     ranged_per_wave: int = 1
@@ -226,6 +268,7 @@ class MatchConfig:
             attack_damage=12.0,
             attack_range=0.4,
             bounty=30.0,
+            gold=20.0,
         )
     )
     ranged: UnitStats = field(
@@ -236,6 +279,7 @@ class MatchConfig:
             attack_damage=20.0,
             attack_range=4.0,
             bounty=40.0,
+            gold=25.0,
         )
     )
 
@@ -247,6 +291,7 @@ class MatchConfig:
             attack_damage=35.0,
             attack_range=0.5,
             bounty=80.0,
+            gold=60.0,
         )
     )
     warden: UnitStats = field(
@@ -257,6 +302,7 @@ class MatchConfig:
             attack_damage=90.0,
             attack_range=1.0,
             bounty=200.0,
+            gold=100.0,
         )
     )
     camp_x: float = 11.0  # the Wardens live in the river; everyone halfway between two lanes
@@ -280,10 +326,13 @@ class MatchConfig:
             raise ValueError("time_limit must be at least one tick")
         if self.max_level < 1 or self.level_experience == 0.0:
             raise ValueError("max_level and level_experience must be positive")
-        if self.lance_range > self.lance_speed * self.lance_cooldown:
+        soonest = 1.0 - self.splinter_haste
+        if self.lance_range > self.lance_speed * self.lance_cooldown * soonest:
             raise ValueError("a Lance must land before the next one is ready")
-        if self.snare_range > self.snare_speed * self.snare_cooldown:
+        if self.snare_range > self.snare_speed * self.snare_cooldown * soonest:
             raise ValueError("a Snare must land before the next one is ready")
+        if self.item_slots < 0 or not (self.splinter_haste < 1.0 and self.plate_cut <= 1.0):
+            raise ValueError("items need slots, and shares below 1")
         for name in ("slipstep_time", "avalanche_time", "ultimate_pulse", "recall_time"):
             if to_ticks(getattr(self, name)) < 1:
                 raise ValueError(f"{name} must be at least one tick")
@@ -306,7 +355,7 @@ class MatchConfig:
             raise ValueError("fog must be 0 or 1")
         heroes = [self.stats_of(name) for name in HEROES]
         reach = max(self.lance_range, self.snare_range, self.lancefall_range, self.avalanche_range)
-        reach = max(reach, *(hero.attack_range for hero in heroes))
+        reach = max(reach, *(hero.attack_range * (1.0 + self.farsight_range) for hero in heroes))
         reach += max(hero.radius for hero in heroes)
         if self.hero_sight < reach + max(self.base.radius, self.warden.radius):
             raise ValueError("a hero must see everything that it can hit")
@@ -352,7 +401,6 @@ def three_lanes(heroes_per_team: int = 5) -> MatchConfig:
         lanes=3,
         jungle=1,
         fog=1,
-        passives=1,
         roster=TEAM,
         half_length=43.0,
         half_width=22.0,
@@ -360,7 +408,9 @@ def three_lanes(heroes_per_team: int = 5) -> MatchConfig:
         hero_spawn_x=39.5,
         tower_x=20.0,
         wave_x=32.0,
-        time_limit=600.0,
+        time_limit=720.0,
+        siege_from=240.0,
+        siege_growth=0.35,
     )
 
 
@@ -374,10 +424,12 @@ DURATIONS = frozenset(
         "respawn_per_level",
         "attack_lock",
         "wave_interval",
+        "siege_from",
         "camp_respawn",
         "warden_first",
         "warden_respawn",
         "blessing_time",
+        "fracture_time",
         "lance_cooldown",
         "slipstep_time",
         "slipstep_cooldown",

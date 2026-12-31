@@ -1,8 +1,9 @@
 """What one hero can choose, which choices are possible now, and what they mean for the game.
 
 A decision has three parts: a direction to walk, an action, and a target for that action. The target
-is a row of the enemy units in the observation. Masks remove what cannot work: what the rules
-forbid, and a Lance at someone beyond its range. They never remove what is merely a bad idea.
+is a row of the enemy units in the observation, or for BUY the number of the item. Masks remove what
+cannot work: what the rules forbid, and a Lance at someone beyond its range. They never remove what
+is merely a bad idea.
 
 With one exception: whoever has chosen Recall sees it through, unless it is hit. An agent that tries
 things out would otherwise have to stand still by chance fifteen times in a row to come home once.
@@ -25,7 +26,8 @@ from simulation.abilities import (
 )
 from simulation.combat import can_attack, gap
 from simulation.config import DECISION_TICKS
-from simulation.contracts import Action, Hero, Records
+from simulation.contracts import ITEMS, Action, Hero, Records
+from simulation.items import can_buy
 from simulation.movement import side
 
 type Flags = npt.NDArray[np.bool_]
@@ -64,8 +66,12 @@ def find_masks(
     moves[:], actions[:], targets[:, :] = False, False, False
     moves[0] = actions[Action.NONE] = True
     me, deadline = entities[slot], tick + DECISION_TICKS
-    if me["hp"] <= 0.0 or me["recall_at"] > 0:
-        targets[:, 0] = True
+    for item in range(ITEMS):
+        targets[Action.BUY, item] = me["recall_at"] == 0 and can_buy(me, item, rules)
+    actions[Action.BUY] = targets[Action.BUY].any()
+    stunned = me["stunned_until"] >= deadline  # longer than an order is held
+    if me["hp"] <= 0.0 or me["recall_at"] > 0 or stunned:
+        fill_empty(targets)
         return
     moves[:] = True
     hero = me["hero"]
@@ -93,9 +99,15 @@ def find_masks(
             useful = heals(entities, rules, slot, action)
         actions[action] = useful and is_ready(me, action, rules, deadline - 1)
     actions[Action.RECALL] = can_recall(me, rules, tick)
+    fill_empty(targets)
+
+
+@njit(cache=True)
+def fill_empty(targets: Flags) -> None:
+    """Allow row 0 where there is nothing to choose: there is no target, or the action is off."""
     for action in range(len(targets)):
         if not targets[action].any():
-            targets[action, 0] = True  # nothing to choose: there is no target, or the mask is off
+            targets[action, 0] = True
 
 
 @njit(cache=True)
@@ -138,6 +150,8 @@ def give_order(
         command["aim_x"], command["aim_y"] = command["move_x"], command["move_y"]
     elif action == Action.RECALL:
         command["move_x"], command["move_y"] = 0.0, 0.0
+    elif action == Action.BUY:
+        command["target"] = target
     elif takes_target(me["hero"], action):
         other = enemies[target]
         if other < 0:
@@ -161,6 +175,8 @@ def read_order(
     """The reverse of `give_order`: the possible decision that comes closest to a bot's command."""
     me = entities[slot]
     decision[:] = 0
+    if command["action"] == Action.BUY and targets[Action.BUY, command["target"]]:
+        decision[1], decision[2] = Action.BUY, command["target"]
     if me["hp"] <= 0.0:
         return
     forward = -side(me)

@@ -79,7 +79,7 @@ def test_matches_after_the_first_are_different_but_follow_from_the_seed() -> Non
     assert one[0] != one[1]
 
 
-@pytest.mark.parametrize("bad", [[9, 0, 0], [0, 8, 0], [0, 0, 8], [-1, 0, 0], [0, 0], None])
+@pytest.mark.parametrize("bad", [[9, 0, 0], [0, 9, 0], [0, 0, 8], [-1, 0, 0], [0, 0], None])
 def test_choices_outside_the_action_space_are_refused(bad: Any) -> None:
     env = NexusLane()
     env.reset(seed=0)

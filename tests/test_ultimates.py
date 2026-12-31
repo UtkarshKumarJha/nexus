@@ -9,9 +9,9 @@ from simulation import COMMAND, Action, EventKind, MatchConfig, MatchState, new_
 from tests.helpers import BLUE_HERO, RED_HERO, Order, order, place, play, position
 
 
-def duel(hero: str) -> MatchState:
+def duel(hero: str, config: MatchConfig | None = None) -> MatchState:
     """Two of this hero at the third level in the open middle, 6 units apart."""
-    match = new_match(replace(MatchConfig(roster=(hero,)), waves_at_once=0), seed=0)
+    match = new_match(replace(config or MatchConfig(), roster=(hero,), waves_at_once=0), seed=0)
     match.entities["level"][:2] = 3
     place(match, BLUE_HERO, -3.0, 0.0)
     place(match, RED_HERO, 3.0, 0.0)
@@ -39,7 +39,7 @@ def test_an_ultimate_needs_its_level_and_waits_for_its_cooldown(hero: str) -> No
     match.entities["level"][BLUE_HERO] = 3
     mana = float(match.entities["mana"][BLUE_HERO])
     events = play(match, 1, ultimate(6, 0))[0]
-    assert events[0].tolist() == (EventKind.CAST, BLUE_HERO, -1, Action.ULTIMATE)
+    assert events[0].tolist() == (EventKind.CAST, BLUE_HERO, -1, Action.ULTIMATE, 0)
     assert match.entities["mana"][BLUE_HERO] <= mana - 100.0
     log = play(match, 30 * 20, ultimate(6, 0))
     assert not any((e["kind"][e["source"] == BLUE_HERO] == EventKind.CAST).any() for e in log)
@@ -94,9 +94,9 @@ def test_avalanche_is_refused_while_rooted_and_ends_with_death() -> None:
 
 
 def test_wildbloom_roots_enemies_first_and_then_heals_only_friends_inside() -> None:
-    config = MatchConfig()
+    config = MatchConfig(passives=0)  # she would heal by standing there, too
     healing = config.wildbloom_amount + 2 * config.ability_per_level
-    match = duel("willow")
+    match = duel("willow", config)
     units = match.entities
     units["hp"][:2] = 100.0, 400.0
     place(match, RED_HERO, 0.0, 0.0)

@@ -7,6 +7,7 @@ from numba import njit
 from environment.rewards import is_lance_hit
 from simulation.combat import gap, is_building
 from simulation.contracts import NEUTRAL, Action, EventKind, Hero, Kind, Records
+from simulation.items import owned
 from simulation.movement import at_home
 
 STATS = (
@@ -37,6 +38,10 @@ STATS = (
     "tower_damage_taken",  # and from the base
     "ticks",
     "level",  # at the end
+    "gold",  # earned by kills
+    "items",  # at the end
+    "fractures",  # attacks that struck where an ability had just hit
+    "shared_fractures",  # where it was the ability of a teammate
 )
 (
     HERO,
@@ -66,6 +71,10 @@ STATS = (
     TOWER_FIRE,
     TICKS,
     LEVEL,
+    GOLD,
+    ITEMS,
+    FRACTURES,
+    SHARED_FRACTURES,
 ) = range(len(STATS))
 CLOSE = 8.0  # between two bodies: about as far as a hero can strike
 
@@ -95,6 +104,11 @@ def record(
             stats[source, column] += 1.0
         elif event["kind"] == EventKind.RECALL:
             stats[source, CAME_HOME] += 1.0
+        elif event["kind"] == EventKind.GOLD:
+            stats[target, GOLD] += event["amount"]
+        elif event["kind"] == EventKind.FRACTURE:
+            stats[source, FRACTURES] += 1.0
+            stats[source, SHARED_FRACTURES] += entities[target]["cracked_by"] != source
         elif event["kind"] == EventKind.HEAL:
             stats[source, HEALING] += event["amount"] if target < seats else 0.0
             cast = events[i - 1]  # Renew heals right after it was cast
@@ -107,7 +121,7 @@ def record(
             if entities[target]["team"] == NEUTRAL:
                 column = CREATURE
             stats[source, column] += event["amount"]
-            if is_lance_hit(entities, event, rules):
+            if is_lance_hit(entities, event):
                 stats[source, HITS] += 1.0
         elif event["kind"] == EventKind.DAMAGE and target < seats:
             if is_building(entities[source]):
@@ -123,7 +137,7 @@ def record(
     for seat in range(seats):
         hero, command = entities[seat], commands[seat]
         stats[seat, TICKS] += 1.0
-        stats[seat, LEVEL] = hero["level"]
+        stats[seat, LEVEL], stats[seat, ITEMS] = hero["level"], owned(hero)
         if hero["hp"] <= 0.0:
             continue
         still = command["move_x"] == 0.0 and command["move_y"] == 0.0

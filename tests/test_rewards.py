@@ -37,7 +37,6 @@ from environment.rewards import (
 from simulation import (
     COMMAND,
     DECISION_TICKS,
-    EVENT,
     Action,
     EventKind,
     Kind,
@@ -58,6 +57,7 @@ from tests.helpers import (
     STAY,
     Order,
     lance,
+    made_up,
     place,
     play,
     slipstep,
@@ -93,7 +93,7 @@ def test_each_hint_reacts_only_to_its_own_unit(
 
 
 def test_experience_counts_before_it_makes_a_level(match: MatchState) -> None:
-    match.entities["experience"][0] = 50.0  # half of the way to level 2
+    match.entities["experience"][0] = match.config.level_experience / 2  # of the way to level 2
     assert score(match)["levels"] == pytest.approx(0.5 * WEIGHTS[4])
 
 
@@ -101,7 +101,7 @@ def test_a_hero_answers_for_itself_and_everyone_for_the_buildings() -> None:
     match = new_match(MatchConfig(heroes_per_team=2), 0)
     units = match.entities
     units["hp"][0], units["deaths"][2], units["level"][1] = 300.0, 1, 3  # two blue, one red hero
-    units["experience"][1] = 300.0  # as much as level 3 takes
+    units["experience"][1] = 3 * match.config.level_experience  # as much as level 3 takes
     units["hp"][5] = 1000.0  # half of red's tower
     own = [score(match, slot) for slot in range(4)]
     assert [round(hero["hero_hp"], 4) for hero in own] == [-0.025, 0.0125, 0.0, 0.0125]
@@ -177,7 +177,7 @@ def earn(
 ) -> np.ndarray:
     """What each hero gets for these events, in points. Shape: hero, achievement."""
     earned = np.zeros((2 * match.config.heroes_per_team, len(ACHIEVEMENTS)))
-    points(match.entities, np.array(list(events), EVENT), len(events), losses, earned)
+    points(match.entities, made_up(*events), len(events), losses, earned)
     return earned / POINT
 
 
@@ -223,7 +223,7 @@ class Pairs:
     def play(self, tick: int, *events: tuple[EventKind, int, int, float]) -> list[list[float]]:
         """What the heroes earn, and what they lose for themselves, in points."""
         earned, own = np.zeros((2, 4, len(ACHIEVEMENTS)))
-        log = np.array(list(events), EVENT)
+        log = made_up(*events)
         seen = self.hurt, self.assists
         teamwork(self.units, log, len(log), tick, *seen, earned, own, self.share)
         return [(paid.sum(axis=1) / POINT).round(6).tolist() for paid in (earned, own)]
@@ -305,7 +305,7 @@ def test_hitting_a_building_pays_more_than_its_fire_costs(lane: MatchState, buil
         (EventKind.DAMAGE, BLUE_HERO, building, units["attack_damage"][BLUE_HERO]),
         (EventKind.DAMAGE, building, BLUE_HERO, units["attack_damage"][building]),
     ]
-    pushing(units, np.array(second, EVENT), 2, earned)
+    pushing(units, made_up(*second), 2, earned)
     assert earned[BLUE_HERO].sum() > 0.0
 
 
@@ -323,7 +323,7 @@ def test_pushing_pays_for_tower_damage_and_costs_what_the_tower_does(lane: Match
         ((EventKind.DAMAGE, RED_BASE, BLUE_HERO, 120.0), -0.5),
     ):
         earned = np.zeros((2, len(ACHIEVEMENTS)))
-        pushing(units, np.array([event], EVENT), 1, earned)
+        pushing(units, made_up(event), 1, earned)
         assert (earned.sum(axis=1) / POINT).tolist() == pytest.approx([expected, 0.0]), event
 
 
@@ -370,7 +370,7 @@ def test_wise_minions_at_the_tower_cost_what_hurting_them_wins_back() -> None:
     debts = np.zeros(len(units))
 
     def play(x: float, hp: float, *events: tuple[EventKind, int, int, float]) -> list[float]:
-        own, log = np.zeros((4, len(ACHIEVEMENTS))), np.array(list(events), EVENT)
+        own, log = np.zeros((4, len(ACHIEVEMENTS))), made_up(*events)
         units["x"][minion], units["hp"][minion] = x, hp
         defending(units, log, len(log), debts, own)
         return (own.sum(axis=1) / POINT / INVADER).round(6).tolist()
@@ -385,7 +385,7 @@ def test_wise_minions_at_the_tower_cost_what_hurting_them_wins_back() -> None:
 
 
 def test_wise_odds_of_two_against_one() -> None:
-    team, log = Pairs(), np.array([(EventKind.DEATH, 0, 1, 0.0)], EVENT)
+    team, log = Pairs(), made_up((EventKind.DEATH, 0, 1, 0.0))
     team.hurt[1, [0, 2]] = 99
 
     def play() -> list[list[float]]:
@@ -402,7 +402,7 @@ def test_wise_odds_of_two_against_one() -> None:
 def test_wise_weak_heroes_waste_and_refills() -> None:
     match = pair_match()
     units, rules = match.entities, match.rules
-    hit = np.array([(EventKind.DAMAGE, 0, 1, 60.0)], EVENT)
+    hit = made_up((EventKind.DAMAGE, 0, 1, 60.0))
     paid = []
     for hp in (500.0, 200.0, 50.0):  # after the blow
         units["hp"][1], earned = hp, np.zeros((4, len(ACHIEVEMENTS)))
@@ -412,7 +412,7 @@ def test_wise_weak_heroes_waste_and_refills() -> None:
 
     def lost(action: Action, *more: tuple[EventKind, int, int, float]) -> float:
         own = np.zeros((4, len(ACHIEVEMENTS)))
-        log = np.array([(EventKind.CAST, 0, -1, float(action)), *more], EVENT)
+        log = made_up((EventKind.CAST, 0, -1, float(action)), *more)
         thrift(units, log, len(log), rules, own)
         return float(-own[0].sum() / POINT)
 

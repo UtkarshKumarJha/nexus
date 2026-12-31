@@ -13,7 +13,8 @@ from numba import njit
 from simulation.abilities import is_friend, is_ready, missile, touches, weakest_ally
 from simulation.combat import can_attack, gap, is_building
 from simulation.config import DT
-from simulation.contracts import NEUTRAL, Action, Hero, Kind, Records
+from simulation.contracts import ITEMS, NEUTRAL, Action, Hero, Item, Kind, Records
+from simulation.items import can_buy, owns
 from simulation.lanes import lane_centre, lane_y, nearest_lane, river_x
 from simulation.movement import at_home, side
 from simulation.vision import sees
@@ -36,6 +37,12 @@ CALM = 4.0  # recall only if every enemy is this much further away than it can s
 FAR_SHOT = 3.0  # whoever strikes further than this fights from a distance
 STAND_OFF = 1.5  # an enemy hero this much closer than it has to be is too close
 CAUGHT = 2.0  # as near as this, steps are not enough to get away
+# What each hero buys, in this order.
+WISHES = (
+    (Item.BOOTS, Item.WINDSTEEL, Item.QUICKSTRING, Item.BREAKER),
+    (Item.BOOTS, Item.PLATE, Item.BLOODROOT, Item.WINDSTEEL),
+    (Item.BOOTS, Item.SPLINTER, Item.FARSIGHT, Item.PLATE),
+)
 
 
 @njit(cache=True)
@@ -99,6 +106,8 @@ def random(
     ]
     target = enemies[int(noise(seed, tick, slot, 0) * len(enemies))]
     action = int(noise(seed, tick, slot, 1) * ACTIONS)
+    if action == Action.BUY:
+        target %= ITEMS
     move = noise(seed, tick, slot, 2) * 2.0 * math.pi
     aim = noise(seed, tick, slot, 3) * 2.0 * math.pi
     order(command, math.cos(move), math.sin(move), action, target, math.cos(aim), math.sin(aim))
@@ -117,6 +126,17 @@ def pusher(
     push(entities, rules, tick, slot, seed, command)
     walk_around_base(entities[slot], rules, command)
     leave_lancefall(entities, rules, tick, slot, command)
+    shop(entities[slot], rules, command)
+
+
+@njit(cache=True)
+def shop(me: np.void, rules: np.void, command: np.void) -> None:
+    """Buy the next item of the list as soon as there is gold for it."""
+    for item in WISHES[me["hero"]]:
+        if not owns(me, item):
+            if can_buy(me, item, rules):
+                command["action"], command["target"] = Action.BUY, item
+            return
 
 
 @njit(cache=True)
@@ -203,6 +223,8 @@ def leave_lancefall(
                 x = side(me)
             away = 1.0 / math.sqrt(x * x + y * y)
             command["move_x"], command["move_y"] = x * away, y * away
+            if command["action"] == Action.RECALL:  # which walking would break
+                command["action"] = Action.NONE
 
 
 @njit(cache=True)

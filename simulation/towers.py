@@ -4,8 +4,9 @@ import numpy as np
 import numpy.typing as npt
 from numba import njit
 
-from simulation.combat import Log, can_attack, is_building
+from simulation.combat import can_attack, is_building
 from simulation.contracts import NEUTRAL, EventKind, Kind, Records
+from simulation.events import Log
 
 
 @njit(cache=True)

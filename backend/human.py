@@ -13,9 +13,13 @@ from agents.scripted import best_target, walk_over_bridge
 from environment.seat import Seat
 from simulation import Action, MatchState
 from simulation.combat import can_attack
+from simulation.contracts import Item
 
 ARRIVED = 0.2  # near enough to a clicked point
-ABILITIES = {action.name.lower(): action for action in Action if action >= Action.ABILITY_1}
+ABILITIES = {
+    action.name.lower(): action for action in Action if Action.ABILITY_1 <= action <= Action.RECALL
+}
+ITEMS = {item.name.lower(): item for item in Item}
 
 
 class OrderError(ValueError):
@@ -34,6 +38,7 @@ class Human:
         self._target = -1  # an entity slot
         self._spawned_at = 0  # tells whether the slot still holds the same minion
         self._cast: tuple[Action, float, float] | None = None
+        self._buys: Item | None = None
 
     def order(self, match: MatchState, message: dict[str, Any]) -> None:
         """Take an order from a client. Anything malformed raises and changes nothing."""
@@ -49,6 +54,11 @@ class Human:
             self._cast = (ABILITIES[kind], *_point(message))
             if self._cast[0] == Action.RECALL:  # whoever still wants to go somewhere breaks it
                 self._walk_to, self._target = None, -1
+        elif kind == "buy":
+            item = message.get("item")
+            if not isinstance(item, str) or item not in ITEMS:
+                raise OrderError("item must be the name of one")
+            self._buys = ITEMS[item]
         else:
             raise OrderError(f"unknown order: {kind!r}")
 
@@ -56,6 +66,9 @@ class Human:
         units, me = match.entities, match.entities[seat.slot]
         command["move_x"] = command["move_y"] = command["aim_x"] = command["aim_y"] = 0.0
         command["action"], command["target"] = Action.NONE, -1
+        if self._buys is not None:  # the rules refuse it if it cannot be bought now
+            command["action"], command["target"], self._buys = Action.BUY, self._buys, None
+            return
         if me["hp"] <= 0.0:
             self.forget()
             return

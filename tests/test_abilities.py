@@ -33,8 +33,9 @@ def test_lance_flies_and_hits_the_enemy_hero_once(arena: MatchState) -> None:
         if event["kind"] == EventKind.DAMAGE
     ]
     # 6 units minus both radii is 5.2 units, at 0.7 per tick: contact during the 8th step.
-    assert hits == [(7, EventKind.DAMAGE, BLUE_HERO, RED_HERO, config.lance_damage)]
-    assert log[0][0].tolist() == (EventKind.CAST, BLUE_HERO, -1, Action.ABILITY_1)
+    lance_hit = (BLUE_HERO, RED_HERO, config.lance_damage, Action.ABILITY_1)
+    assert hits == [(7, EventKind.DAMAGE, *lance_hit)]
+    assert log[0][0].tolist() == (EventKind.CAST, BLUE_HERO, -1, Action.ABILITY_1, 0)
     assert arena.entities["hp"][RED_HERO] == config.hero.max_hp - config.lance_damage
 
 

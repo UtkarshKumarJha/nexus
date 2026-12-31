@@ -1,7 +1,16 @@
 import numpy as np
 import pytest
 
-from simulation import TICKS_PER_SECOND, Action, EventKind, MatchState, Outcome, step
+from simulation import (
+    TICKS_PER_SECOND,
+    Action,
+    EventKind,
+    MatchConfig,
+    MatchState,
+    Outcome,
+    new_match,
+    step,
+)
 from tests.helpers import (
     BLUE_BASE,
     BLUE_HERO,
@@ -32,7 +41,7 @@ def test_attacks_land_once_per_period(duel: MatchState) -> None:
     assert hits == [0, 20, 40]
     first = log[0][0]
     damage = duel.config.hero.attack_damage
-    assert first.tolist() == (EventKind.DAMAGE, BLUE_HERO, RED_HERO, damage)
+    assert first.tolist() == (EventKind.DAMAGE, BLUE_HERO, RED_HERO, damage, Action.ATTACK)
     assert duel.entities["hp"][RED_HERO] == duel.config.hero.max_hp - 3 * damage
 
 
@@ -147,7 +156,8 @@ def test_mana_returns_slowly_everywhere_but_not_to_the_dead(duel: MatchState) ->
     )
 
 
-def test_a_hero_can_win_by_shooting_the_base(match: MatchState) -> None:
+def test_a_hero_can_win_by_shooting_the_base() -> None:
+    match = new_match(MatchConfig(waves_at_once=0, passives=0), seed=0)
     match.entities["hp"][RED_TOWER] = 0.0
     match.entities["attack_damage"][RED_BASE] = 0.0  # or it would win against a hero alone
     place(match, BLUE_HERO, 21.0, 0.0)
@@ -156,4 +166,4 @@ def test_a_hero_can_win_by_shooting_the_base(match: MatchState) -> None:
         step(match, orders(blue=attack(RED_BASE)))
     assert match.outcome is Outcome.BLUE_WIN
     hits = np.ceil(match.config.base.max_hp / match.config.hero.attack_damage)
-    assert match.tick == (hits - 1) * TICKS_PER_SECOND + 1
+    assert match.tick == (hits - 1) * TICKS_PER_SECOND + 1  # long before the siege

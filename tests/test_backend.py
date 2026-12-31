@@ -13,6 +13,7 @@ from backend.arena import MAX_BEHIND, SPEEDS, contest
 from backend.live import LiveMatch
 from backend.players import controller, learned
 from backend.protocol import PROTOCOL, snapshot, welcome
+from environment.actions import MOVES
 from simulation import DECISION_TICKS, Action, EventKind, Kind, MatchConfig, Outcome, state_hash
 from training.lane import Lane
 from training.vector import Matches, Player
@@ -33,11 +34,13 @@ def test_a_trained_agent_controls_a_hero() -> None:
     torch.manual_seed(0)
     policy = Lane(Matches([(Player.LEARNER, Player.IDLE)], seed=0)).new_policy(hidden=16)
     with torch.no_grad():
-        policy.actor[-1].get_parameter("bias")[1] = 1e4  # always walk forward
+        bias = policy.actor[-1].get_parameter("bias")
+        bias[1] = bias[len(MOVES)] = 1e4  # always walk forward, and never recall by chance
     for slot, forward in ((0, 1.0), (1, -1.0)):
         players = [controller("idle"), controller("idle")]
         players[slot] = learned(policy.player())
         shown = LiveMatch(("a", "b"), players, seed=0)
+        shown.match.entities["y"][slot] = 5.0  # its own base is not in the way there
         start = shown.match.entities["x"][slot]
         for _ in range(10 * DECISION_TICKS):
             shown.tick()
@@ -178,7 +181,7 @@ def test_spectators_see_what_heroes_are_doing_but_players_only_their_own_team() 
     names = ("pusher", "hunter")
     shown = LiveMatch(names, tuple(map(controller, names)), 0, MatchConfig(waves_at_once=0))
     shown.tick()
-    shown.commands["action"][0], shown.commands["target"][0] = Action.ATTACK, 1
+    shown.commands["action"][:2], shown.commands["target"][0] = (Action.ATTACK, Action.NONE), 1
     everything, mine = snapshot(shown), snapshot(shown, team=0)
     blue_doing, red_doing = (unit["doing"] for unit in everything["units"][:2])
     assert (blue_doing["action"], blue_doing["target"]) == ("attack", 1)

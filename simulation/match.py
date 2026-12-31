@@ -64,7 +64,7 @@ def new_match(config: MatchConfig, seed: int) -> MatchState:
     minions = config.waves_at_once * wave_size * config.lanes * len(Team)
     creatures = _creatures(config)
     entities = np.zeros(buildings_and_heroes + minions + len(creatures), ENTITY)
-    entities["target"] = -1
+    entities["target"] = entities["cracked_by"] = -1
     entities["kind"][buildings_and_heroes:] = Kind.MINION  # free slots until a wave spawns
     entities["team"][buildings_and_heroes:] = np.arange(minions + len(creatures)) % len(Team)
     entities[buildings_and_heroes + minions :] = creatures
@@ -77,6 +77,7 @@ def new_match(config: MatchConfig, seed: int) -> MatchState:
     entities["max_hp"][buildings] *= len(heroes)
     for i, hero in enumerate(heroes):
         entities["hero"][2 * i : 2 * i + 2] = HEROES[hero]
+        entities["gold"][2 * i : 2 * i + 2] = config.start_gold
     return MatchState(
         config,
         rules_record(config),
@@ -136,7 +137,9 @@ def _place(unit: np.void, kind: Kind, team: int, stats: UnitStats, x: float, y: 
     unit["mana"] = unit["max_mana"] = stats.max_mana
     unit["radius"], unit["move_speed"] = stats.radius, stats.move_speed
     unit["attack_damage"], unit["attack_range"] = stats.attack_damage, stats.attack_range
-    unit["attack_period"], unit["bounty"] = to_ticks(stats.attack_period), stats.bounty
+    unit["attack_period"] = to_ticks(stats.attack_period)
+    unit["bounty"], unit["prize"] = stats.bounty, stats.gold
+    unit["cracked_by"] = -1
     unit["level"] = 1 if kind == Kind.HERO else 0
 
 
