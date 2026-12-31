@@ -1,6 +1,6 @@
 extends SceneTree
 ## Checks what makes a blow felt: when it arrives, how it shakes the picture, who stops for it, the rim
-## of danger, and the buttons that have to wait.
+## of danger, and the buttons that have to wait. Also the evening that comes with the siege.
 ##
 ##   godot --headless --path godot_client -s res://tests/feel.gd -- FILE
 
@@ -76,6 +76,20 @@ func _run(main: Node) -> void:
 	_check("no mana", not main.hud.can(1) and main.hud.can(5))
 	main.orders.useless.emit(1)
 	_check("the button says so", main.hud._in_vain(hero) == 1 and main.sound.played.has("no"))
+
+	var arena: Backdrop = main.world._arena
+	var tower: Vector2 = arena._ruins.filter(func(spot: Vector2) -> bool: return spot.x < 0.0)[-1]
+	var shine := func() -> float:
+		var picture := arena._lit()
+		return picture.get_pixelv(Vector2i(Backdrop.on_picture(Vector3(tower.x, 0, tower.y)) * Vector2(picture.get_size()))).b
+	var before: float = shine.call()
+	_check("the crystal of a tower shines", before > 0.5)
+	arena._set_fallen(1.0, arena._ruins.find(tower))
+	_check("until it falls", shine.call() < before - 0.4)
+	_check("it is day", main.world._dusk == 0.0)
+	main.world._siege = 2.0
+	await create_timer(0.3).timeout
+	_check("the siege brings the evening", main.world._dusk > 0.0 and main.world._dusk < 0.1)
 
 	print("blows are felt" if wrong.is_empty() else "wrong: %s" % ", ".join(wrong))
 	quit()

@@ -24,6 +24,7 @@ const LEAP := 3.4  ## the highest point of an Avalanche
 const SCENE := 9.0  ## heroes this close to each other are in the same scene
 const WATCHERS := ["hero", "camp", "warden"]
 const WATCHES := 11.0  ## how far away a hero draws the eyes of others
+const SUNLIGHT := 0.95
 const HOLDS := 0.075  ## seconds that a heavy blow stops both heroes
 const FLIGHT := 1.0  ## seconds that the camera has to reach a nexus before it bursts
 const STAYS := 4.0  ## seconds that the camera stays with a scene at least
@@ -59,6 +60,8 @@ var _gap := 0.05  ## seconds of the match from `before` to `units`
 var _star := -1  ## the hero whose scene the camera shows
 var _stayed := 0.0  ## seconds that it has shown it
 var _focus := Vector3.ZERO
+var _siege := 1.0  ## how much more buildings suffer by now
+var _dusk := -1.0  ## the hour that is shown, see hour.gdshaderinc, or -1 before the first picture
 var _distance := 0.0
 var _zoom := 1.0
 var _pointer := Vector2.ZERO  ## the mouse, in window coordinates
@@ -79,7 +82,7 @@ func _ready() -> void:
 func _shine() -> void:
 	sun.look_at_from_position(Backdrop.TO_SUN, Vector3.ZERO)
 	sun.light_color = Color("ffedcb")
-	sun.light_energy = 0.95
+	sun.light_energy = SUNLIGHT
 
 
 func _sky() -> WorldEnvironment:
@@ -102,6 +105,8 @@ func start(welcome: Dictionary) -> void:
 		_arena = Backdrop.new(map)
 		add_child(_arena)
 		_distance = 0.0
+	_dusk = -1.0
+	_siege = 1.0
 	_shown_at = 0.0
 	_clock = 0.0
 	_lost = Vector2.INF
@@ -163,6 +168,7 @@ func _turn_to(snapshot: Dictionary) -> void:
 	for lance: Dictionary in lances:
 		lance.hero = known(int(lance.id)).get("hero", "kestrel")
 	ultimates = snapshot.ultimates
+	_siege = snapshot.siege
 	_winner = {"blue_win": 0, "red_win": 1}.get(snapshot.outcome, -1)
 	if snapshot.time > _shown_at:
 		_gap = snapshot.time - _shown_at
@@ -214,6 +220,16 @@ func _react(event: Dictionary) -> void:
 					_arena.ruin(Vector2(target.x, target.y), 0.7 / maxf(speed, 1.0))
 				victim.fall(speed)
 	happened.emit(event, source, target)
+
+
+## The siege brings the evening: the sun is low after two waves of it and gone after six.
+func _show_hour(delta: float) -> void:
+	var wanted := 1.0 - exp(-1.3 * (_siege - 1.0))
+	if wanted == _dusk or units.is_empty():
+		return
+	_dusk = wanted if _dusk < 0.0 else move_toward(_dusk, wanted, 0.03 * maxf(speed, 1.0) * delta)
+	sun.light_energy = SUNLIGHT * (1.0 - 0.7 * _dusk)
+	_arena.tell_hour(_dusk)
 
 
 ## A blow arrives.
@@ -320,6 +336,7 @@ func _process(delta: float) -> void:
 	if map.is_empty():
 		return
 	_move_clock(delta)
+	_show_hour(delta)
 	_show_figures(delta)
 	effects.show_missiles(lances, _clock - _shown_at)
 	effects.show_places(ultimates, units)

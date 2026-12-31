@@ -96,6 +96,7 @@ var _bored := 0.0  ## seconds until it looks elsewhere
 var _wind := 0.0  ## that pulls at its cape
 var _hit := 0.0
 var _sting := 1.0  ## how bright the last blow made it
+var _second := false  ## the last attack was the other one of two
 var _holds := 0.0  ## seconds that a heavy blow still stops it
 var _blow := Vector2.ZERO  ## the way of the last one
 var _shove := Vector2.ZERO  ## how far blows have pushed the body, which swings back
@@ -445,9 +446,15 @@ func hit(along := Vector2.ZERO, share := 0.0) -> void:
 		_motion.flinch()
 
 
+## Whether its next attack is the second one of two, which goes the other way.
+func swings_back() -> bool:
+	return not _second and _motion and _motion.has_animation("attack_2")
+
+
 func attack(at: Vector2) -> void:
 	if _motion:
-		_act("attack", at)
+		_second = swings_back()
+		_act("attack_2" if _second else "attack", at)
 
 
 func cast(ability: int, at: Vector2) -> void:

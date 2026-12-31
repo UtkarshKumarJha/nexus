@@ -16,7 +16,7 @@ void fragment() {
 	if (max(fallen, worn) > 0.0 && inside == clamp(inside, 0.0, 1.0)) {
 		vec4 rubble = textureGrad(ruins, spot, right, down);
 		if (worn > 0.15) ALBEDO = battered(ALBEDO, UV * size, rubble.a * smoothstep(0.3, 1.3, high));
-		ALBEDO = mix(ALBEDO, rubble.rgb, rubble.a * fallen);
+		ALBEDO = mix(ALBEDO, at_this_hour(rubble.rgb, 0.7, texture(lamps, UV).rgb, NIGHT_LAND), rubble.a * fallen);
 		high *= 1.0 - rubble.a * fallen;
 	}
 #endif

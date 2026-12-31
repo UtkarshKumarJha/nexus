@@ -365,6 +365,101 @@ class Film:
 # ------------------------------------------------------------------------------------------- file
 
 
+class Store:
+    """The numbers of a model file, one field after the other."""
+
+    def __init__(self) -> None:
+        self.out, self.views, self.accessors = bytearray(), [], []
+
+    def __call__(self, values: Array, shape: str, limits: bool = False) -> int:
+        out = self.out
+        out.extend(b"\0" * (-len(out) % 4))
+        self.views.append({"buffer": 0, "byteOffset": len(out), "byteLength": values.nbytes})
+        out.extend(values.tobytes())
+        kind = {np.uint8: 5121, np.uint16: 5123, np.float32: 5126}[values.dtype.type]
+        about = {
+            "bufferView": len(self.views) - 1,
+            "componentType": kind,
+            "count": len(values),
+            "type": shape,
+        }
+        if limits:
+            about |= {"min": values.min(0).tolist(), "max": values.max(0).tolist()}
+        self.accessors.append(about)
+        return len(self.accessors) - 1
+
+    def write(self, path: Path, text: dict) -> int:
+        out = self.out
+        out.extend(b"\0" * (-len(out) % 4))
+        text |= {
+            "accessors": self.accessors,
+            "bufferViews": self.views,
+            "buffers": [{"byteLength": len(out)}],
+        }
+        head = json.dumps(text, separators=(",", ":")).encode()
+        head += b" " * (-len(head) % 4)
+        path.write_bytes(
+            struct.pack("<III", 0x46546C67, 2, 28 + len(head) + len(out))
+            + struct.pack("<II", len(head), 0x4E4F534A) + head
+            + struct.pack("<II", len(out), 0x004E4942) + bytes(out)
+        )  # fmt: skip
+        return len(out)
+
+
+def filmed(films: dict[str, Film], joints: Array, string: tuple | None, store: Store) -> list[dict]:
+    animations = []
+    for title, film in films.items():
+        times = film.times.astype(np.float32).reshape(-1, 1)
+        clock = store(times, "SCALAR", True)
+        channels, samplers = [], []
+        for name, paths in film.tracks(joints, string).items():
+            for way, values in paths.items():
+                if np.ptp(values, 0).max() < 1e-5:
+                    values, when = values[:1], store(times[:1], "SCALAR", True)
+                else:
+                    when = clock
+                samplers.append(
+                    {
+                        "input": when,
+                        "output": store(
+                            values.astype(np.float32), "VEC4" if way == "rotation" else "VEC3"
+                        ),
+                    }
+                )
+                channels.append(
+                    {
+                        "sampler": len(samplers) - 1,
+                        "target": {"node": NAMES.index(name), "path": way},
+                    }
+                )
+        animations.append({"name": title, "channels": channels, "samplers": samplers})
+    return animations
+
+
+def refilm(path: Path, joints: Array, films: dict[str, Film], string: tuple | None = None) -> str:
+    """Gives a finished body other movements. Its shape and its picture stay as they are."""
+    raw = path.read_bytes()
+    size = struct.unpack("<I", raw[12:16])[0]
+    text, data = json.loads(raw[20 : 20 + size]), raw[28 + size :]
+    store = Store()
+
+    def moved(index: int) -> int:
+        what = text["accessors"][index]
+        start = text["bufferViews"][what["bufferView"]].get("byteOffset", 0)
+        kind = {5121: np.uint8, 5123: np.uint16, 5126: np.float32}[what["componentType"]]
+        wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}[what["type"]]
+        values = np.frombuffer(data, kind, what["count"] * wide, start).reshape(-1, wide)
+        return store(values, what["type"], "min" in what)
+
+    piece = text["meshes"][0]["primitives"][0]
+    piece["attributes"] = {name: moved(index) for name, index in piece["attributes"].items()}
+    piece["indices"] = moved(piece["indices"])
+    skin = text["skins"][0]
+    skin["inverseBindMatrices"] = moved(skin["inverseBindMatrices"])
+    text["animations"] = filmed(films, joints, string, store)
+    return f"{path.name}: {len(films)} movements, {store.write(path, text) // 1000} kB"
+
+
 def export(thing, path: Path, joints: Array, films: dict[str, Film], unflat, string=None) -> str:
     made = thing.data
     made.calc_loop_triangles()
@@ -411,24 +506,7 @@ def export(thing, path: Path, joints: Array, films: dict[str, Film], unflat, str
         "WEIGHTS_0": weights[vertex[pick]].astype(f32),
         "COLOR_0": np.clip(notes[vertex[pick]], 0, 1).astype(f32),
     }
-    out, views, accessors = bytearray(), [], []
-
-    def store(values: Array, shape: str, limits: bool = False) -> int:
-        out.extend(b"\0" * (-len(out) % 4))
-        views.append({"buffer": 0, "byteOffset": len(out), "byteLength": values.nbytes})
-        out.extend(values.tobytes())
-        kind = {np.uint8: 5121, np.uint16: 5123, np.float32: 5126}[values.dtype.type]
-        about = {
-            "bufferView": len(views) - 1,
-            "componentType": kind,
-            "count": len(values),
-            "type": shape,
-        }
-        if limits:
-            about |= {"min": values.min(0).tolist(), "max": values.max(0).tolist()}
-        accessors.append(about)
-        return len(accessors) - 1
-
+    store = Store()
     shapes = {"POSITION": "VEC3", "NORMAL": "VEC3", "TEXCOORD_0": "VEC2"}
     piece = {
         "attributes": {
@@ -445,32 +523,6 @@ def export(thing, path: Path, joints: Array, films: dict[str, Film], unflat, str
         children = [k for k, p in enumerate(PARENT) if p == i]
         nodes.append(node | ({"children": children} if children else {}))
     nodes.append({"name": "Body", "mesh": 0, "skin": 0})
-    animations = []
-    for title, film in films.items():
-        times = film.times.astype(f32).reshape(-1, 1)
-        clock = store(times, "SCALAR", True)
-        channels, samplers = [], []
-        for name, paths in film.tracks(joints, string).items():
-            for way, values in paths.items():
-                if np.ptp(values, 0).max() < 1e-5:
-                    values, when = values[:1], store(times[:1], "SCALAR", True)
-                else:
-                    when = clock
-                samplers.append(
-                    {
-                        "input": when,
-                        "output": store(
-                            values.astype(f32), "VEC4" if way == "rotation" else "VEC3"
-                        ),
-                    }
-                )
-                channels.append(
-                    {
-                        "sampler": len(samplers) - 1,
-                        "target": {"node": NAMES.index(name), "path": way},
-                    }
-                )
-        animations.append({"name": title, "channels": channels, "samplers": samplers})
     text = {
         "asset": {"version": "2.0", "generator": "NEXUS art/figure.py"},
         "scene": 0,
@@ -483,20 +535,21 @@ def export(thing, path: Path, joints: Array, films: dict[str, Film], unflat, str
                 "inverseBindMatrices": store(unbind.reshape(-1, 16), "MAT4"),
             }
         ],
-        "animations": animations,
-        "accessors": accessors,
-        "bufferViews": views,
-        "buffers": [{"byteLength": len(out) + -len(out) % 4}],
+        "animations": filmed(films, joints, string, store),
     }
-    out.extend(b"\0" * (-len(out) % 4))
-    head = json.dumps(text, separators=(",", ":")).encode()
-    head += b" " * (-len(head) % 4)
-    path.write_bytes(
-        struct.pack("<III", 0x46546C67, 2, 28 + len(head) + len(out))
-        + struct.pack("<II", len(head), 0x4E4F534A) + head
-        + struct.pack("<II", len(out), 0x004E4942) + bytes(out)
-    )  # fmt: skip
-    return f"{path.name}: {len(corners) // 3} triangles, {len(pick)} points, {len(out) // 1000} kB"
+    size = store.write(path, text)
+    return f"{path.name}: {len(corners) // 3} triangles, {len(pick)} points, {size // 1000} kB"
 
 
-__all__ = ["BONES", "Film", "Vector", "drop_hidden", "export", "one_mesh", "pack", "painted", "sky"]
+__all__ = [
+    "BONES",
+    "Film",
+    "Vector",
+    "drop_hidden",
+    "export",
+    "one_mesh",
+    "pack",
+    "painted",
+    "refilm",
+    "sky",
+]

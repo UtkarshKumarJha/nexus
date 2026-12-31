@@ -527,6 +527,7 @@ func _slash(from: Figure, at: Vector3, color: Color) -> void:
 	_let_go(arc, from.position + Vector3(0, 0.45 * from.height, 0))
 	arc.look_at(Vector3(at.x, arc.position.y, at.z))
 	arc.rotate_object_local(Vector3.FORWARD, randf_range(-0.7, 0.7))
+	arc.scale.x = -1.0 if from.swings_back() else 1.0
 
 
 func _burst(at: Vector3, color: Color, size: float) -> void:

@@ -22,6 +22,13 @@ window/stretch/aspect="expand"
 
 display_server/driver.linuxbsd="wayland"
 
+[shader_globals]
+
+dusk={
+"type": "float",
+"value": 0.0
+}
+
 [rendering]
 
 driver/depth_prepass/enable=false

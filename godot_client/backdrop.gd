@@ -11,15 +11,23 @@ const FALLS := preload("res://shaders/backdrop_falls.gdshader")
 const FLAME := preload("res://shaders/flame.gdshader")
 const FIRE := preload("res://assets/effects/fire.webp")
 const LEAF := preload("res://shaders/leaves.gdshader")
+const WORM := preload("res://shaders/glowworm.gdshader")
+const WORMS := 150
+const LAMP := Color(1.0, 0.60, 0.26)  ## the light of a fire
+const FINE := 2.0  ## pixels of `lamps` for each world unit
 const TREETOP := 4.0  ## how high leaves come loose
 const TO_SUN := Vector3(-0.62, 0.86, 0.50)  ## as in art/world.py
 
 static var folder := ""  ## of the map that is played
 static var room := Rect2(0, 0, 1, 1)  ## what its picture shows, in units of the picture plane
 static var notes: Texture2D  ## where the sun reaches the ground, for the light on units
+static var lamps: ImageTexture  ## how fires and crystals light up the ground when the sun is gone
 
 var _ruins: Array[Vector2] = []  ## where the buildings stand that can fall
 var _falls: Array[ShaderMaterial] = []  ## the ground around each of them
+var _fires: Array = []
+var _worms := MultiMeshInstance3D.new()
+var _fallen: Array[int] = []  ## they give no light any more
 
 
 static func picture() -> Texture2D:
@@ -36,6 +44,7 @@ static func on_picture(spot: Vector3) -> Vector2:
 ## What a material of a character has to know about the place.
 static func tell(paint: ShaderMaterial) -> void:
 	paint.set_shader_parameter("notes", notes)
+	paint.set_shader_parameter("lamps", lamps)
 	paint.set_shader_parameter("room", as_vector())
 
 
@@ -55,6 +64,10 @@ func _init(map: Dictionary) -> void:
 	notes = load(folder + "notes.png")
 	var place: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "place.json"))
 	room = Rect2(place.picture[0], place.picture[1], place.picture[2], place.picture[3])
+	_fires = place.fires
+	for ruin: Array in place.ruins:
+		_ruins.append(Vector2(ruin[0], ruin[1]))
+	lamps = ImageTexture.create_from_image(_lit())
 	var fields := {}  # field -> what it is: nothing for flat ground, TALL, or the number of a building
 	for cell: Array in place.tall:
 		fields[Vector2i(cell[0], cell[1])] = TALL
@@ -72,7 +85,6 @@ func _init(map: Dictionary) -> void:
 		ground.set_shader_parameter("ruin_at", Vector4(corner.x, corner.y, size.x, size.y) / Vector4(room.size.x, room.size.y, room.size.x, room.size.y))
 		ground.set_shader_parameter("slot", Vector2(i % 2, i / 2))
 		ground.set_shader_parameter("sheet", Vector2(2, (place.ruins.size() + 1) / 2))
-		_ruins.append(Vector2(ruin[0], ruin[1]))
 		_falls.append(ground)
 	for i in _falls.size():  # only now it is clear which fields are whose
 		add_child(Shapes.thing(_fields(fields, i), _falls[i]))
@@ -80,6 +92,7 @@ func _init(map: Dictionary) -> void:
 	add_child(Shapes.thing(_fields(fields, TALL), _ground(TALL)))
 	_light_fires(place.fires)
 	_loosen_leaves(place.treetops)
+	_wake_worms(place.treetops)
 
 
 func _ground(shader: Shader) -> ShaderMaterial:
@@ -88,6 +101,7 @@ func _ground(shader: Shader) -> ShaderMaterial:
 	made.render_priority = -100  # after all that is solid, and before all else
 	made.set_shader_parameter("pattern", preload("res://assets/world/pattern.png"))
 	made.set_shader_parameter("size", room.size)
+	made.set_shader_parameter("lamps", lamps)
 	for title: String in ["world.webp", "notes.png", "height.png", "ruins.webp"]:
 		made.set_shader_parameter(title.get_basename(), load(folder + title))
 	return made
@@ -112,6 +126,50 @@ func _fields(fields: Dictionary, wanted: Variant) -> ArrayMesh:
 	var made := ArrayMesh.new()
 	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, shape)
 	return made
+
+
+## Paints how far the light of every fire and of every crystal that still stands reaches.
+func _lit() -> Image:
+	var picture := Image.create_empty(int(room.size.x * FINE), int(room.size.y * FINE), false, Image.FORMAT_RGB8)
+	var all := _fires.map(func(fire: Array) -> Array: return [Vector2(fire[0], fire[1]), LAMP * 1.0, 1.9])
+	for i in _ruins.size():
+		if i not in _fallen:
+			all.append([_ruins[i], Palette.TEAM[int(_ruins[i].x > 0.0)] * 0.9, 2.6])
+	for lamp: Array in all:
+		var middle := Vector2i(on_picture(Vector3(lamp[0].x, 0, lamp[0].y)) * Vector2(picture.get_size()))
+		var far := ceili(3.0 * lamp[2] * FINE)
+		for x in range(maxi(middle.x - far, 0), mini(middle.x + far, picture.get_width())):
+			for y in range(maxi(middle.y - far, 0), mini(middle.y + far, picture.get_height())):
+				var spot := on_ground((Vector2(x, y) + Vector2(0.5, 0.5)) / Vector2(picture.get_size()))
+				var away := Vector2(spot.x, spot.z).distance_to(lamp[0]) / float(lamp[2])
+				picture.set_pixel(x, y, picture.get_pixel(x, y) + lamp[1] * exp(-0.5 * away * away))
+	return picture
+
+
+## Glow-worms in the grass, for the evening.
+func _wake_worms(treetops: Array) -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = 2
+	var all := MultiMesh.new()
+	all.transform_format = MultiMesh.TRANSFORM_3D
+	all.mesh = QuadMesh.new()
+	all.instance_count = WORMS
+	for i in WORMS:
+		var near: Array = treetops[luck.randi_range(0, treetops.size() - 1)]
+		var away := Vector3(luck.randf_range(-5.0, 5.0), 0.0, luck.randf_range(-5.0, 5.0))
+		all.set_instance_transform(i, Transform3D(Basis(), on_ground(Vector2(near[0], near[1])) + away))
+	_worms.multimesh = all
+	_worms.material_override = ShaderMaterial.new()
+	_worms.material_override.shader = WORM
+	_worms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_worms.visible = false
+	add_child(_worms)
+
+
+## The hour, from 0 for noon to 1 for the night.
+func tell_hour(dusk: float) -> void:
+	RenderingServer.global_shader_parameter_set("dusk", dusk)
+	_worms.visible = dusk > 0.35
 
 
 ## All flames are one drawing. They always face the camera, which never turns.
@@ -190,3 +248,9 @@ func restore() -> void:
 
 func _set_fallen(share: float, which: int) -> void:
 	_falls[which].set_shader_parameter("fallen", share)
+	if (share > 0.5) != (which in _fallen):
+		if share > 0.5:
+			_fallen.append(which)
+		else:
+			_fallen.erase(which)
+		lamps.update(_lit())

@@ -6,6 +6,7 @@ stencil_mode write, compare_always, 2; // for dust.gdshader
 
 #include "res://shaders/person.gdshaderinc"
 #include "res://shaders/marked.gdshaderinc"
+#include "res://shaders/hour.gdshaderinc"
 
 uniform sampler2D skin : filter_linear_mipmap, repeat_enable;
 uniform sampler2D notes : filter_linear, repeat_disable, hint_default_white; // red: sun on the ground
@@ -14,10 +15,12 @@ uniform float hit = 0.0; // 1 right after damage
 uniform float worn = 1.0; // darker or lighter than others of its kind
 
 varying flat vec3 sun; // where it is, for the eye, and as long as it is strong here
+varying flat vec3 lamp; // the light of fires and crystals where it stands
 
 void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
 	sun = (VIEW_MATRIX * vec4(normalize(to_sun), 0.0)).xyz * mix(0.25, 1.0, textureLod(notes, on_picture(at), 0.0).r);
+	lamp = textureLod(lamps, on_picture(at), 0.0).rgb;
 	VERTEX = blown(VERTEX, COLOR.a, at.x, TIME);
 }
 
@@ -33,6 +36,8 @@ void fragment() {
 	color *= mix(1.0, 0.6 + 0.65 * smoothstep(0.0, 0.85, above) + 0.2 * max(-above, 0.0), COLOR.r);
 	float shine = pow(max(dot(reflect(-VIEW, NORMAL), sun / strong), 0.0), mix(14.0, 22.0, COLOR.r)) * strong;
 	color += shine * (0.05 + 1.3 * COLOR.r * own);
+	vec3 lit = at_this_hour(color, strong, lamp * (0.5 + 0.5 * NORMAL.y), NIGHT_PEOPLE);
+	color = mix(lit, color * (1.0 + 0.5 * dusk), COLOR.g); // gems and embers do not need the day
 	color += edge * edge * vec3(0.20, 0.24, 0.30) * (0.4 + 0.6 * strong) * (0.25 + 1.5 * color) * (1.0 - COLOR.g); // dark cloth stays dark
 	ALBEDO = marked(mix(color, vec3(1.0, 0.95, 0.9), hit * (0.18 + 0.6 * edge)), 1.0);
 }

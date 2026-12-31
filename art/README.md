@@ -60,6 +60,7 @@ A character takes half a minute. `BODY` is an unpacked copy of [MPFB 2.0.18](htt
 
 ```bash
 blender -b --factory-startup --python art/people.py -- BODY CLIPS make godot_client/assets/characters kestrel 1024 64
+blender -b --factory-startup --python art/people.py -- BODY CLIPS move godot_client/assets/characters kestrel bastion   # only their movements
 ```
 
 Minions (`guard`, `veteran`, `bulwark`, `acolyte`) are small in the picture, so 512 is enough for them.

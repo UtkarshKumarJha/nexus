@@ -4,6 +4,7 @@ render_mode unshaded, depth_draw_never, shadows_disabled, cull_disabled;
 // Every leaf finds its own way from the time alone, so nobody has to move them.
 
 #include "person.gdshaderinc"
+#include "hour.gdshaderinc"
 
 uniform sampler2D notes : filter_linear, repeat_disable, hint_default_white; // red: sun on the ground
 const vec2 WIND = vec2(-0.34, -0.94); // on the ground, the way the shadows of the clouds go
@@ -29,7 +30,8 @@ void vertex() {
 	VERTEX = at;
 	float autumn = INSTANCE_CUSTOM.z;
 	color = mix(mix(vec3(0.30, 0.44, 0.12), vec3(0.56, 0.62, 0.22), luck), mix(vec3(0.66, 0.24, 0.07), vec3(0.88, 0.56, 0.16), luck), autumn);
-	color *= mix(0.55, 1.1, textureLod(notes, on_picture(at), 0.0).r);
+	float sun = textureLod(notes, on_picture(at), 0.0).r;
+	color = at_this_hour(min(color * mix(0.55, 1.1, sun), 0.76), sun, textureLod(lamps, on_picture(at), 0.0).rgb, NIGHT_LAND);
 }
 
 void fragment() {

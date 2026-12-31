@@ -4,6 +4,19 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** characters and environment again.
 
+## 0.12.5 - 31 December 2026: evening falls with the siege
+
+**The maps**
+- **The day ends when the siege begins.** The light turns golden, shadows violet, and after six waves it is a blue night. Everybody sees how late it is without looking at the clock.
+- **Fires and crystals light up the ground** and whoever walks through their light: orange around the fire bowls, blue and red around towers and bases. When a tower falls, its light goes out.
+- **Glow-worms** come out over the grass and between the trees.
+
+**Characters**
+- **Blows go to and fro.** Bastion, Willow, soldiers and creatures have a second swing that begins where the first one ends. Everybody had only one, again and again.
+- **The weapon waits above the head** and comes down in the moment of the damage. Before, it went through the air a quarter of a second too early.
+
+![The nexus of blue at night, and evening on the red side](docs/images/looks/0.12.5.webp)
+
 ## 0.12.4 - 31 December 2026: blows with weight
 
 **Fights**

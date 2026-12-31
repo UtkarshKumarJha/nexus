@@ -21,6 +21,7 @@ func _process(delta: float) -> void:
 		gone.erase(id)
 		if not _tags.has(id):
 			_tags[id] = Tag.new()
+			_tags[id].show_behind_parent = true  # nothing covers the numbers
 			add_child(_tags[id])
 			if unit.kind != "hero":
 				move_child(_tags[id], 0)  # under those of heroes

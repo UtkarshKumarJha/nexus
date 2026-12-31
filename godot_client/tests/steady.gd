@@ -23,7 +23,7 @@ func _initialize() -> void:
 		while sent * 0.05 + LATE[sent % LATE.size()] <= picture / 60.0:
 			var unit := walker.duplicate()
 			unit.x = PACE * 0.05 * sent - 25.0
-			world.show_snapshot({"time": 0.05 * sent, "units": [unit], "lances": [], "ultimates": [], "events": [], "outcome": "ongoing"})
+			world.show_snapshot({"time": 0.05 * sent, "units": [unit], "lances": [], "ultimates": [], "events": [], "outcome": "ongoing", "siege": 1.0})
 			sent += 1
 		world._process(1.0 / 60.0)
 		var here: float = world.figures[int(walker.id)].position.x

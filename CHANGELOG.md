@@ -22,6 +22,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.5 - 2026-12-31: evening falls with the siege
+
+- **The hour follows the siege:** golden light after two waves of it, night after six. It is one formula in the shaders (`hour.gdshaderinc`), and costs 0.3 ms of the graphics chip for a picture.
+- **Fires and crystals throw light** on ground and people through a small map of lamps, which is painted anew when a building falls.
+- **Two swings in turns** for everybody who strikes, and every attack ends with the weapon raised instead of a blow through the air.
+- `art/people.py move` gives finished characters other movements in seconds, without painting them again.
+
 ### 0.12.4 - 2026-12-31: blows with weight
 
 - **Damage is shown when it arrives.** Arrows, seeds and the light of towers fly 0.13 to 0.2 seconds, and only then the target flinches, sounds and shows its number.

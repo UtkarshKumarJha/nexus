@@ -109,6 +109,8 @@ def test_clips_keep_the_promises_that_the_client_relies_on(path: Path) -> None:
     model = Model(path)
     clips = {film["name"]: Film(model, film["name"]) for film in model.json["animations"]}
     own = {"ability_1", "ability_2", "ultimate", "heal", "recall"} if path.stem in HEROES else set()
+    if path.stem not in ("kestrel", "acolyte"):  # who swings something does it to and fro
+        own |= {"attack_2"}
     assert set(clips) == {"idle", "run", "cheer", "hit", "death", "attack"} | own
     # Feet do not slide: at the speed of 1 unit per second, they stay where they are.
     assert clips["run"].stride() == pytest.approx(1.0, rel=0.1)
@@ -126,7 +128,8 @@ def test_clips_keep_the_promises_that_the_client_relies_on(path: Path) -> None:
             string, hand = (clips[name].path(n, np.zeros(1)) for n in ("handslot.r", "hand.r"))
             assert np.linalg.norm(string - hand) < 0.25, "her fingers hold the string"
     else:
-        assert clips["attack"].blow() <= 0.06, "the server tells of a blow when it has landed"
+        for name in {"attack", "attack_2"} & clips.keys():
+            assert clips[name].blow() <= 0.06, "the server tells of a blow when it has landed"
     head = clips["death"].path("head", np.array([0.0, 1.3, 2.0]))[:, 1]
     assert (head[1:] < 0.4 * head[0]).all(), "it must lie before it sinks into the ground"
     for (node, path), (_, values) in clips["hit"].tracks.items():

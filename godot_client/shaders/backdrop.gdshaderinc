@@ -1,6 +1,8 @@
 // The painted world. What the file asks for more than one look at the picture is only done where it
 // shows: in water, in fallen buildings, and in fields where something hides units.
 
+#include "res://shaders/hour.gdshaderinc"
+
 uniform sampler2D world : filter_linear_mipmap, repeat_disable;
 uniform vec2 size; // of the picture, in world units
 uniform sampler2D notes : filter_linear, repeat_disable; // sun, wind, water, and how much of that falls: see art/finish.py
@@ -74,5 +76,6 @@ vec3 painted(vec2 uv) {
 	vec3 color = texture(world, uv).rgb;
 	if (note.b > 0.15) color = mix(color, flowing(uv, note.b, smoothstep(0.4, 0.9, note.a), note.r, right, down), smoothstep(0.15, 0.6, note.b));
 	// Shadows of clouds drift over the land.
-	return color * (1.0 - 0.20 * smoothstep(0.50, 0.68, texture(pattern, p * 0.0075 + vec2(0.0035, 0.002) * TIME).b));
+	color *= 1.0 - 0.20 * smoothstep(0.50, 0.68, texture(pattern, p * 0.0075 + vec2(0.0035, 0.002) * TIME).b);
+	return at_this_hour(color, note.r, texture(lamps, uv).rgb, NIGHT_LAND);
 }

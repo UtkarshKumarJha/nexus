@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from bastion import bastion
 from body import NAMES, Body, Clip, Mover, posed, turned
 from creatures import mossback, warden
-from figure import Film, drop_hidden, export, one_mesh, pack, painted, sky
+from figure import Film, drop_hidden, export, one_mesh, pack, painted, refilm, sky
 from finish import save
 from forge import mesh, paint, studio
 from kestrel import kestrel
@@ -73,7 +73,14 @@ STEPS = {"kestrel": 0.72, "bastion": 0.7, "willow": 0.8, "mossback": 0.75}
 # the game a body sinks into the ground after two seconds of the clip.
 KNEES = [("death-a", 0.1, 0.4, 0.2), ("death-a", 1.4, 2.3, 0.45), ("death-a", 3.0, 4.2, 0.65)]
 # The clips of the game, see Film. idle, run, cheer and recall repeat. An attack begins right at
-# its blow. An ultimate of Bastion begins with the leap and strikes when it lands.
+# its blow and ends with the arm drawn back, held for the next one a second later. Whoever has an
+# attack_2 strikes in turns.
+# An ultimate of Bastion begins with the leap and strikes when it lands.
+SLASH = [("sword-regular-a", 0.0, 0.08, 0.37), ("sword-regular-a", 0.08, 0.10, 0.35)]
+BACKHAND = [("sword-regular-b", 0.0, 0.08, 0.37), ("sword-regular-b", 0.08, 0.10, 0.35)]
+CHOP = [("sword-attack", 0.05, 0.37, 0.37), ("sword-attack", 0.37, 0.39, 0.35)]
+THROW = [("knife-throw", 0.0, 0.17, 0.37), ("knife-throw", 0.17, 0.19, 0.35)]
+SWEEP = [("one-hand-slash-combo", 0.55, 0.75, 0.37), ("one-hand-slash-combo", 0.75, 0.78, 0.35)]
 CLIPS = {
     "kestrel": {
         "idle": [("one-hand-weapon-idle", 0, None, None)],
@@ -85,6 +92,7 @@ CLIPS = {
             ("bow-pull-hold", 0.5, 0.5, 0.05, AIM, (0, 9)),
             ("bow-release", 0, 0.2, 0.2, AIM),
             ("bow-pull", 0.28, 1.25, 0.5, AIM, (0.34, 9)),
+            ("bow-pull-hold", 0.5, 0.52, 0.35, AIM, (0, 9)),
         ],
         "ability_1": [
             ("bow-pull-hold", 0.5, 0.5, 0.05, AIM, (0, 9)),
@@ -101,7 +109,8 @@ CLIPS = {
         "cheer": [("victory-fist-pump", 0, None, None)],
         "death": [("death-c", 0, None, None)],
         "hit": [("hit-chest", 0, None, None)],
-        "attack": [("sword-regular-a", 0.24, 0.42, 0.4), ("sword-regular-a", 0.0, 0.24, 0.35)],
+        "attack": [("sword-regular-a", 0.24, 0.42, 0.4), *BACKHAND],
+        "attack_2": [("sword-regular-b", 0.24, 0.54, 0.4), *SLASH],
         "ability_1": [
             ("sword-attack", 0.62, 0.66, 0.2, SMASH),
             ("sword-attack", 0.66, 1.1, 0.55, SMASH),
@@ -120,7 +129,11 @@ CLIPS = {
         "cheer": [("cheer-one-arms", 0, None, None)],
         "death": [("death-b", 0, None, None)],
         "hit": [("hit-head", 0, None, None)],
-        "attack": [("knife-throw", 0.34, 0.85, 0.45), ("knife-throw", 0.0, 0.34, 0.4)],
+        "attack": [
+            ("knife-throw", 0.34, 0.85, 0.4),
+            *SWEEP,
+        ],
+        "attack_2": [("one-hand-slash-combo", 0.95, 1.3, 0.4), *THROW],
         "ability_1": [("spear-thrust", 0.54, 0.58, 0.15), ("spear-thrust", 0.58, 1.1, 0.5)],
         "ability_2": [("cheer-two-arms", 0.5, 1.2, 0.8)],
         "ultimate": [("two-hand-blast", 0.2, 1.2, 0.8)],
@@ -133,7 +146,8 @@ CLIPS = {
         "cheer": [("victory", 0, None, None)],
         "death": KNEES,
         "hit": [("hit-chest", 0, None, None)],
-        "attack": [("sword-attack", 0.46, 1.0, 0.45), ("sword-attack", 0.05, 0.46, 0.4)],
+        "attack": [("sword-attack", 0.46, 1.0, 0.4), *SLASH],
+        "attack_2": [("sword-regular-a", 0.24, 0.42, 0.4), *CHOP],
     },
     "warden": {
         "idle": [("polearm-idle", 0, None, None)],
@@ -141,7 +155,8 @@ CLIPS = {
         "cheer": [("victory", 0, None, None)],
         "death": [("death-c", 0, None, None)],
         "hit": [("hit-head", 0, None, None)],
-        "attack": [("sword-regular-a", 0.24, 0.42, 0.4), ("sword-regular-a", 0.0, 0.24, 0.35)],
+        "attack": [("sword-regular-a", 0.24, 0.42, 0.4), *BACKHAND],
+        "attack_2": [("sword-regular-b", 0.24, 0.54, 0.4), *SLASH],
     },
     "guard": {
         "idle": [("idle-shield", 0, None, None)],
@@ -149,7 +164,8 @@ CLIPS = {
         "cheer": [("victory", 0, None, None)],
         "death": KNEES,
         "hit": [("hit-chest", 0, None, None)],
-        "attack": [("sword-attack", 0.46, 1.0, 0.45), ("sword-attack", 0.05, 0.46, 0.4)],
+        "attack": [("sword-attack", 0.46, 1.0, 0.4), *SLASH],
+        "attack_2": [("sword-regular-a", 0.24, 0.42, 0.4), *CHOP],
     },
     "acolyte": {
         "idle": [("polearm-idle", 0, None, None)],
@@ -157,7 +173,11 @@ CLIPS = {
         "cheer": [("cheer-one-arms", 0, None, None)],
         "death": [("death-b", 0, None, None)],
         "hit": [("hit-head", 0, None, None)],
-        "attack": [("spear-throw", 0.66, 1.0, 0.33), ("spear-throw", 0.0, 0.66, 0.5)],
+        "attack": [
+            ("spear-throw", 0.66, 1.0, 0.33),
+            ("spear-throw", 0.0, 0.33, 0.42),
+            ("spear-throw", 0.33, 0.35, 0.35),
+        ],
     },
 }
 # No two kinds of soldier fall alike.
@@ -216,6 +236,17 @@ def make(who: str, source: Path, clips: Path, folder: Path, pixels: int, samples
     pack(thing)
     sky()
     save(folder / f"{who}.webp", painted(thing, pixels, samples), 92)
+    films, string = filming(who, outfit, mover, clips)
+    print(
+        "made",
+        export(thing, folder / f"{who}.glb", outfit.body.joints, films, unflat, string),
+        many,
+    )
+
+
+def filming(
+    who: str, outfit: Outfit, mover: Mover, clips: Path
+) -> tuple[dict[str, Film], tuple | None]:
     films = {title: Film(mover, clips, scenes) for title, scenes in CLIPS[who].items()}
     films["run"].close()
     films["run"].shorten(outfit.body.joints, STEPS.get(who, 1.0))
@@ -223,12 +254,7 @@ def make(who: str, source: Path, clips: Path, folder: Path, pixels: int, samples
     for title in {"cheer", "recall"} & films.keys():
         films[title].loop()
     films["hit"].added = True
-    string = (outfit.string, outfit.fingers) if hasattr(outfit, "string") else None
-    print(
-        "made",
-        export(thing, folder / f"{who}.glb", outfit.body.joints, films, unflat, string),
-        many,
-    )
+    return films, (outfit.string, outfit.fingers) if hasattr(outfit, "string") else None
 
 
 def count(outfit: Outfit) -> dict[str, int]:
@@ -303,3 +329,8 @@ if __name__ == "__main__":
     elif what == "make":
         pixels_, samples_ = (int(n) for n in (rest[2:] or (1024, 48)))
         make(rest[1], Path(source_), Path(clips_), Path(rest[0]), pixels_, samples_)
+    elif what == "move":  # only the movements, for bodies that are finished
+        for who_ in rest[1:]:
+            worn, way = dress(who_, Path(source_), Path(clips_))
+            made = filming(who_, worn, way, Path(clips_))
+            print("moved", refilm(Path(rest[0]) / f"{who_}.glb", worn.body.joints, *made))
