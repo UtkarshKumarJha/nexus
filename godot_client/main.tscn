@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://herald.gd" id="9"]
 [ext_resource type="Script" path="res://title.gd" id="10"]
 [ext_resource type="Texture2D" path="res://assets/title.png" id="11"]
+[ext_resource type="Script" path="res://sound.gd" id="12"]
 
 [sub_resource type="CanvasItemMaterial" id="1"]
 blend_mode = 4
@@ -26,6 +27,9 @@ script = ExtResource("5")
 
 [node name="World" type="Node3D" parent="."]
 script = ExtResource("3")
+
+[node name="Sound" type="Node" parent="."]
+script = ExtResource("12")
 
 [node name="Screen" type="CanvasLayer" parent="."]
 

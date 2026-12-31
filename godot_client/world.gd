@@ -194,7 +194,7 @@ func _react(event: Dictionary) -> void:
 			if not source.is_empty() and not target.is_empty():
 				facing[int(event.source)] = Vector2(target.x - source.x, target.y - source.y).normalized()
 			# An ability that lands hurts as well, but its hero has long shown it.
-			if actor and not target.is_empty() and Effects.strikes(source):
+			if actor and not target.is_empty() and Effects.strikes(event):
 				actor.attack(Vector2(target.x - source.x, target.y - source.y))
 			if victim:
 				var along := Vector2.ZERO

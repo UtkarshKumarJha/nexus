@@ -2,7 +2,19 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** sound, stronger blows, then characters and environment again.
+**Next:** stronger blows, then characters and environment again.
+
+## 0.12.3 - 31 December 2026: the game can be heard
+
+**Sound**
+- **40 sounds in 81 variants, all our own.** Every one is computed: a bow is a plucked string and a rush of air, a hammer is struck iron and falling stone, ice breaks as ringing glass. Nothing is recorded or taken from anywhere.
+- **Every ability sounds like itself:** lances rain for two seconds, Bastion's landing rumbles, Willow's garden is a harp over strings.
+- **Sounds come from where they happen,** left or right, and quieter outside the picture.
+- **Music in two layers.** Calm strings, harp and flute while heroes walk. Drums and horns come in on the beat when they fight, and leave when it is over.
+- **A forest** with wind, a river and birds.
+- **Horns** for the siege, for kills on either side, and for victory and defeat.
+
+**M** switches all sound off and on, **N** only the music.
 
 ## 0.12.2 - 31 December 2026: items, a shop and champions
 

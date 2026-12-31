@@ -39,13 +39,19 @@ def evaluate(
     matches: int = 200,
     seed: int = SEED,
     game: MatchConfig | None = None,
+    mixed: bool = False,
 ) -> dict[str, float]:
-    """Results of `who` over whole matches against `opponent`, and the habits of its heroes."""
+    """Results of `who` over whole matches against `opponent`, and the habits of its heroes.
+
+    With `mixed`, the heroes of every match are drawn by chance, as `training.run --mixed` does.
+    """
     me = Player.LEARNER if isinstance(who, Actor) else who
     other = Player.PAST if isinstance(opponent, Actor) else opponent
     teams = np.arange(matches) % 2
     lane = Lane(
-        Matches([(me, other) if team == 0 else (other, me) for team in teams], seed, game),
+        Matches(
+            [(me, other) if team == 0 else (other, me) for team in teams], seed, game, mixed=mixed
+        ),
         rivals={0: opponent} if isinstance(opponent, Actor) else {},
     )
     torch.manual_seed(seed)
@@ -147,17 +153,21 @@ def main() -> None:
     parser.add_argument("--matches", type=int, default=200, help="against each opponent")
     parser.add_argument("--heroes", type=int, default=1, help="in each team")
     parser.add_argument("--map", choices=MAPS, default="lane")
+    parser.add_argument("--mixed", action="store_true", help="heroes drawn by chance")
     given = parser.parse_args()
     torch.set_num_threads(THREADS)
     numba.set_num_threads(min(THREADS, numba.get_num_threads()))
     who = contestant(given.name)
     game = MAPS[given.map](given.heroes)
-    report = {bot.name.lower(): evaluate(who, bot, given.matches, game=game) for bot in BOTS}
+    report = {
+        bot.name.lower(): evaluate(who, bot, given.matches, game=game, mixed=given.mixed)
+        for bot in BOTS
+    }
     print(table(report))
     if isinstance(who, Actor):
         checkpoint = find_checkpoint(given.name)
         written = checkpoint.with_name(checkpoint.stem.replace("checkpoint", "evaluation"))
-        kept = {"seed": SEED, "matches": given.matches} | report
+        kept = {"seed": SEED, "matches": given.matches, "mixed": given.mixed} | report
         written.with_suffix(".json").write_text(json.dumps(kept, indent=2) + "\n")
 
 

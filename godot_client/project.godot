@@ -33,8 +33,9 @@ environment/defaults/default_clear_color=Color(0.055, 0.075, 0.095, 1)
 
 [audio]
 
-; There is no sound yet. Mixing silence took 0.2 ms of the processor for each picture.
-driver/driver="Dummy"
+; As the files are, so nothing has to be converted. Fewer, larger portions wake the processor less often.
+driver/mix_rate=32000
+driver/output_latency=30
 
 [physics]
 

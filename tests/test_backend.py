@@ -65,6 +65,20 @@ def test_a_snapshot_shows_each_living_unit_under_a_number_of_its_own() -> None:
     assert message["tick"] == 1300
 
 
+def test_an_event_tells_which_action_did_the_damage() -> None:
+    shown, named = live(), dict[str, set[str]]()
+    while shown.match.outcome is Outcome.ONGOING:
+        shown.tick()
+        message = snapshot(shown)
+        kinds = {unit["id"]: unit.get("hero", unit["kind"]) for unit in message["units"]}
+        for event in message["events"]:
+            assert ("action" in event) == (event["kind"] == "damage")
+            if event["kind"] == "damage":
+                named.setdefault(kinds.get(event["source"], "gone"), set()).add(event["action"])
+    assert named["minion"] == {"attack"}
+    assert {"attack", "Lance"} <= named["kestrel"]
+
+
 def test_clients_receive_the_match_from_the_moment_they_connect(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

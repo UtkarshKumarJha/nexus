@@ -16,12 +16,12 @@ func _initialize() -> void:
 	var flies := func(reach: float, action: String) -> bool:
 		var effects := Effects.new()
 		root.add_child(effects)
-		var source: Dictionary = units[0].merged({"reach": reach, "doing": {"action": action}}, true)
-		effects.add({"kind": "damage", "source": 0, "target": 1, "amount": 50}, source, units[1], figures)
+		var source: Dictionary = units[0].merged({"reach": reach}, true)
+		effects.add({"kind": "damage", "source": 0, "target": 1, "amount": 50, "action": action}, source, units[1], figures)
 		var found := effects.get_children().any(func(child: Node) -> bool: return child.get_class() == "Node3D")
 		effects.free()
 		return found
-	var ok: bool = flies.call(5.0, "attack") and not flies.call(1.3, "attack") and not flies.call(5.0, "lance")
+	var ok: bool = flies.call(5.0, "attack") and not flies.call(1.3, "attack") and not flies.call(5.0, "Lance")
 	print("strikes work" if ok else "strikes fail")
 	for figure: Figure in figures.values():
 		figure.queue_free()

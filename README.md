@@ -151,6 +151,7 @@ Press **Enter** in the client to take your seat.
 | Escape | Back to your hero, or to the action |
 | Mouse wheel | Closer, or further away |
 | Tab | Scoreboard |
+| M, N | Sound, or only the music, off and on |
 | Buttons at the bottom | While only agents play: speed from 0.5x to 100x |
 
 Watch teams, or mix people and bots:

@@ -86,6 +86,24 @@ def replay(messages: list[Message], folder: Path, *wishes: str) -> None:
 
 
 @needs_godot
+def test_what_happens_can_be_heard(tmp_path: Path) -> None:
+    config = replace(MatchConfig(), roster=("kestrel",), red_roster=("bastion",))
+    shown = LiveMatch(("a", "b"), (controller("archer"), controller("archer")), 0, config)
+    messages = [welcome(shown)]
+    while shown.match.outcome is Outcome.ONGOING:
+        shown.tick()
+        messages.append(snapshot(shown, None))
+    recording = tmp_path / "messages.jsonl"
+    recording.write_text("\n".join(map(json.dumps, messages)))
+    script = ("-s", "res://tests/sounds.gd", "--", str(recording))
+    output = run_godot("--fixed-fps", "20", *script)
+    assert "without a file: []" in output
+    heard = dict(re.findall(r"(\w+):(\d+)", output.split("heard ")[1].splitlines()[0]))
+    assert {"bow", "arrow_hit", "lance", "lance_hit", "steel", "tower", "hero_down"} <= heard.keys()
+    assert heard["nexus_down"] == heard["victory"] == "1"
+
+
+@needs_godot
 def test_a_player_in_a_team_sees_the_panels_and_the_fog(tmp_path: Path) -> None:
     names = lineup("hunter", "hunter", 3)
     shown = LiveMatch(names, [controller(name) for name in names], seed=5, config=three_lanes(3))

@@ -3,6 +3,7 @@
 import json
 import struct
 import tomllib
+import wave
 from fnmatch import fnmatch
 from pathlib import Path
 
@@ -29,6 +30,15 @@ HEROES = ("kestrel", "bastion", "willow")
 def files() -> list[str]:
     every = (p.relative_to(ASSETS).as_posix() for p in ASSETS.rglob("*") if p.is_file())
     return [name for name in every if not any(fnmatch(name, about) for about in ABOUT)]
+
+
+@pytest.mark.parametrize("path", sorted((ASSETS / "sounds").glob("*.wav")), ids=lambda p: p.stem)
+def test_a_sound_is_small_and_neither_clicks_nor_is_cut_off(path: Path) -> None:
+    with wave.open(str(path)) as file:
+        assert (file.getnchannels(), file.getsampwidth(), file.getframerate()) == (1, 2, 32000)
+        heard = np.frombuffer(file.readframes(file.getnframes()), "<i2") / 32768
+    assert 0.02 < np.abs(heard).max() < 0.99
+    assert np.abs(heard[-20:]).max() < 0.02
 
 
 def test_every_file_has_one_known_origin() -> None:

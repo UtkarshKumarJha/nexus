@@ -1,6 +1,8 @@
 extends Control
 ## Names, clock, health of both sides, and who won.
 
+signal ended(winner: int)  ## the result is shown: 0 is blue, 1 red, -1 nobody
+
 const MARGIN := 18.0
 const PAUSE := 100  ## milliseconds between two pictures of the panels: nobody reads faster
 const ROW := Vector2(276, 68)  ## what a hero gets in the list of its team
@@ -100,6 +102,7 @@ func _end_after(seconds: float) -> void:
 	if outcome == "ongoing":  # the next match began in the meantime
 		return
 	_ended = true
+	ended.emit({"blue_win": 0, "red_win": 1}.get(outcome, -1))
 	if outcome != "draw":
 		_show_crest(0 if outcome == "blue_win" else 1)
 	_refresh()
@@ -274,7 +277,7 @@ func _draw() -> void:
 	elif open_seats:
 		_notice("Waiting for the other players", 18, Palette.TEXT)
 	elif mine >= 0:
-		_notice("Right click: walk, attack   Q W R: abilities   D F: heal   B: recall   S: stop", 12, Palette.MUTED)
+		_notice("Right click: walk, attack   Q W R: abilities   D F: heal   B: recall   S: stop   M N: sound, music", 12, Palette.MUTED)
 
 
 ## Names, kills and buildings of both sides, with the clock in the middle.

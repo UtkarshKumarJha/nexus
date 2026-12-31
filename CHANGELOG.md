@@ -22,6 +22,16 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.3 - 2026-12-31: the game can be heard
+
+- **Sound for everything that happens:** attacks, abilities, hits, deaths, falling towers, gold, purchases, the siege, victory and defeat. Two layers of music follow how hot a fight is, over a forest with wind and birds. Everything is computed by `art/synth.py`, `art/sound.py` and `art/music.py`, without any recording.
+- **M** switches sound off and on, **N** the music, and both are remembered. At high speed only what matters is heard.
+- **It costs 2% of one processor core,** measured without a window: 6.3 instead of 5.2 seconds for a minute of a 3v3. The files take 7 MB.
+- **Damage tells which attack or ability it came from** (protocol 12). Before, a hit by a hero who was busy with something else could look like the wrong one.
+- **Duel agents for the new rules:** 95% against the pusher, and a base falls in at least 94% of their matches. Only one of three is surely better than the hunter, so [the rule for them is not met yet](docs/experiments/2026-12-31-whole-match.md#results-of-the-duels).
+- `training.evaluate --mixed` draws the heroes by chance.
+- **Known limit:** the sound was checked with numbers and pictures of its pitches. Nobody has listened to it yet.
+
 ### 0.12.2 - 2026-12-31: items, cracks and the siege in the picture
 
 - **A shop for people.** It opens at home and while the hero is away, and sells by click or with the keys 1 to 8. Spectators follow heroes with these keys as before.

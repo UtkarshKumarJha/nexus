@@ -9,6 +9,7 @@ extends Node
 @onready var herald: Node2D = $Screen/Herald
 @onready var speeds: HBoxContainer = $Screen/Speeds
 @onready var title: TextureRect = $Screen/Title
+@onready var sound: Sound = $Sound
 
 
 func _ready() -> void:
@@ -19,6 +20,10 @@ func _ready() -> void:
 	world.happened.connect(hud.tell)
 	herald.hud = hud
 	world.happened.connect(herald.tell)
+	sound.world = world
+	world.happened.connect(sound.tell)
+	herald.called.connect(sound.announce)
+	hud.ended.connect(sound.finish)
 	orders.ordered.connect(connection.send)
 	speeds.chosen.connect(connection.send)
 	connection.message_received.connect(receive)
@@ -31,6 +36,7 @@ func receive(message: Dictionary) -> void:
 			world.start(message)
 			hud.start(message)
 			herald.start()
+			sound.start()
 			if title:
 				title.leave()
 				title = null  # it is only for the first match
@@ -57,6 +63,7 @@ func _on_status_changed(text: String) -> void:
 	if text != "":
 		_play(-1)  # whoever reconnects has to take the seat again
 		speeds.hide()
+		sound.stop()
 	hud.show_status(text)
 
 

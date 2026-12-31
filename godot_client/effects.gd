@@ -69,7 +69,7 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 			var small := 0.6 if target.kind == "minion" else 1.0  # a wave that is hit at once must not turn white
 			if _is_in_place(int(event.source), target):
 				_burst(chest, Palette.TEAM[int(source.team)], 1.1 * small)
-			elif from and not strikes(source):  # an ability lands, and has long been on its way
+			elif from and not strikes(event):  # an ability lands, and has long been on its way
 				_burst(chest, Palette.TEAM[int(source.team)], 1.4 * small)
 			elif from and source.get("reach", 0.0) > NEAR:
 				_shot(from.hand(), chest, int(source.team), source.get("hero", source.kind))
@@ -172,10 +172,9 @@ func add(event: Dictionary, source: Dictionary, target: Dictionary, figures: Dic
 					_burst(from.hand(), Palette.TEAM[team], 1.8)
 
 
-## Whether a hit of this unit is an ordinary attack. Nobody tells what the other team is doing.
-static func strikes(source: Dictionary) -> bool:
-	var doing: Variant = source.get("doing")
-	return doing == null or doing.action == "attack"
+## Whether this damage comes from an ordinary attack, and not from an ability.
+static func strikes(event: Dictionary) -> bool:
+	return event.get("action", "attack") == "attack"
 
 
 func click(at: Vector2, color: Color) -> void:

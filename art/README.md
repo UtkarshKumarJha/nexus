@@ -22,6 +22,9 @@ Scripts that build NEXUS in [Blender](https://www.blender.org) 5.1 without a win
 | `title.py` | The picture at the start: the heroes before the castle of blue |
 | `effects.py` | Dust and broken ground for the effects of abilities, and the fire of torches and burning buildings |
 | `icons.py` | The pictures on the buttons of abilities: twelve small scenes, and the sign of the game |
+| `synth.py` | An instrument for everything: strings, bells, horns, drums, wind, breaking glass and stone, echo |
+| `sound.py` | Every sound of the game, a few variants of each, and how loud they are to each other |
+| `music.py` | The calm music, the battle that is laid on top of it, the forest, victory and defeat |
 | `panels.py` | Plates, frames, coin and bar of the display |
 | `figure.py` | Bakes a character's light and colours, and writes its model |
 | `slim.py`, `slim.gd` | Take out triangles that nobody sees, for bodies that are many and small |

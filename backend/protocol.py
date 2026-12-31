@@ -17,7 +17,7 @@ from simulation.match import lane_centres
 from simulation.vision import sees, sees_place, sight
 from training.telemetry import STATS
 
-PROTOCOL = 11
+PROTOCOL = 12
 RIVER_SHOWN = 70  # how far the river is described, to both sides of the middle
 
 ABILITIES = {
@@ -247,18 +247,24 @@ def snapshot(live: Shown, team: int | None = None) -> Message:
                 "target": ids[target] if target >= 0 else -1,
                 "amount": amount,
             }
-            for kind, source, target, amount, _ in match.events.tolist()
+            | ({"action": _name_of(match, source, action)} if kind == EventKind.DAMAGE else {})
+            for kind, source, target, amount, action in match.events.tolist()
             if seen(source) and seen(target)
         ],
     }
 
 
+def _name_of(match: MatchState, slot: int, action: int) -> str:
+    """The name of an ability, or that of the action itself."""
+    if not Action.ABILITY_1 <= action <= Action.RECALL:
+        return Action(action).name.lower()
+    return ABILITIES[Hero(int(match.entities["hero"][slot]))][action - Action.ABILITY_1]
+
+
 def _doing(live: Shown, slot: int, ids: list[int]) -> Message:
     move_x, move_y, _, _, action, target = live.commands[slot].item()
-    casts = Action.ABILITY_1 <= action <= Action.RECALL
-    names = ABILITIES[Hero(int(live.match.entities["hero"][slot]))]
     return {
-        "action": names[action - Action.ABILITY_1] if casts else Action(action).name.lower(),
+        "action": _name_of(live.match, slot, action),
         "target": ids[target] if action == Action.ATTACK and target >= 0 else -1,
         "walking": bool(move_x or move_y),
     }

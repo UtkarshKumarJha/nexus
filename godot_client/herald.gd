@@ -3,6 +3,8 @@ extends Node2D
 ## Calls out what turns a match: kills, streaks, fallen towers. A call is painted once and then only
 ## moved. It counts what this client has seen, so whoever comes late hears of no older streaks.
 
+signal called(title: String, side: int, special: bool)
+
 const SECONDS := 2.6  ## that a call stays
 const HURRY := 1.1  ## and if the next one waits
 const TOP := 128.0
@@ -98,6 +100,7 @@ func _all_dead(team: int) -> bool:
 
 
 func _call(title: String, words: String, side: int, by := {}, whom := {}, special := false) -> void:
+	called.emit(title, side, special)
 	_calls.append({"title": title, "words": words, "side": side, "by": by, "whom": whom, "special": special})
 	if _calls.size() > 3:  # at a high speed more happens than anybody can read
 		_calls.remove_at(1)

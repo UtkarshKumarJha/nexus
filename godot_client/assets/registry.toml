@@ -27,6 +27,13 @@ licence = "own"
 changed = "Made from numbers by art/effects.py: light that falls through a cloud, a simulated flow of burning gas, and stone that Blender 5.1.2 breaks and paints"
 
 [[work]]
+title = "Sounds and music"
+files = ["sounds/*"]
+author = "NEXUS"
+licence = "own"
+changed = "Computed from numbers by art/sound.py and art/music.py: struck metal, plucked strings, wind, stone and horns are formulas. No recording and no sample of anybody else is in it"
+
+[[work]]
 title = "Characters with real proportions"
 files = [
     "characters/kestrel.*", "characters/bastion.*", "characters/willow.*",

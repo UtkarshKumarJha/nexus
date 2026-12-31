@@ -165,7 +165,7 @@ Messages are JSON objects with a `type`:
 | From | Type | Contents |
 |---|---|---|
 | Server | `welcome` | First, and at every new match: protocol version, names, seed, map, time limit, how long a recall takes, size and time of the ultimates |
-| Server | `snapshot` | After every tick: units, projectiles, ultimates at work, events, outcome. About 1.7 kB for a duel. Above 3x speed only up to 60 a second, plus every tick in which a hero, building or jungle creature falls |
+| Server | `snapshot` | After every tick: units, projectiles, ultimates at work, events (damage names the attack or ability that did it), outcome. About 1.7 kB for a duel. Above 3x speed only up to 60 a second, plus every tick in which a hero, building or jungle creature falls |
 | Server | `stats` | Damage and healing of every hero: each second to spectators, after the match to players |
 | Server | `seats` | Which heroes wait for a person |
 | Server | `speed` | How fast the match is played, and the speeds a spectator can choose: none while people play |
