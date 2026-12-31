@@ -23,7 +23,7 @@
 - **Agents that learn it.** They start with random moves and learn by playing, first against bots, then against themselves. A simple bot may advise them in the beginning; after that, only results count. No GPU is needed.
 - **Something to watch and play.** A Godot client shows live matches and replays, and you can take a seat yourself.
 
-There is a map for duels, and a larger one with three lanes, a jungle and fog for teams of up to five. Trained teams for it are in training right now.
+There is a map for duels, and a larger one with three lanes, a jungle and fog for teams of up to five. Trained teams of three play on it, and teams of five are in training right now.
 
 ## Watch an agent grow up
 
@@ -97,10 +97,24 @@ Destroy the tower to open the enemy base, then destroy the base. Both shoot furt
 The rules, the code, the shaders, the painted worlds and all characters are original ([how they are made](art/README.md)). The bodies and movements below the clothes are free ones ([details](godot_client/assets/README.md)).
 
 <details>
-<summary><b>The larger map: three lanes, up to five against five</b></summary>
+<summary><b>The larger map, and teams that fight side by side</b></summary>
 <br>
 
-![The whole large map in a match of five against five bots](docs/images/three-lanes.webp)
+![The whole large map in a match of two trained teams](docs/images/three-lanes.webp)
+
+![A blue team shields its archer, lets lances rain on two enemies and drives them off](docs/images/team-fight.webp)
+
+*Two trained teams meet. Blue shields its archer, its lances rain on two enemies at once, and red has to run.*
+
+**Teams of three learned to play together.** One network plays all three heroes, and each of them sees only what its team sees. Two of their rewards are about that: dying against more enemies than friends costs extra, and a kill with greater numbers pays extra. In 200 matches for each number:
+
+| After 1000 updates | Team 1 | Team 2 | Team 3 | Hunters |
+|---|---|---|---|---|
+| Wins against three hunters, **never met in training** | 100% | 74% | 100% | |
+| Kills with a teammate close by | 96% | 92% | 96% | 28% |
+| Fractures that a teammate uses | 55% | 48% | 51% | 6% |
+
+A fracture is the crack that an ability leaves in an enemy: the next attack on it strikes harder, no matter whose. They still know only one plan, which is to push a lane together, and they never touch the Wardens in the river. [All numbers](docs/experiments/2026-12-31-whole-match.md)
 
 <table>
 <tr>
@@ -116,8 +130,6 @@ The rules, the code, the shaders, the painted worlds and all characters are orig
 | **Willow** | Supporter | **Snare** holds an enemy in place. **Mend** heals the ally in most need | **Wildbloom** holds enemies and heals its team in a garden | Heals teammates close by |
 
 **Who they are,** and why the same three stand on both sides: [the story of NEXUS](docs/STORY.md).
-
-Scripted bots play here. Trained teams come after the duel.
 
 </details>
 

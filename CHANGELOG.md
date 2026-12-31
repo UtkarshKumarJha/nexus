@@ -22,6 +22,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.12 - 2026-12-31: teams that fight side by side
+
+- **Three teams of three learned the whole match,** with items, the siege, fog and three lanes. All three pass the rule that was written before the runs: 74 to 100% against hunters, whom they never met, 95 to 100% against themselves at half the training, and every match against bots ends with a fallen base. 92 to 96% of their kills happen side by side (hunters: 28%). [Experiment](docs/experiments/2026-12-31-whole-match.md)
+- They know one plan, a lane with all three, and leave the Wardens alone. None of them is the best: they beat each other in a circle.
+- README: new pictures and films from matches of trained agents, and today's numbers. Cranes are smaller.
+
 ### 0.12.11 - 2026-12-31: a base falls
 
 - **The lights of a broken nexus fly to the crystal of the winner,** with the same few lines that send a fallen hero home (`Effects._send`). Half of the dust there is gone.

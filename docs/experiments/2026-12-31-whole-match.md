@@ -1,6 +1,6 @@
 # Agents for the whole match: 1v1, 3v3 and 5v5 with items and a siege
 
-**State: the duels are finished, the teams are running.** The rule below was written and committed before the runs.
+**State: the duels missed the rule and go on later. Three against three passed it. Five against five is running.** The rule below was written and committed before the runs.
 
 ## Question
 
@@ -62,3 +62,32 @@ How strong the heroes are when an agent plays both sides, in 1200 matches for ea
 Bots find the three equal. Agents do not agree with each other about Kestrel and Willow, so that is what each of them has learned and not the hero. All three are weakest with Bastion, who has to walk up to an enemy. Either he is harder to learn, or he is too weak against somebody who plays well. All agents buy boots first in every match. Quickstring and the plate are bought in fewer than 5% of all cases.
 
 **Next:** the runs are not at their end, so they go on to 1200 updates after the teams, and are judged by the same rule on new seeds.
+
+## Results of three against three
+
+Version 1000 of each run, 200 matches for each line, half on each side, seeds from 10^9, with the three heroes they trained with. The code of the game, the environment and the training is that of `bf7985e`. In brackets: the lower end of the 95% interval.
+
+| | `h3-threes301` | `h3-threes302` | `h3-threes303` | Hunters against hunters | Asked |
+|---|---|---|---|---|---|
+| Wins against the pushers | 100% (97) | 72% (66) | 96% (93) | | above 50 |
+| Wins against the hunters, never met before | 100% (97) | 74% (68) | 100% (97) | 52% | above 50 |
+| Wins against its own version 500 | 100% (98) | 96% (92) | 95% (91) | | above 50 |
+| A base falls, against the hunters | 100% | 100% | 100% | 100% | 80% |
+| A base falls, against itself | 98% | 99% | 100% | | 80% |
+| Kills with a teammate close by, against the hunters | 96% | 92% | 96% | 28% | above the hunters |
+| Fractures used by a teammate, against the hunters | 55% | 48% | 51% | 6% | above the hunters |
+
+**The rule is met by all three, in every point.** They walk as a group: against the hunters a teammate is close by for 74 to 84% of the time, for hunters it is 10%. The `wise` rewards ask for this: they pay for a kill with greater numbers and charge for dying outnumbered. Nothing in them pays for just walking together, or for using the fracture of a teammate.
+
+**They look at each other.** Against a copy of itself that does not see its teammates, each wins 94 to 96% of the matches. This test is not part of the rule, because the blind side may only have become careful, as after the fall of its team.
+
+Also tested, after the verdict and with 200 matches each:
+
+- **Other line-ups.** With the heroes of both teams drawn by chance, which they never trained, they win 98%, 66% and 98% against the hunters.
+- **Against each other** it goes like rock, paper, scissors: `302` beats `301` (71%), `303` beats `302` (78%), and `301` and `303` are equal (50%). So a good result against bots does not say who is best, and there is no single best team yet.
+
+**What is not good yet**
+
+- **They know one plan.** All three heroes push one lane together. `301` breaks the base of the pushers after 2.6 minutes, before the siege has begun and with fewer than two items for each hero. Bots walk alone and have no answer to that. Against themselves the matches take 6 to 8 minutes.
+- **They leave the Wardens alone:** two were defeated in 4200 matches. The jungle does not matter to them.
+- How strong each hero is in their hands was not measured, because both teams always had the same three.
