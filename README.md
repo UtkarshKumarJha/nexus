@@ -23,7 +23,7 @@
 - **Agents that learn it.** They start with random moves and learn by playing, first against bots, then against themselves. A simple bot may advise them in the beginning; after that, only results count. No GPU is needed.
 - **Something to watch and play.** A Godot client shows live matches and replays, and you can take a seat yourself.
 
-There is a map for duels, and a larger one with three lanes, a jungle and fog for teams of up to five. Trained teams of three play on it, and teams of five are in training right now.
+There is a map for duels, and a larger one with three lanes, a jungle and fog for teams of up to five. Trained teams of three and of five play on it.
 
 ## Watch an agent grow up
 
@@ -115,6 +115,8 @@ The rules, the code, the shaders, the painted worlds and all characters are orig
 | Fractures that a teammate uses | 55% | 48% | 51% | 6% |
 
 A fracture is the crack that an ability leaves in an enemy: the next attack on it strikes harder, no matter whose. They still know only one plan, which is to push a lane together, and they never touch the Wardens in the river. [All numbers](docs/experiments/2026-12-31-whole-match.md)
+
+**Teams of five play together too, but not all of them finish.** After 600 updates they win 92%, 94% and 85% against five hunters, and 97 to 98% of their kills happen side by side (hunters: 67%). One of the three missed the rule that was written before: against itself it breaks a base in only 68% of the matches, and 80% was asked.
 
 <table>
 <tr>

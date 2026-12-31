@@ -26,6 +26,7 @@ Rules first, because agents have to start again with them. Then sound and looks,
 
 - New paint for Kestrel and Willow and their second costumes, with a few large fields of colour instead of fine stripes. The models are the same. [Pictures](LOOKS.md)
 - Bright cloth no longer burns out to white in the sun.
+- After this version: **teams of five are judged, and miss their rule by one point of one seed.** All three win 85 to 94% against five hunters and fight side by side, but one of them breaks a base in only 68% of the matches against itself, and 80% was asked. [Experiment](docs/experiments/2026-12-31-whole-match.md#results-of-five-against-five)
 
 ### 0.12.13 - 2026-12-31: a calm floor
 

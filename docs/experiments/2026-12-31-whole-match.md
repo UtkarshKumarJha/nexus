@@ -1,6 +1,6 @@
 # Agents for the whole match: 1v1, 3v3 and 5v5 with items and a siege
 
-**State: the duels missed the rule and go on later. Three against three passed it. Five against five is running.** The rule below was written and committed before the runs.
+**State: finished. Three against three passed the rule. Five against five missed it by one point of one seed. The duels missed it.** The rule below was written and committed before the runs.
 
 ## Question
 
@@ -61,7 +61,7 @@ How strong the heroes are when an agent plays both sides, in 1200 matches for ea
 
 Bots find the three equal. Agents do not agree with each other about Kestrel and Willow, so that is what each of them has learned and not the hero. All three are weakest with Bastion, who has to walk up to an enemy. Either he is harder to learn, or he is too weak against somebody who plays well. All agents buy boots first in every match. Quickstring and the plate are bought in fewer than 5% of all cases.
 
-**Next:** the runs are not at their end, so they go on to 1200 updates after the teams, and are judged by the same rule on new seeds.
+**Next:** the plan was to go on to 1200 updates after the teams. It was dropped on 31 December: all three heroes get new abilities, and agents have to start again with them.
 
 ## Results of three against three
 
@@ -91,3 +91,29 @@ Also tested, after the verdict and with 200 matches each:
 - **They know one plan.** All three heroes push one lane together. `301` breaks the base of the pushers after 2.6 minutes, before the siege has begun and with fewer than two items for each hero. Bots walk alone and have no answer to that. Against themselves the matches take 6 to 8 minutes.
 - **They leave the Wardens alone:** two were defeated in 4200 matches. They are right: [for three heroes the fight costs more than the prize is worth](2026-12-31-wardens.md).
 - How strong each hero is in their hands was not measured, because both teams always had the same three.
+
+## Results of five against five
+
+Version 600 of each run, 200 matches for each line, half on each side, seeds from 10^9, with the five heroes they trained with. Trained with the code of `5a790ce`. In brackets: the lower end of the 95% interval.
+
+| | `h5-fives501` | `h5-fives502` | `h5-fives503` | Hunters against hunters | Asked |
+|---|---|---|---|---|---|
+| Wins against the pushers | 82% (76) | 94% (89) | 62% (55) | | above 50 |
+| Wins against the hunters, never met before | 92% (87) | 94% (90) | 85% (79) | 48% | above 50 |
+| Wins against its own version 300 | 98% (96) | 98% (95) | 100% (98) | | above 50 |
+| A base falls, against the hunters | 100% | 100% | 100% | 90% | 80% |
+| A base falls, against itself | 98% | 90% | **68%** | | 80% |
+| Kills with a teammate close by, against the hunters | 98% | 98% | 97% | 67% | above the hunters |
+| Fractures used by a teammate, against the hunters | 68% | 69% | 65% | 25% | above the hunters |
+
+**The rule is not met.** It asks for every seed. `501` and `502` meet all of it. `503` misses one point: when it plays against itself, one match in three is decided by the clock and not by a fallen base. It is also the weakest of the three against the pushers.
+
+**They play together, all three.** A teammate is close by for 78 to 82% of the time against the hunters, for hunters it is 42%. With five heroes much of that comes by chance, as the hunters show, so the gap is smaller than for teams of three. Against a copy of itself that does not see its teammates, they win 100%, 100% and 92%. As before, this test is not part of the rule.
+
+**What is not good yet**
+
+- They had 600 updates, and the teams of three 1000. Each of them wins at least 98% against its own version 300, so they were still learning fast when the runs ended. Whether more updates bring `503` over the line was not tried.
+- **They leave the Wardens alone:** the judged side defeated nine in 3000 matches.
+- They were not tested with other line-ups, or against each other.
+
+**Next:** the heroes get new abilities, and none of these agents can play them. The next teams start from nothing, with a rule of their own that is written first.
