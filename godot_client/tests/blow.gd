@@ -1,5 +1,6 @@
 extends SceneTree
-## Checks that a blow pushes a body away, that it comes back, and that the last one throws it.
+## Checks that a blow pushes a body away, that it comes back, that the last one throws it, and that the
+## body then turns into light and is gone.
 
 
 func _initialize() -> void:
@@ -23,7 +24,11 @@ func _initialize() -> void:
 	figure.fall(1.0)
 	await create_timer(0.6).timeout
 	ok = ok and figure._model.position.z < -0.5
+	ok = ok and figure._skin.shader == Figure.PERSON
+	await create_timer(Figure.LIES + 0.5 * Figure.DISSOLVES - 0.6).timeout
+	var gone: float = figure._skin.get_shader_parameter("gone")
+	ok = ok and figure._skin.shader == Figure.LEAVING and gone > 0.1 and gone < 0.9
+	await create_timer(Figure.DISSOLVES).timeout
+	ok = ok and not is_instance_valid(figure)
 	print("blows work" if ok else "blows fail")
-	figure.queue_free()
-	await process_frame
 	quit()

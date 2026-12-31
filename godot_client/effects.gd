@@ -37,6 +37,7 @@ static var _ground: ArrayMesh  ## the place of crater.webp, as art/effects.py sa
 var words: Array[Dictionary] = []  ## numbers and names that float up; the bars draw them
 var missiles := {}  ## id of the owner -> node
 var places := {}  ## id of the owner -> node, for ultimates that stay on the ground
+var homes := [Vector3.ZERO, Vector3.ZERO]  ## the crystal of each team
 var sizes := {}  ## name of a hero -> radius and time of its ultimate
 var goods: Array = []  ## what the shop sells
 var purse := -1  ## the hero whose gold is shown, down to the last coin
@@ -335,6 +336,29 @@ static func steady(cloud: CPUParticles3D, radius: float) -> CPUParticles3D:
 
 
 ## A hero vanishes in a flash, or steps out of one at home.
+## The crystal remembers its heroes: when a body has turned into light, that rises and flies home.
+func go_home(hero: Dictionary, hurry: float) -> void:
+	var team := int(hero.team)
+	var soul := Node3D.new()
+	soul.add_child(Shapes.thing(_quad(1.9), _spark(ORB, Palette.TEAM[team])))
+	soul.add_child(Shapes.thing(_quad(0.8), _spark(ORB, Palette.PALE[team])))
+	soul.add_child(_glow_below(Palette.TEAM[team]))
+	soul.add_child(_wake(GLINT, Palette.TEAM[team], 26, 0.34))
+	soul.hide()
+	add_child(soul)
+	var from := _spot(hero, 0.4)
+	var home: Vector3 = homes[team]
+	soul.position = from
+	var way := create_tween()
+	way.tween_interval(Figure.LIES / maxf(hurry, 1.0))
+	way.tween_callback(soul.show)
+	way.tween_property(soul, "position:y", 2.6, Figure.DISSOLVES / maxf(hurry, 1.0)).set_trans(Tween.TRANS_SINE)
+	way.tween_property(soul, "position", home, 1.5 / maxf(hurry, 1.0)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	way.tween_callback(_burst.bind(home, Palette.TEAM[team], 5.0))
+	way.tween_callback(_glints.bind(home, Palette.TEAM[team], 14, 6.0))
+	way.tween_callback(soul.queue_free)
+
+
 func _leave(at: Vector3, color: Color) -> void:
 	_beam(at, color)
 	_burst(at + Vector3(0, 1.0, 0), color, 4.0)

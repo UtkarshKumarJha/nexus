@@ -22,6 +22,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.8 - 2026-12-31: the fallen fly home
+
+- **The fallen turn into light** (`person_leaving.gdshader`) instead of sinking into the ground. It shares all its lines with `person.gdshader` through `person_lit.gdshaderinc`, but is a shader of its own, because a `discard` would make every living body slower to draw.
+- **The light of a hero flies to the crystal of its team** (`Effects.go_home`).
+- **Cranes** cross the map every 27 seconds by day (`birds.gdshader`). Their way follows from the time alone, so no script moves them. Measured with 49 figures, their cost is smaller than the noise of the measurement (0.2 ms).
+
 ### 0.12.7 - 2026-12-31: a second costume for every hero
 
 - **Second costumes** for the second hero of a kind in a team. They are only other colours for the paints of a body (`COSTUMES` in `art/wardrobe.py`), baked with `art/people.py make … kestrel_2`. The bodies and movements are shared, so each costs one picture, which is loaded only when somebody wears it.

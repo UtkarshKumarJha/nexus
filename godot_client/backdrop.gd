@@ -13,6 +13,8 @@ const FIRE := preload("res://assets/effects/fire.webp")
 const LEAF := preload("res://shaders/leaves.gdshader")
 const WORM := preload("res://shaders/glowworm.gdshader")
 const WORMS := 150
+const BIRD := preload("res://shaders/birds.gdshader")
+const FLOCK := 7
 const LAMP := Color(1.0, 0.60, 0.26)  ## the light of a fire
 const FINE := 2.0  ## pixels of `lamps` for each world unit
 const TREETOP := 4.0  ## how high leaves come loose
@@ -27,6 +29,7 @@ var _ruins: Array[Vector2] = []  ## where the buildings stand that can fall
 var _falls: Array[ShaderMaterial] = []  ## the ground around each of them
 var _fires: Array = []
 var _worms := MultiMeshInstance3D.new()
+var _birds := MultiMeshInstance3D.new()
 var _fallen: Array[int] = []  ## they give no light any more
 
 
@@ -93,6 +96,7 @@ func _init(map: Dictionary) -> void:
 	_light_fires(place.fires)
 	_loosen_leaves(place.treetops)
 	_wake_worms(place.treetops)
+	_send_birds()
 
 
 func _ground(shader: Shader) -> ShaderMaterial:
@@ -170,6 +174,30 @@ func _wake_worms(treetops: Array) -> void:
 func tell_hour(dusk: float) -> void:
 	RenderingServer.global_shader_parameter_set("dusk", dusk)
 	_worms.visible = dusk > 0.35
+	_birds.visible = dusk < 0.35
+
+
+## Cranes for the day. The shader knows where they fly; each has a second drawing for its shadow.
+func _send_birds() -> void:
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half: Array[Vector2] = [  # from the middle to the right, and along: body, then wing
+		Vector2(0, 0.85), Vector2(0.09, 0.15), Vector2(0, -0.6), Vector2(0.04, 0.22), Vector2(0.5, 0.30), Vector2(0.04, -0.12),
+		Vector2(0.5, 0.30), Vector2(0.5, -0.04), Vector2(0.04, -0.12), Vector2(0.5, 0.30), Vector2(1.0, -0.06), Vector2(0.5, -0.04)]
+	for side: float in [-1.0, 1.0]:
+		for point in half:
+			made.add_vertex(Vector3(side * point.x, 0.0, point.y))
+	var all := MultiMesh.new()
+	all.transform_format = MultiMesh.TRANSFORM_3D
+	all.mesh = made.commit()
+	all.instance_count = 2 * FLOCK
+	for i in all.instance_count:
+		all.set_instance_transform(i, Transform3D())
+	_birds.multimesh = all
+	_birds.material_override = Shapes.paint(BIRD, {"flock": FLOCK, "to_sun": TO_SUN})
+	_birds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_birds.custom_aabb = AABB(Vector3(-200, 0, -200), Vector3(400, 20, 400))  # they can be anywhere
+	add_child(_birds)
 
 
 ## All flames are one drawing. They always face the camera, which never turns.

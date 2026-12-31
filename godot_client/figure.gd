@@ -3,6 +3,7 @@ extends Node3D
 ## One unit in the world: its model, what it is doing, and the marks on the ground around it.
 
 const PERSON := preload("res://shaders/person.gdshader")
+const LEAVING := preload("res://shaders/person_leaving.gdshader")
 const CONTOUR := preload("res://shaders/contour.gdshader")
 const SHADE := preload("res://shaders/shade.gdshader")
 const SHADOW := preload("res://shaders/shadow.gdshader")
@@ -22,6 +23,9 @@ const FLASH := 0.14
 const SHOVE := 1.0  ## world units that a blow which takes all health pushes a body back
 const SPRING := 10.0  ## it is furthest after 1 / SPRING seconds: when the shot arrives
 const AIMS := 1.1  ## seconds that a character keeps aiming: a little longer than from shot to shot
+const LIES := 1.5  ## seconds from the fall until a body turns into light
+const DISSOLVES := 1.0
+const EMBER := Color(1.0, 0.55, 0.2)  ## what soldiers and creatures leave
 const CASTS := {1: "ability_1", 2: "ability_2", 3: "ultimate", 4: "heal", 5: "heal"}  ## and the clip of each
 const HOVERS := 0.55  ## how high a hero has risen when it leaves for home
 const BEHIND := 1.8  ## what is further around than this is aimed at while running backwards
@@ -501,8 +505,8 @@ func hand() -> Vector3:
 	return position + (muzzle.rotated(Vector3.UP, _aim) if _motion else muzzle)
 
 
-## The last thing it does. It removes itself. `hurry` is the speed of the match.
-func fall(hurry: float) -> void:
+## The last thing it does: it falls, and turns into light. It removes itself. `hurry` is the speed of the match.
+func fall(hurry: float, light := EMBER) -> void:
 	for child in get_children():
 		if child != _model:
 			child.queue_free()
@@ -516,9 +520,15 @@ func fall(hurry: float) -> void:
 	var there := Vector3(thrown.x, _model.position.y, thrown.y)
 	create_tween().tween_property(_model, "position", there, 0.35 / maxf(hurry, 1.0)).set_ease(Tween.EASE_OUT)
 	var end := create_tween()
-	end.tween_interval(1.5 / maxf(hurry, 1.0))
-	end.tween_callback(func() -> void: _skin.next_pass = _passes[2])  # no contour: it would show through the ground
-	end.tween_property(self, "position:y", -1.2, 0.8 / maxf(hurry, 1.0))
+	end.tween_interval(LIES / maxf(hurry, 1.0))
+	end.tween_callback(func() -> void:
+		_skin.shader = LEAVING
+		_skin.set_shader_parameter("pattern", PATTERN)
+		_skin.set_shader_parameter("becomes", Vector3(light.r, light.g, light.b))
+		_skin.next_pass = _passes[2])  # no contour: it would show where the body is gone
+	end.tween_method(func(share: float) -> void:
+		_skin.set_shader_parameter("gone", share)
+		_passes[2].set_shader_parameter("leaving", share), 0.0, 1.0, DISSOLVES / maxf(hurry, 1.0))
 	end.tween_callback(queue_free)
 
 

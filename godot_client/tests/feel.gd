@@ -86,10 +86,22 @@ func _run(main: Node) -> void:
 	_check("the crystal of a tower shines", before > 0.5)
 	arena._set_fallen(1.0, arena._ruins.find(tower))
 	_check("until it falls", shine.call() < before - 0.4)
-	_check("it is day", main.world._dusk == 0.0)
+	_check("it is day", main.world._dusk == 0.0 and arena._birds.visible)
 	main.world._siege = 2.0
 	await create_timer(0.3).timeout
 	_check("the siege brings the evening", main.world._dusk > 0.0 and main.world._dusk < 0.1)
+
+	arena.tell_hour(0.5)
+	_check("birds sleep at night", not arena._birds.visible)
+
+	_check("each crystal is at its end of the map", effects.homes[0].x < 0.0 and effects.homes[1].x > 0.0)
+	var others := effects.get_children()
+	effects.go_home(hero, 10.0)
+	var soul: Node3D = effects.get_children().filter(func(node: Node) -> bool: return node not in others)[0]
+	await create_timer(0.38).timeout
+	_check("a fallen hero flies home", soul.visible and soul.position.distance_to(effects.homes[0]) < effects._spot(hero, 0.4).distance_to(effects.homes[0]))
+	await create_timer(0.3).timeout
+	_check("and arrives", not is_instance_valid(soul))
 
 	print("blows are felt" if wrong.is_empty() else "wrong: %s" % ", ".join(wrong))
 	quit()

@@ -4,6 +4,17 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** characters and environment again.
 
+## 0.12.8 - 31 December 2026: the fallen fly home
+
+**Characters**
+- **A fallen hero turns into light.** Before, bodies just sank into the ground. Now a body burns away from many small holes at once, and a light in the colour of its team rises from it, flies over the map to its own crystal and bursts there. That is what the story says: the crystal remembers its heroes, and they stand up beside it.
+- **Soldiers and creatures** glow like embers and are gone.
+
+**Map**
+- **Cranes cross the valley by day,** seven at a time and always on another way, and their shadows glide over the ground. When the evening comes, they sleep and the glow-worms wake up.
+
+![A fallen Kestrel turns into light, and cranes over the river](docs/images/looks/0.12.8.webp)
+
 ## 0.12.7 - 31 December 2026: a second costume for every hero
 
 **Characters**

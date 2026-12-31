@@ -114,6 +114,7 @@ func start(welcome: Dictionary) -> void:
 	_gap = welcome.tick_seconds
 	Figure.recall_time = welcome.recall_time
 	effects.sizes = welcome.ultimates
+	effects.homes = [map.lanes[0][0], map.lanes[0][-1]].map(func(end: Array) -> Vector3: return Vector3(end[0], 2.6, 0.0))
 	effects.goods = welcome.shop
 	units = {}
 	before = {}
@@ -218,7 +219,11 @@ func _react(event: Dictionary) -> void:
 				if target.kind in ["tower", "base"]:
 					victim.reparent(_ruins)
 					_arena.ruin(Vector2(target.x, target.y), 0.7 / maxf(speed, 1.0))
-				victim.fall(speed)
+				if target.kind == "hero":
+					victim.fall(speed, Palette.TEAM[int(target.team)])
+					effects.go_home(target, speed)
+				else:
+					victim.fall(speed)
 	happened.emit(event, source, target)
 
 
