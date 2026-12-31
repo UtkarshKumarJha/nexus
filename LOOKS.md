@@ -4,6 +4,13 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** characters and environment again.
 
+## 0.12.11 - 31 December 2026: a base falls
+
+**Effects**
+- **When a base bursts, its light changes sides.** Nine lights rise out of the ruin, one for each of those whom the crystal remembered, and fly over the map to the crystal of the winner. Less dust hides them, and the flash before.
+
+![A nexus breaks, and its lights fly to the winner](docs/images/looks/0.12.11.webp)
+
 ## 0.12.10 - 31 December 2026: gems for items
 
 **Characters**

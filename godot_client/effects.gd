@@ -27,6 +27,7 @@ const SPELL := Color("d9b8ff")  ## damage by an ability
 const FLIES := {"tower": 0.2, "base": 0.2, "willow": 0.15}  ## seconds, and 0.13 for all others who shoot
 const HEARD := 9.0  ## world units from the middle of the picture in which a blow shakes it fully
 const RICH := 100.0  ## gold that everybody hears of; less than that only the hero in the picture
+const SOULS := 9  ## lights that leave a broken nexus
 const ROCK := Color("8b857d")
 const SCRATCH := 0.04  ## of the health: smaller hits that come together are one number
 enum { GLINT, PUFF, BURST, ORB, FOLIAGE, FEATHER }  ## shapes of spark.gdshader
@@ -338,7 +339,12 @@ static func steady(cloud: CPUParticles3D, radius: float) -> CPUParticles3D:
 ## A hero vanishes in a flash, or steps out of one at home.
 ## The crystal remembers its heroes: when a body has turned into light, that rises and flies home.
 func go_home(hero: Dictionary, hurry: float) -> void:
-	var team := int(hero.team)
+	var from := _spot(hero, 0.4)
+	_send(int(hero.team), from, from + Vector3(0, 2.2, 0), homes[int(hero.team)], Figure.LIES / maxf(hurry, 1.0), hurry)
+
+
+## A light rises after `wait` seconds and flies to a crystal.
+func _send(team: int, from: Vector3, up: Vector3, home: Vector3, wait: float, hurry := 1.0) -> void:
 	var soul := Node3D.new()
 	soul.add_child(Shapes.thing(_quad(1.9), _spark(ORB, Palette.TEAM[team])))
 	soul.add_child(Shapes.thing(_quad(0.8), _spark(ORB, Palette.PALE[team])))
@@ -346,13 +352,11 @@ func go_home(hero: Dictionary, hurry: float) -> void:
 	soul.add_child(_wake(GLINT, Palette.TEAM[team], 26, 0.34))
 	soul.hide()
 	add_child(soul)
-	var from := _spot(hero, 0.4)
-	var home: Vector3 = homes[team]
 	soul.position = from
 	var way := create_tween()
-	way.tween_interval(Figure.LIES / maxf(hurry, 1.0))
+	way.tween_interval(wait)
 	way.tween_callback(soul.show)
-	way.tween_property(soul, "position:y", 2.6, Figure.DISSOLVES / maxf(hurry, 1.0)).set_trans(Tween.TRANS_SINE)
+	way.tween_property(soul, "position", up, Figure.DISSOLVES / maxf(hurry, 1.0)).set_trans(Tween.TRANS_SINE)
 	way.tween_property(soul, "position", home, 1.5 / maxf(hurry, 1.0)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	way.tween_callback(_burst.bind(home, Palette.TEAM[team], 5.0))
 	way.tween_callback(_glints.bind(home, Palette.TEAM[team], 14, 6.0))
@@ -512,7 +516,7 @@ func _dash(hero: Figure, color: Color) -> void:
 
 
 func _collapse(building: Dictionary, team: int) -> void:
-	for i in 4:
+	for i in 4 if building.kind == "tower" else 2:  # there is more to see of a nexus than dust
 		_dust(_spot(building, 0.6 + i * 1.5), 7, 4.2 - 0.6 * i, 3.5, 2.4)
 	_burst(_spot(building, 2.5), Palette.TEAM[team], 7.0)
 	_wave(_spot(building, 0.06), 7.0, Palette.TEAM[team])
@@ -526,6 +530,9 @@ func _collapse(building: Dictionary, team: int) -> void:
 		_wave(_spot(building, 0.08), 11.0, Palette.TEAM[team])
 		_stones(_spot(building, 2.5), 26, 0.7)
 		_rise(_spot(building, 0.5), Palette.TEAM[team], 40)
+		for i in SOULS:  # and everybody it remembered goes to the other half
+			var out := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i)
+			_send(team, _spot(building, 1.5) + out, _spot(building, 4.0 + 0.4 * (i % 4)) + 3.4 * out, homes[1 - team], 0.09 * i)
 
 
 func _stones(at: Vector3, amount: int, size: float, around := 0.0) -> void:

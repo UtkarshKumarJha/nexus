@@ -22,6 +22,10 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.11 - 2026-12-31: a base falls
+
+- **The lights of a broken nexus fly to the crystal of the winner,** with the same few lines that send a fallen hero home (`Effects._send`). Half of the dust there is gone.
+
 ### 0.12.10 - 2026-12-31: gems for items
 
 - **Each item of a hero is a gold gem on its ring** (`ring.gdshader`), those in front first. It is the same drawing as before, so it costs nothing.
