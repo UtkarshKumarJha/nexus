@@ -34,6 +34,17 @@ func _run() -> void:
 	var hero := _hero()
 	print("walked to within %.2f" % Vector2(hero.x, hero.y).distance_to(goal))
 	_press(KEY_Q)
+	for i in 20:
+		await process_frame
+	var kept: bool = main.world.aim != null and _hero().abilities[0].wait <= 0.0
+	_click_at(goal)
+	kept = kept and main.world.aim == null
+	_press(KEY_Q, false)
+	for i in 20:
+		await process_frame
+	print("a lance is %s" % ("kept" if kept and _hero().abilities[0].wait <= 0.0 else "lost"))
+	_press(KEY_Q)
+	_press(KEY_Q, false)
 	while _hero().abilities[0].wait <= 0.0:
 		await process_frame
 	print("threw a lance")
@@ -45,10 +56,10 @@ func _hero() -> Dictionary:
 	return main.world.units[main.orders.hero]
 
 
-func _press(key: Key) -> void:
+func _press(key: Key, down := true) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
-	event.pressed = true
+	event.pressed = down
 	root.push_input(event)
 
 

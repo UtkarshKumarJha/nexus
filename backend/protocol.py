@@ -17,7 +17,7 @@ from simulation.match import lane_centres
 from simulation.vision import sees, sees_place, sight
 from training.telemetry import STATS
 
-PROTOCOL = 13
+PROTOCOL = 14
 RIVER_SHOWN = 70  # how far the river is described, to both sides of the middle
 
 ABILITIES = {
@@ -104,6 +104,7 @@ def welcome(live: Shown) -> Message:
             ]
             for hero in Hero
         },
+        "aims": _aims(config),
         "ultimates": {  # how wide and how long: for Bastion the blow, and the time in the air
             "kestrel": {"radius": config.lancefall_radius, "time": config.lancefall_time},
             "bastion": {"radius": config.avalanche_radius, "time": config.avalanche_time},
@@ -126,6 +127,39 @@ def welcome(live: Shown) -> Message:
             "fountain_x": config.hero_spawn_x,
             "fountain_radius": config.fountain_radius,
         },
+    }
+
+
+def _aims(config: MatchConfig) -> Message:
+    """How far each ability of a hero goes and how wide it is, in the order of its `abilities`.
+
+    `reach` is 0 for what works around the hero. A body is hit if it touches the circle or the line.
+    """
+
+    def aim(shape: str, reach: float, radius: float) -> Message:
+        return {"shape": shape, "reach": reach, "radius": radius}
+
+    heals = None, aim("circle", 0.0, config.wellspring_radius)
+    kestrel, bastion, willow = (config.stats_of(hero.name.lower()).radius for hero in Hero)
+    return {
+        "kestrel": [
+            aim("line", config.lance_range, config.lance_radius),
+            aim("line", config.slipstep_distance, kestrel),
+            aim("circle", config.lancefall_range, config.lancefall_radius),
+            *heals,
+        ],
+        "bastion": [
+            aim("circle", 0.0, bastion + config.quake_radius),
+            aim("circle", 0.0, config.bulwark_reach),
+            aim("circle", config.avalanche_range, bastion + config.avalanche_radius),
+            *heals,
+        ],
+        "willow": [
+            aim("line", config.snare_range, config.snare_radius),
+            aim("circle", 0.0, willow + config.mend_range),
+            aim("circle", 0.0, config.wildbloom_radius),
+            *heals,
+        ],
     }
 
 

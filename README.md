@@ -141,7 +141,7 @@ Press **Enter** in the client to take your seat.
 | Input | Does |
 |---|---|
 | Right click | Walk, or attack what you clicked |
-| Q, W, R | The hero's two abilities and its ultimate, towards the pointer |
+| Q, W, R | The hero's two abilities and its ultimate, towards the pointer. Hold the key to see how far, let go to use it, right click to keep it |
 | D, F | Heal yourself, or everybody around you |
 | B | Recall: go home, if nobody hits you for three seconds |
 | S | Stop |

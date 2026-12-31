@@ -22,6 +22,13 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.9 - 2026-12-31: you see where you aim
+
+- **Players see how far an ability goes and how wide it is** while they hold its key (`aim.gd`), and use it when they let go. A right click, or another window, keeps it. What needs no aim still works at once.
+- **Protocol 14:** `welcome` has `aims`, from the numbers of the rules. A test compares them with what the rules aim.
+- **Fixed:** the ring of the own reach did not grow with Farsight.
+- The shader check of `runs/helpers` had pointed at a recording that was gone. It works again, and found nothing wrong in 0.12.8.
+
 ### 0.12.8 - 2026-12-31: the fallen fly home
 
 - **The fallen turn into light** (`person_leaving.gdshader`) instead of sinking into the ground. It shares all its lines with `person.gdshader` through `person_lit.gdshaderinc`, but is a shader of its own, because a `discard` would make every living body slower to draw.

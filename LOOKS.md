@@ -4,6 +4,15 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** characters and environment again.
 
+## 0.12.9 - 31 December 2026: you see where you aim
+
+**Display, for whoever plays**
+- **Hold the key of an ability and you see where it will go:** a path with running arrows for Lance, Slipstep and Snare, a circle around you for Quake, Bulwark, Mend and Wildbloom, and a circle under the cursor for Lancefall and Avalanche, inside a dashed line that shows how far they go. Let go to use it. A right click puts it away.
+- **What touches the mark is hit.** The numbers come from the rules, so the mark never lies.
+- **The ring of your reach grows** when you buy Farsight. It stayed too small before.
+
+![Aiming Lance, Lancefall and Quake](docs/images/looks/0.12.9.webp)
+
 ## 0.12.8 - 31 December 2026: the fallen fly home
 
 **Characters**

@@ -48,7 +48,10 @@ var sun := DirectionalLight3D.new()
 var quality := Quality.new()
 var _arena: Node3D
 var _ruins := Node3D.new()
+var aims := {}  ## of each hero, how far its abilities go and how wide they are
+var aim: Aim  ## of the ability whose key is held, or null
 var _reach: Node3D  ## how far the own hero can attack
+var _reaches := 0.0
 var _clock := 0.0  ## the time of the match in the picture: smooth, and a little behind the server
 var _coming: Array[Dictionary] = []  ## snapshots whose time has not come yet
 var _newest := 0.0  ## time of the match in the last of them
@@ -113,6 +116,8 @@ func start(welcome: Dictionary) -> void:
 	_coming = []
 	_gap = welcome.tick_seconds
 	Figure.recall_time = welcome.recall_time
+	aims = welcome.aims
+	take_aim(-1)
 	effects.sizes = welcome.ultimates
 	effects.homes = [map.lanes[0][0], map.lanes[0][-1]].map(func(end: Array) -> Vector3: return Vector3(end[0], 2.6, 0.0))
 	effects.goods = welcome.shop
@@ -347,6 +352,7 @@ func _process(delta: float) -> void:
 	effects.show_places(ultimates, units)
 	_show_reach()
 	_move_camera(delta)
+	_show_aim()
 
 
 func _show_figures(delta: float) -> void:
@@ -396,10 +402,39 @@ func _show_reach() -> void:
 			_reach.queue_free()
 			_reach = null
 		return
+	if _reach and _reaches != hero.reach:  # it has bought a longer one
+		_reach.queue_free()
+		_reach = null
 	if _reach == null:
+		_reaches = hero.reach
 		_reach = Shapes.ring(hero.reach + hero.radius, Color(Palette.PALE[mine % 2], 0.4), 0.05, 0.0)
 		add_child(_reach)
+	_reach.show()
 	_reach.position = figures[mine].position + Vector3(0, 0.07, 0)
+
+
+## Show where an ability of the own hero would go, or nothing for -1. Whether there was something to show.
+func take_aim(ability: int) -> bool:
+	if aim:
+		aim.queue_free()
+		aim = null
+	var hero: String = units.get(mine, {}).get("hero", "")
+	if ability < 0 or hero == "" or ability >= aims[hero].size() or aims[hero][ability] == null:
+		return false
+	aim = Aim.new(aims[hero][ability], Palette.PALE[mine % 2])
+	aim.hide()  # until the next picture knows where the hero stands
+	add_child(aim)
+	return true
+
+
+func _show_aim() -> void:
+	if aim == null:
+		return
+	aim.visible = units.get(mine, {}).get("hp", 0.0) > 0.0
+	if aim.visible:
+		_reach.hide()  # one circle at a time
+		var at: Vector3 = figures[mine].position
+		aim.point(Vector2(at.x, at.z), cursor())
 
 
 func _move_camera(delta: float) -> void:

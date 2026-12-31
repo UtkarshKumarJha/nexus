@@ -244,5 +244,6 @@ def test_a_person_can_play_with_mouse_and_keyboard() -> None:
     walked = re.search(r"walked to within ([\d.]+)", output)
     assert walked is not None, output
     assert float(walked[1]) < 0.3
+    assert "a lance is kept" in output
     assert "threw a lance" in output
     assert 'bought ["boots"]' in output and "the shop is closed" in output  # it is far from home

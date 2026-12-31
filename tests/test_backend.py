@@ -12,9 +12,11 @@ from backend.app import create_app
 from backend.arena import MAX_BEHIND, SPEEDS, contest
 from backend.live import LiveMatch
 from backend.players import controller, learned
-from backend.protocol import PROTOCOL, snapshot, welcome
+from backend.protocol import ABILITIES, PROTOCOL, snapshot, welcome
 from environment.actions import MOVES
 from simulation import DECISION_TICKS, Action, EventKind, Kind, MatchConfig, Outcome, state_hash
+from simulation.abilities import is_aimed
+from simulation.contracts import Hero
 from training.lane import Lane
 from training.vector import Matches, Player
 
@@ -77,6 +79,16 @@ def test_an_event_tells_which_action_did_the_damage() -> None:
                 named.setdefault(kinds.get(event["source"], "gone"), set()).add(event["action"])
     assert named["minion"] == {"attack"}
     assert {"attack", "Lance"} <= named["kestrel"]
+
+
+def test_players_see_an_aim_for_what_the_rules_aim() -> None:
+    live = LiveMatch(("a", "b"), (controller("idle"), controller("idle")), seed=0)
+    for hero in Hero:
+        aims = welcome(live)["aims"][hero.name.lower()]
+        assert len(aims) == len(ABILITIES[hero]) - 1  # a recall has none
+        for i, aim in enumerate(aims):
+            goes_somewhere = aim is not None and aim["reach"] > 0.0
+            assert goes_somewhere == is_aimed(hero, Action.ABILITY_1 + i), (hero, i)
 
 
 def test_clients_receive_the_match_from_the_moment_they_connect(
