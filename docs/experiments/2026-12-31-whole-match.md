@@ -89,5 +89,5 @@ Also tested, after the verdict and with 200 matches each:
 **What is not good yet**
 
 - **They know one plan.** All three heroes push one lane together. `301` breaks the base of the pushers after 2.6 minutes, before the siege has begun and with fewer than two items for each hero. Bots walk alone and have no answer to that. Against themselves the matches take 6 to 8 minutes.
-- **They leave the Wardens alone:** two were defeated in 4200 matches. The jungle does not matter to them.
+- **They leave the Wardens alone:** two were defeated in 4200 matches. They are right: [for three heroes the fight costs more than the prize is worth](2026-12-31-wardens.md).
 - How strong each hero is in their hands was not measured, because both teams always had the same three.
