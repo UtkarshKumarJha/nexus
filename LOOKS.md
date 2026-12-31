@@ -32,7 +32,7 @@ Every visible improvement of the map, the characters and the design, newest firs
 - **Soldiers and creatures** glow like embers and are gone.
 
 **Map**
-- **Cranes cross the valley by day,** seven at a time and always on another way, and their shadows glide over the ground. When the evening comes, they sleep and the glow-worms wake up.
+- **Cranes cross the valley by day,** small and seven at a time and always on another way, and their shadows glide over the ground. When the evening comes, they sleep and the glow-worms wake up.
 
 ![A fallen Kestrel turns into light, and cranes over the river](docs/images/looks/0.12.8.webp)
 

@@ -24,12 +24,12 @@ void vertex() {
 	float beat = 7.0 * TIME + 5.0 * own;
 	float flap = mix(0.12, 0.55 * sin(beat), smoothstep(-0.5, 0.3, sin(0.9 * TIME + 4.0 * own))); // between strokes they glide
 	float span = abs(VERTEX.x);
-	vec3 at = 1.15 * vec3(VERTEX.x * (1.0 - 0.15 * abs(flap)), span * flap, VERTEX.z);
+	vec3 at = 0.8 * vec3(VERTEX.x * (1.0 - 0.15 * abs(flap)), span * flap, VERTEX.z);
 	shade = 1.0 - 0.35 * max(sign(VERTEX.x) * flap, 0.0) * step(0.01, span);
 
 	float row = float((bird + 1) / 2);
-	at.x += (float(bird % 2) * 2.0 - 1.0) * row * 1.5 + 0.35 * sin(0.7 * TIME + 9.0 * own) + mix(-12.0, 12.0, luck.y);
-	at.z += FAST * (since - 0.5 * EVERY) - 1.35 * row + 0.3 * sin(0.5 * TIME + 7.0 * own);
+	at.x += (float(bird % 2) * 2.0 - 1.0) * row * 1.15 + 0.35 * sin(0.7 * TIME + 9.0 * own) + mix(-12.0, 12.0, luck.y);
+	at.z += FAST * (since - 0.5 * EVERY) - 1.05 * row + 0.3 * sin(0.5 * TIME + 7.0 * own);
 	at.y += HIGH + 0.3 * sin(1.1 * TIME + 6.0 * own);
 	float way = 6.2832 * luck.x;
 	at.xz = mat2(vec2(cos(way), sin(way)), vec2(-sin(way), cos(way))) * at.xz;

@@ -307,7 +307,7 @@ func _draw() -> void:
 	elif open_seats:
 		_notice("Waiting for the other players", 18, Palette.TEXT)
 	elif mine >= 0:
-		_notice("Right click: walk, attack   S: stop   M: sound   N: music", 12, Palette.MUTED)
+		_notice("Right click: walk, attack   Hold a key: aim   S: stop   M, N: sound", 12, Palette.MUTED)
 
 
 ## Names, kills and buildings of both sides, with the clock in the middle.

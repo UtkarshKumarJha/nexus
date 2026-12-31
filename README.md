@@ -11,25 +11,25 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-CPU%20only-EE4C2C?logo=pytorch&logoColor=white)
 ![PettingZoo](https://img.shields.io/badge/PettingZoo-environment-44cad9)
 
-![Spears rain on a trained agent at the bridge, and it defeats the bot that threw them](docs/images/fight.webp)
+![A trained agent hits its enemy with a lance and lets a rain of lances fall on it](docs/images/fight.webp)
 
-*A trained agent, in blue, against a bot that hunts heroes. Six seconds before the end it slips out of the rain of spears and strikes back, with 52 of its 800 hp left.*
+*A trained agent, in blue, meets a bot that hunts heroes. A Lance, a Lancefall, and in four and a half seconds half of the enemy's health is gone.*
 
 </div>
 
 ## What it is
 
-- **A real game.** A lane with towers and bases, minion waves, a river that only the lane crosses, abilities, levels and healing at home.
+- **A real game.** Three heroes with abilities of their own, items for gold, ten levels, minion waves, towers and bases, and a siege that brings every match to its end. All of it with sound.
 - **Agents that learn it.** They start with random moves and learn by playing, first against bots, then against themselves. A simple bot may advise them in the beginning; after that, only results count. No GPU is needed.
 - **Something to watch and play.** A Godot client shows live matches and replays, and you can take a seat yourself.
 
-One against one is the focus now. A larger map for teams of up to five exists as well, but no trained teams play on it yet.
+There is a map for duels, and a larger one with three lanes, a jungle and fog for teams of up to five. Trained teams for it are in training right now.
 
 ## Watch an agent grow up
 
 ![Four ages of the same agent in the same seconds of a match](docs/images/learning.webp)
 
-Today's best agent at four ages, against the hunter, in the same six seconds of the match. Untrained, it walks around at home while its base burns. After 50 updates of its network it fights at the bridge, and has died three times. After 250 it holds the bridge, but it has died four times. After 750 it has died twice, but the red tower has fallen, and it walks on into the red half. The heroes wear their old costumes here.
+An agent of version 0.11 at four ages, against the hunter, in the same six seconds of the match. Untrained, it walks around at home while its base burns. After 50 updates of its network it fights at the bridge, and has died three times. After 250 it holds the bridge, but it has died four times. After 750 it has died twice, but the red tower has fallen, and it walks on into the red half. The heroes wear their old costumes here.
 
 The curve and the table are from three agents before it, who learned a simpler game:
 
@@ -46,12 +46,17 @@ The curve and the table are from three agents before it, who learned a simpler g
 | Hunter, a bot that chases heroes, **never met in training** | 200 of 200 won | 200 | 200 |
 | Random moves | 200 of 200 won | 200 | 200 |
 
-**Since then the game has grown,** and these three cannot play it any more: heroes have ultimates, heals and a way home now. Three new agents had about a quarter of an hour of training each, on one processor core. They win 100 of 100 matches against the pusher and 97 to 100 against the hunter, whom they never met, and they heal and go home when they are hurt. [How they learned it](docs/experiments/2026-12-26-whole-hero.md), and [what made them attack](docs/experiments/2026-12-27-win-on-time.md)
+**Since then the game has grown twice,** and each time all agents had to start again. First came ultimates, heals and a way home ([how agents learned them](docs/experiments/2026-12-26-whole-hero.md), and [what made them attack](docs/experiments/2026-12-27-win-on-time.md)). Then came items, ten levels and the siege. Three new agents play this whole match with any of the three heroes, in 200 matches for each number:
 
-What agents are still bad at:
+| After 600 updates | Agent 1 | Agent 2 | Agent 3 |
+|---|---|---|---|
+| Wins against the pusher | 95% | 96% | 96% |
+| Wins against the hunter, **never met in training** | 61% | 55% | 56% |
+| Wins against itself after 300 updates | 92% | 85% | 88% |
+| Matches against the hunter that end with a fallen base | 94% | 94% | 97% |
 
-- **Finishing.** Most matches are still won on time. Between equal agents hardly any base falls.
-- **Growing beyond themselves.** Self-play narrowly missed its goal: of three agents, one was only even with an earlier version of itself. [All numbers](docs/experiments/2026-12-25-self-play-with-levels.md), also those of the failed attempts.
+- **They finish.** Before the siege, most matches between good agents were won on time.
+- **They are still poor fighters.** The hunter defeats them four times for each time they defeat it, and they win by breaking its base all the same. Only one of the three is surely better than the hunter, so this experiment missed its goal and goes on. [All numbers](docs/experiments/2026-12-31-whole-match.md)
 
 ## The game
 
@@ -59,18 +64,18 @@ What agents are still bad at:
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/bridge.webp" alt="A Lancefall comes down on the bridge, and the agent below it heals itself and its minions"><br><b>One way across.</b> The river stops heroes, and the lane is the only crossing.</td>
-<td width="50%"><img src="docs/images/level-up.webp" alt="Right after its kill the agent is at level 3 and lets its first Lancefall rain"><br><b>Kills pay.</b> Experience brings levels: more hp, more damage.</td>
+<td width="50%"><img src="docs/images/bridge.webp" alt="Red lances rain into the garden of a blue Willow on the bridge"><br><b>One way across.</b> The river stops heroes, and the lane is the only crossing. Here a Lancefall meets a Wildbloom.</td>
+<td width="50%"><img src="docs/images/evening.webp" alt="In the evening light the blue agent defends its glowing base with a Lancefall"><br><b>Evening falls with the siege.</b> From the third minute on, every wave weakens all buildings, and the sun goes down.</td>
 </tr>
 <tr>
-<td><img src="docs/images/base-attack.webp" alt="A blue agent and its minions at the burning red base, behind the ruin of the tower"><br><b>Break the base.</b> The tower has fallen. The minions go first, because the base shoots further than you do.</td>
-<td><img src="docs/images/player.webp" alt="The view of a player with the ring that shows their reach"><br><b>Your seat.</b> What you see when you play: the ring is your reach, and your abilities wait in the corner.</td>
+<td><img src="docs/images/shop.webp" alt="A hero at home, with the shop open"><br><b>Gold buys strength.</b> Eight items, four places for them. Every item is a golden gem on the ring under your feet.</td>
+<td><img src="docs/images/player.webp" alt="A player aims a Lance at an enemy: a bright path shows how far it goes"><br><b>Your seat.</b> Hold the key of an ability to see where it will go, and let go to use it.</td>
 </tr>
 </table>
 
-![An agent brings down a tower, which falls in a cloud of dust](docs/images/tower-falls.webp)
+![An agent breaks the red base, which bursts, and its lights fly away](docs/images/base-falls.webp)
 
-*The agent brings down the first tower while its enemy waits to come back.*
+*A trained agent, here with Bastion, breaks the last base. The lights in it fly over the map to the crystal of the winner.*
 
 | Ability | Key | What it does |
 |---|---|---|
@@ -81,9 +86,9 @@ What agents are still bad at:
 | **Wellspring** | F | Heals you and everybody of your team close by, minions too |
 | **Recall** | B | Stand still for three seconds, and you are at home. A single hit ends it |
 
-![Three ultimates above: lances rain, a giant lands, a garden grows. Below: two heals, and the circle of a recall](docs/images/abilities.webp)
+![Lance, Bulwark, Snare, Lancefall, Avalanche and Wildbloom](docs/images/abilities.webp)
 
-*Above, the ultimates of the three heroes: Lancefall, Avalanche and Wildbloom. Below: Renew, Wellspring and Recall.*
+*One ability of each hero, and below it the ultimate. This table is Kestrel's; the others are further down.*
 
 Kills bring gold, and gold buys [eight different items](docs/GAME_DESIGN.md#gold-and-items) at home. From the third minute on, a siege makes buildings weaker with every wave, so a match ends with a fallen base.
 
