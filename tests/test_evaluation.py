@@ -1,11 +1,16 @@
 from pathlib import Path
 
+import numpy as np
 import pytest
 import torch
 
+from agents.actor import Actor
 from agents.checkpoints import find_checkpoint
 from agents.policy import Policy
-from training.evaluate import contestant, evaluate, table, wilson
+from environment.observation import observation
+from simulation import new_match
+from simulation.config import MAPS
+from training.evaluate import blinded, contestant, evaluate, table, wilson
 from training.ladder import ladder
 from training.lane import Lane
 from training.vector import Matches, Player
@@ -49,6 +54,31 @@ def test_two_policies_can_meet_and_each_plays_its_own_seat() -> None:
             policy.actor[-1].get_parameter("bias")[move] = 1e4
     assert evaluate(stays.player(), walks.player(), matches=4)["fountain_share"] > 0.8
     assert evaluate(walks.player(), stays.player(), matches=4)["fountain_share"] < 0.2
+
+
+def test_a_blinded_agent_does_not_care_where_its_teammates_are() -> None:
+    game = MAPS["three-lanes"](3)
+    here, there = new_match(game, 0), new_match(game, 0)
+    there.entities["x"][2] += 5.0  # a teammate of the first hero
+    views = [
+        np.stack([observation(m.entities, m.projectiles, m.rules, m.tick, 0)] * 200)
+        for m in (here, there)
+    ]
+    torch.manual_seed(0)
+    lane = Lane(Matches([(Player.LEARNER, Player.IDLE)], seed=0, config=game))
+    agent = lane.new_policy(hidden=16).player()
+    agent.weights[4][:] *= 300.0  # a beginner hardly prefers anything
+    masks = [np.ones((200, *part.shape[1:]), np.bool_) for part in lane.views()[1:]]
+    rows, luck = np.arange(200), np.random.default_rng(0).random((200, 3))
+
+    def decided(player: Actor, seen: np.ndarray) -> np.ndarray:
+        decisions = np.zeros((200, 3), np.int64)
+        player.act([seen, *masks], rows, luck, decisions)
+        return decisions
+
+    assert (decided(agent, views[0]) != decided(agent, views[1])).any()
+    blind = blinded(agent, game)
+    assert (decided(blind, views[0]) == decided(blind, views[1])).all()
 
 
 def test_the_ladder_shows_who_beats_whom() -> None:

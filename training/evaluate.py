@@ -20,7 +20,8 @@ import torch
 
 from agents.actor import Actor, load_actor
 from agents.checkpoints import find_checkpoint
-from simulation import MatchConfig, Outcome, Team
+from environment.observation import ALLY, feature_names
+from simulation import MatchConfig, Outcome, Team, new_match
 from simulation.config import MAPS, TICKS_PER_SECOND, to_ticks
 from training.lane import Lane
 from training.run import THREADS
@@ -76,6 +77,16 @@ def contestant(name: str) -> Contestant:
     if name.upper() in Player.__members__:
         return Player[name.upper()]
     return load_actor(find_checkpoint(name))
+
+
+def blinded(agent: Actor, game: MatchConfig) -> Actor:
+    """The same agent, but it always sees what it sees when all of its teammates have fallen."""
+    names = feature_names(new_match(game, 0).entities)
+    seen = tuple(f".{part}" for part in ALLY)
+    mates = [i for i, n in enumerate(names) if n.startswith("ally.hero_") and n.endswith(seen)]
+    weights = agent.weights[0].copy()  # (agents, inputs, outputs)
+    weights[:, mates] = 0.0
+    return Actor(agent.sizes, (weights, *agent.weights[1:]))
 
 
 def summary(won: Any, drawn: Any, in_time: Any, stats: Any) -> dict[str, float]:
@@ -154,14 +165,20 @@ def main() -> None:
     parser.add_argument("--heroes", type=int, default=1, help="in each team")
     parser.add_argument("--map", choices=MAPS, default="lane")
     parser.add_argument("--mixed", action="store_true", help="heroes drawn by chance")
+    parser.add_argument(
+        "--blind", action="store_true", help="also against itself, blind for its teammates"
+    )
     given = parser.parse_args()
     torch.set_num_threads(THREADS)
     numba.set_num_threads(min(THREADS, numba.get_num_threads()))
     who = contestant(given.name)
     game = MAPS[given.map](given.heroes)
+    rivals: dict[str, Contestant] = {bot.name.lower(): bot for bot in BOTS}
+    if given.blind and isinstance(who, Actor):
+        rivals["blind"] = blinded(who, game)
     report = {
-        bot.name.lower(): evaluate(who, bot, given.matches, game=game, mixed=given.mixed)
-        for bot in BOTS
+        name: evaluate(who, rival, given.matches, game=game, mixed=given.mixed)
+        for name, rival in rivals.items()
     }
     print(table(report))
     if isinstance(who, Actor):

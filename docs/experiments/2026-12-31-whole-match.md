@@ -32,7 +32,7 @@ For teams also, against the hunters, compared with a team of hunters against hun
 
 4. **Together:** its share of kills with a teammate close by **and** its share of fractures used by another hero than the one who made them are both higher than those of the hunters.
 
-A second test of teamwork is reported and is not part of the rule: the same agent plays against itself, and one side does not see its teammates. If it loses much, it uses what it sees of them. If it does not, rule 4 was met without looking. Blinding makes the view unusual, which costs something by itself, so this test alone would prove nothing.
+A second test of teamwork is reported and is not part of the rule: the same agent plays against itself, and one side does not see its teammates. If it loses much, it uses what it sees of them. If it does not, rule 4 was met without looking. The blind side sees what it sees when all of its teammates have fallen (`training.evaluate --blind`), a view it knows from training but one that tells it to be careful, so this test alone would prove nothing.
 
 Also reported: how strong each hero is in the hands of the agents (`training/balance.py --agent`), which items they buy, Wardens, deaths, healing.
 

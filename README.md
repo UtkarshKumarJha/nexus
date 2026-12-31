@@ -176,7 +176,7 @@ Your own first agent takes about 20 minutes on a laptop:
 
 ```bash
 uv run python -m training.run first --seed 1     # --resume continues after an interruption
-uv run python -m training.evaluate first         # how well does it really play?
+uv run python -m training.evaluate first         # how well does it really play? (--blind: does it use what it sees of its team?)
 uv run python -m backend --blue first --red human
 uv run tensorboard --logdir runs                 # learning curves
 ```
