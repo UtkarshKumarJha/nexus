@@ -77,6 +77,11 @@ func _run(main: Node) -> void:
 	main.orders.useless.emit(1)
 	_check("the button says so", main.hud._in_vain(hero) == 1 and main.sound.played.has("no"))
 
+	hero.items = ["windsteel", "boots"]
+	await process_frame
+	await process_frame
+	_check("a gem for each item", main.world.figures[0]._mark.material_override.get_shader_parameter("gems") == 2)
+
 	var arena: Backdrop = main.world._arena
 	var tower: Vector2 = arena._ruins.filter(func(spot: Vector2) -> bool: return spot.x < 0.0)[-1]
 	var shine := func() -> float:

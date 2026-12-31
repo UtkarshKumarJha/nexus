@@ -22,6 +22,10 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.10 - 2026-12-31: gems for items
+
+- **Each item of a hero is a gold gem on its ring** (`ring.gdshader`), those in front first. It is the same drawing as before, so it costs nothing.
+
 ### 0.12.9 - 2026-12-31: you see where you aim
 
 - **Players see how far an ability goes and how wide it is** while they hold its key (`aim.gd`), and use it when they let go. A right click, or another window, keeps it. What needs no aim still works at once.

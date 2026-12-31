@@ -89,6 +89,8 @@ var _lost := 0.0  ## share of its health
 var _passes: Array[ShaderMaterial] = []  ## all that draw its body: its skin, a contour, where its shadow falls
 var seen := true  ## by the camera
 var cheers := false  ## its team has won
+var _mark: MeshInstance3D  ## the ring of a hero, with a gem for each item
+var _items := 0
 var _wait := 0.0  ## seconds that its animation is behind
 var _calm_step := 0.0  ## seconds between two steps of its animation
 var _aim := 0.0  ## the direction of its last attack
@@ -141,9 +143,9 @@ func _init(unit: Dictionary) -> void:
 	_calm_step = 0.0 if unit.kind == "hero" else 1.0 / 32.0
 	_wait = randf() * _calm_step  # not all in the same frame
 	if unit.kind == "hero":
-		var mark := Shapes.ring(0.88, Color(Palette.TEAM[team], 0.95), 0.016, 0.7)
-		mark.material_override.set_shader_parameter("ornate", true)
-		add_child(_at(0.05, mark))
+		_mark = Shapes.ring(0.88, Color(Palette.TEAM[team], 0.95), 0.016, 0.7)
+		_mark.material_override.set_shader_parameter("ornate", true)
+		add_child(_at(0.05, _mark))
 		_shield = _at(1.1, Shapes.bubble(1.45, Color(Palette.PALE[team], 0.9)))
 		_power = _at(0.06, Shapes.ring(1.3, Palette.GOLD, 0.05, 0.8, 8.0))
 		_thorns = Shapes.thing(Shapes.thorns(), THINGS)
@@ -374,6 +376,9 @@ func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, speed: float, g
 		_model.position.x = _shove.x
 		_model.position.z = _shove.y
 	if unit.kind == "hero":
+		if unit.items.size() != _items:
+			_items = unit.items.size()
+			_mark.material_override.set_shader_parameter("gems", _items)
 		_leave(unit.recall, delta)
 		_shield.position.y = 1.1 + lift
 	_stand_or_run(atan2(ahead.x, ahead.y), speed / _look.size, delta)

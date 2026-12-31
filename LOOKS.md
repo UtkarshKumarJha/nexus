@@ -4,6 +4,11 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** characters and environment again.
 
+## 0.12.10 - 31 December 2026: gems for items
+
+**Characters**
+- **The ring under a hero shows how well it is equipped.** Every item turns one of its four points into a gem of gold, for friends and enemies. Before you attack somebody, one look at their feet tells you what you are up against.
+
 ## 0.12.9 - 31 December 2026: you see where you aim
 
 **Display, for whoever plays**
