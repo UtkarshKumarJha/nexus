@@ -10,6 +10,8 @@ Then two brothers, both of them kings, wanted to be the one whom it remembers. T
 
 The halves still remember the same people. **That is why the same heroes stand on both sides.** When a half is in danger, it calls the bravest it knew, and they come: not ghosts and not quite alive. When they fall, the crystal remembers them once more, and they stand up beside it. When they call for home, it pulls them back.
 
+It remembers its people in every year of their lives. When a side needs the same hero twice, the second one comes from another year: Kestrel from the long winter, in the white of a snow falcon; Bastion from the day when Highgate was finished, in new bronze and pale stone; Willow from the last autumn, when the tree let go of its leaves. They do not talk to each other about it.
+
 They wear no king's colours. They did not come for a king. Each of them believes that the valley will heal when only one half is left, and nobody has told them that the other half believes it too.
 
 ## Kestrel, the last courier

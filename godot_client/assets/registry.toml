@@ -37,6 +37,7 @@ changed = "Computed from numbers by art/sound.py and art/music.py: struck metal,
 title = "Characters with real proportions"
 files = [
     "characters/kestrel.*", "characters/bastion.*", "characters/willow.*",
+    "characters/kestrel_2.webp", "characters/bastion_2.webp", "characters/willow_2.webp",
     "characters/guard.*", "characters/veteran.*", "characters/bulwark.*",
     "characters/acolyte.*", "characters/mossback.*", "characters/warden.*",
 ]

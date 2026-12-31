@@ -70,6 +70,7 @@ const LOOKS := {
 const CHAMPION := 1.45  ## how much larger the one is who leads a wave past a fallen tower
 const FRONT := ["guard", "veteran", "bulwark"]  ## who fights in the front row of a wave
 static var recall_time := 3.0  ## as the server says
+static var second := {}  ## the ids of heroes in their second costume, because a teammate wears the first
 var lift := 0.0  ## how high it is in the air, on a leap
 var height := 2.2  ## where the bar above it belongs
 var face := 1.8  ## how high its eyes are
@@ -119,7 +120,12 @@ func _init(unit: Dictionary) -> void:
 	match unit.kind:
 		"tower": _build_tower(team, unit)
 		"base": _build_castle(team, unit)
-		"hero": _build_body(LOOKS[unit.hero], team)
+		"hero":
+			var look: Dictionary = LOOKS[unit.hero]
+			if second.has(int(unit.id)):
+				look = look.duplicate()
+				look.skin = look.skin.replace(".webp", "_2.webp")
+			_build_body(look, team)
 		"minion" when unit.get("champion"):
 			var look: Dictionary = LOOKS["shooter" if unit.reach > 1.0 else "bulwark"].duplicate()
 			look.size *= CHAMPION
@@ -143,6 +149,18 @@ func _init(unit: Dictionary) -> void:
 		for extra: Node3D in [_shield, _power, _thorns, _whirl, _way_home, _cracks]:
 			extra.hide()
 			add_child(extra)
+
+
+## Nobody meets their double on their own side: called with everybody in a match.
+static func hand_out_costumes(units: Array) -> void:
+	second = {}
+	var worn := {}
+	var heroes := units.filter(func(unit: Dictionary) -> bool: return unit.has("hero"))
+	heroes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id < b.id)
+	for hero: Dictionary in heroes:
+		if worn.has([hero.hero, int(hero.id) % 2]):
+			second[int(hero.id)] = true
+		worn[[hero.hero, int(hero.id) % 2]] = true
 
 
 func _build_body(look: Dictionary, team: int) -> void:
@@ -444,6 +462,20 @@ func hit(along := Vector2.ZERO, share := 0.0) -> void:
 		_blow = along
 		_pace = (_pace + along * SHOVE * sqrt(share) * SPRING * exp(1.0)).limit_length(SHOVE * SPRING * exp(1.0))
 		_motion.flinch()
+
+
+## Where its face is, in the pose that it has now.
+func head() -> Vector3:
+	return _motion.place("head", Vector3(0, 0.14, 0.05))
+
+
+func light_from(sun: Vector3) -> void:
+	_skin.set_shader_parameter("to_sun", sun)
+
+
+## How much larger it is than its model.
+func size() -> float:
+	return _look.size
 
 
 ## Whether its next attack is the second one of two, which goes the other way.

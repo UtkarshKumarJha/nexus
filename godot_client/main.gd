@@ -11,6 +11,8 @@ extends Node
 @onready var title: TextureRect = $Screen/Title
 @onready var sound: Sound = $Sound
 
+var _strangers := true  ## nobody has a costume yet
+
 
 func _ready() -> void:
 	orders.world = world
@@ -36,6 +38,8 @@ func _ready() -> void:
 func receive(message: Dictionary) -> void:
 	match message.get("type"):
 		"welcome":
+			_strangers = true
+			bars.scaled = 1.0 if message.names.size() <= 2 else 0.78
 			world.start(message)
 			hud.start(message)
 			herald.start()
@@ -44,6 +48,9 @@ func receive(message: Dictionary) -> void:
 				title.leave()
 				title = null  # it is only for the first match
 		"snapshot":
+			if _strangers:
+				_strangers = false
+				Figure.hand_out_costumes(message.units + message.hidden)
 			world.show_snapshot(message)
 			hud.show_snapshot(message)
 			herald.show_siege(message.siege)

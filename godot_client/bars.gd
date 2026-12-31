@@ -5,6 +5,8 @@ extends Control
 const ROOM := Vector2(122, 27)  ## that the bar of a hero needs, with its level and a gap
 const BESIDE := 66.0  ## from the middle of a bar to where its numbers begin
 
+static var scaled := 1.0  ## bars are smaller when more than two heroes play, so that they hide less of a fight
+
 var world: Node3D
 var _tags := {}  ## id of a unit -> what hangs above it. It moves in every frame, but is drawn rarely
 var _spoke := false
@@ -22,6 +24,7 @@ func _process(delta: float) -> void:
 		if not _tags.has(id):
 			_tags[id] = Tag.new()
 			_tags[id].show_behind_parent = true  # nothing covers the numbers
+			_tags[id].scale = Vector2.ONE * scaled
 			add_child(_tags[id])
 			if unit.kind != "hero":
 				move_child(_tags[id], 0)  # under those of heroes
@@ -50,8 +53,8 @@ static func part(tags: Array[Tag], delta: float) -> void:
 	for tag in tags:
 		var spot := tag.position
 		for other in taken:
-			if absf(spot.x - other.x) < ROOM.x and absf(spot.y - other.y) < ROOM.y:
-				spot.y = other.y - ROOM.y
+			if absf(spot.x - other.x) < ROOM.x * scaled and absf(spot.y - other.y) < ROOM.y * scaled:
+				spot.y = other.y - ROOM.y * scaled
 		taken.append(spot)
 		tag.raised = lerpf(tag.raised, tag.position.y - spot.y, 1.0 - exp(-14.0 * delta))
 		tag.position.y -= tag.raised

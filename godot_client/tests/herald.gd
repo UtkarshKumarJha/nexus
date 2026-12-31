@@ -1,8 +1,8 @@
 extends SceneTree
-## What is called out after each kill of a made-up match between two teams of two.
+## What is called out after each kill of a made-up match between two teams of two, and who wears what.
 
 var main: Node
-var kills := [0, 0, 0, 0]
+var kills := [0, 0, 0, 0, 0, 0]
 
 
 func _initialize() -> void:
@@ -43,6 +43,15 @@ func _initialize() -> void:
 	if main.herald.visible or main.herald._calls:
 		printerr("the last call stays")
 		return quit(1)
+	Figure.hand_out_costumes([4, 1, 2, 0, 3, 5].map(_hero.bind([])))  # two Willows on each side, and one Kestrel
+	if Figure.second.keys() != [4, 5]:
+		printerr("second costumes for %s" % [Figure.second.keys()])
+		return quit(1)
+	var willow := Figure.new(_hero(4, []))
+	if not willow._skin.get_shader_parameter("skin").resource_path.ends_with("willow_2.webp"):
+		printerr("the second Willow looks like the first")
+		return quit(1)
+	willow.free()
 	print("calls work")
 	quit()
 

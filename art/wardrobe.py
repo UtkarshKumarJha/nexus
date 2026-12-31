@@ -259,6 +259,60 @@ PAINTS = {
     "void": ("plain", {"one": (0.004, 0.004, 0.006), "two": (0.002, 0.002, 0.003)}, 0, 0, 0),
 }
 
+# The second costume of each hero: the same clothes in other colours. The Nexus remembers its people
+# in every year of their lives, see docs/STORY.md. Only what is different is listed.
+WHITE = (0.60, 0.585, 0.55)
+COSTUMES = {
+    "kestrel": {  # in the long winter: a falcon of the snow
+        "falcon": {"vane": WHITE, "bar": (0.075, 0.080, 0.095), "rim": (0.78, 0.77, 0.74)},
+        "pinion": {"vane": (0.36, 0.37, 0.39), "bar": (0.080, 0.085, 0.100), "rim": WHITE},
+        "fletch": {"vane": (0.70, 0.69, 0.66), "bar": (0.080, 0.085, 0.100)},
+        "petrol": {"thread": (0.052, 0.058, 0.078), "second": WHITE},
+        "saffron": {"thread": (0.34, 0.012, 0.045)},
+        "brass": {"tint": (0.60, 0.60, 0.60), "dirt": (0.045, 0.050, 0.060)},
+        "leather": {"dark": (0.040, 0.036, 0.034), "bright": (0.135, 0.120, 0.112)},
+        "boots": {"dark": (0.024, 0.021, 0.020), "bright": (0.110, 0.096, 0.088)},
+        "turquoise": {"hue": (0.22, 0.60, 0.85)},
+    },
+    "bastion": {  # on the day when Highgate was finished
+        "violet": {"thread": (0.47, 0.41, 0.29), "second": (0.40, 0.155, 0.018)},
+        "gunmetal": {"tint": (0.42, 0.255, 0.115), "dirt": (0.040, 0.075, 0.060)},
+        "gun sabaton": {"tint": (0.46, 0.285, 0.130), "dirt": (0.040, 0.075, 0.060)},
+        "burnished": {"tint": (0.70, 0.50, 0.24), "dirt": (0.060, 0.090, 0.070)},
+        "blackened": {"tint": (0.24, 0.140, 0.065)},
+        "highgate": {"dark": (0.150, 0.138, 0.115), "bright": (0.42, 0.390, 0.325), "moss": -0.2},
+        "silver": {"dark": (0.020, 0.013, 0.009), "bright": (0.135, 0.090, 0.058)},
+        "umber": {"hair": (0.040, 0.026, 0.018)},
+        "ember": {"hue": (1.0, 0.66, 0.14)},
+    },
+    "willow": {  # in the last autumn, when the tree let go
+        "leaf": {
+            "vane": (0.40, 0.095, 0.010),
+            "bar": (0.17, 0.022, 0.008),
+            "rim": (0.66, 0.33, 0.045),
+        },
+        "petal": {
+            "vane": (0.52, 0.035, 0.012),
+            "bar": (0.30, 0.010, 0.010),
+            "rim": (0.72, 0.13, 0.03),
+        },
+        "wool": {"thread": (0.090, 0.034, 0.072), "second": (0.52, 0.27, 0.045)},
+        "emerald": {"thread": (0.40, 0.185, 0.022), "second": (0.090, 0.034, 0.072)},
+        "copper": {"dark": (0.17, 0.165, 0.16), "bright": (0.62, 0.600, 0.560)},
+        "fair": {"hair": (0.42, 0.40, 0.37)},
+        "dew": {"hue": (1.0, 0.52, 0.06)},
+    },
+}
+
+
+def dressed_as(name: str) -> str:
+    """The hero in a name such as `kestrel_2`, the second costume. Changes the paints."""
+    hero, _, second = name.partition("_")
+    for paint, other in COSTUMES[hero].items() if second else ():
+        shader, numbers, *rest = PAINTS[paint]
+        PAINTS[paint] = (shader, numbers | other, *rest)
+    return hero
+
 
 def ring(turns: np.ndarray, axis: np.ndarray, size: float) -> np.ndarray:
     side = unit(np.cross(axis, AHEAD if abs(axis[2]) < 0.9 else UP))

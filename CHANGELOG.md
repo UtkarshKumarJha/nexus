@@ -22,10 +22,17 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.7 - 2026-12-31: a second costume for every hero
+
+- **Second costumes** for the second hero of a kind in a team. They are only other colours for the paints of a body (`COSTUMES` in `art/wardrobe.py`), baked with `art/people.py make … kestrel_2`. The bodies and movements are shared, so each costs one picture, which is loaded only when somebody wears it.
+- **Portraits** are taken from where the head is in its pose, lit from the front.
+- **Bars** are 22% smaller when more than two heroes play.
+- 5v5 was looked at and measured for the first time in this version line: 47 figures in a fight of six heroes take 5.4 ms of the processor and 9.9 ms of the graphics chip for a picture, with three trainings running beside it. A picture may take 16.7 ms.
+
 ### 0.12.6 - 2026-12-31: heroes stand out
 
-- **Light on figures** (`person.gdshader`): a real shadow side, richer colours, darker towards the ground, and a bright edge only where the sun touches it. No measurable cost.
-- **Heroes and the Warden are drawn 15% larger.** Only the picture: their bodies in the simulation, and so the rings, are the same. With 24 figures, 0.4 ms more of the graphics chip (6.7 to 7.1 ms).
+- **Light on figures** (`person.gdshader`): a real shadow side, richer colours, darker towards the ground, and a bright edge only where the sun touches it.
+- **Heroes and the Warden are drawn 15% larger.** Only the picture: their bodies in the simulation, and so the rings, are the same. Both changes together take 0.4 ms more of the graphics chip with 24 figures (6.7 to 7.1 ms).
 - **MSAA was tried again** instead of the smoothing in `contour.gdshader`: no better to look at, and 5.6 ms (2x) or 8.8 ms (4x) more of the graphics chip. It stays off.
 - `training.evaluate --blind`: also plays an agent against itself without sight of its teammates, to see whether it uses what it sees of them.
 

@@ -91,10 +91,12 @@ def test_what_glows_is_bright(path: Path) -> None:
     corners = model.read(piece["indices"])[:, 0].reshape(-1, 3)
     glows = model.read(piece["attributes"]["COLOR_0"])[:, 1] > 0.5
     middles = model.read(piece["attributes"]["TEXCOORD_0"])[corners[glows[corners].all(1)]].mean(1)
-    picture = np.asarray(Image.open(path.with_suffix(".webp")).convert("RGBA"))
-    across, down = (middles % 1.0 * picture.shape[0]).astype(int).T
-    # Its brightest colour: every gem was once nearly black, and nobody saw it for many versions.
-    assert np.median(picture[down, across, :3].max(1)) > 150
+    for costume in ("", "_2") if path.stem in HEROES else ("",):
+        skin = path.with_name(f"{path.stem}{costume}.webp")
+        picture = np.asarray(Image.open(skin).convert("RGBA"))
+        across, down = (middles % 1.0 * picture.shape[0]).astype(int).T
+        # Its brightest colour: every gem was once nearly black, and nobody saw it for long.
+        assert np.median(picture[down, across, :3].max(1)) > 150
 
 
 @pytest.mark.parametrize("source", tomllib.loads((ASSETS / "registry.toml").read_text())["source"])

@@ -21,7 +21,7 @@ from forge import mesh, paint, studio
 from kestrel import kestrel
 from minions import acolyte, bulwark, guard, veteran
 from tailor import UP, Outfit, unit
-from wardrobe import MACRO, PAINTS
+from wardrobe import MACRO, PAINTS, dressed_as
 from willow import willow
 
 SHAPES = {
@@ -227,7 +227,8 @@ def coat(name: str) -> bpy.types.Material:
 
 def make(who: str, source: Path, clips: Path, folder: Path, pixels: int, samples: int) -> None:
     studio(8, samples)
-    outfit, mover = dress(who, source, clips)
+    hero = dressed_as(who)
+    outfit, mover = dress(hero, source, clips)
     for part in outfit.parts:
         coat(part["paint"])
     notes = {name: (PAINTS[name][3], PAINTS[name][4]) for name in COATS}
@@ -236,6 +237,8 @@ def make(who: str, source: Path, clips: Path, folder: Path, pixels: int, samples
     pack(thing)
     sky()
     save(folder / f"{who}.webp", painted(thing, pixels, samples), 92)
+    if who != hero:  # the body is the same, down to where each part is in the picture
+        return
     films, string = filming(who, outfit, mover, clips)
     print(
         "made",
@@ -269,7 +272,7 @@ def count(outfit: Outfit) -> dict[str, int]:
 def look(who: str, source: Path, clips: Path, folder: Path, poses: list[str]) -> None:
     """Test pictures: how he was dressed from three sides, then poses, as the game sees them."""
     studio(5, 8)
-    outfit, mover = dress(who, source, clips)
+    outfit, mover = dress(dressed_as(who), source, clips)
     print(who, count(outfit))
     where = 0.0
     for angle in (0.0, 0.9, 2.5):

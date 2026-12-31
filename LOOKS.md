@@ -4,6 +4,20 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** characters and environment again.
 
+## 0.12.7 - 31 December 2026: a second costume for every hero
+
+**Characters**
+- **Nobody meets their double on their own side any more.** In 5v5 each team had two identical Kestrels and two identical Bastions. The second one now comes from another year of their life:
+  - **Kestrel in the long winter:** white feathers of a snow falcon, silver instead of brass, a scarf as red as berries.
+  - **Bastion on the day when Highgate was finished:** new bronze, pale fresh stone, a festive white cloak, and no grey in the beard yet.
+  - **Willow in the last autumn:** leaves of amber and rust, a robe of plum, white hair and red berries in the crown.
+- **Portraits show faces.** Bastion's showed only hair in a corner. The camera looks for the face now, and light falls on it.
+
+**Display**
+- **Smaller bars over the heads in team matches,** so that they hide less of a fight.
+
+![The second costumes, and a fight in 5v5](docs/images/looks/0.12.7.webp)
+
 ## 0.12.6 - 31 December 2026: heroes stand out
 
 **Characters**

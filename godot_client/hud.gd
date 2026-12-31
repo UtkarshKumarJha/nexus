@@ -401,9 +401,9 @@ func _ability(on: CanvasItem, hero: Dictionary, i: int, box: Rect2) -> void:
 
 
 func _face(hero: Dictionary) -> Texture2D:
-	var who := [hero.hero, int(hero.id) % 2]
+	var who := [hero.hero, int(hero.id) % 2, Figure.second.has(int(hero.id))]
 	if not _faces.has(who):
-		_faces[who] = Portrait.new({"kind": "hero", "hero": who[0], "team": who[1]})
+		_faces[who] = Portrait.new({"kind": "hero", "hero": who[0], "team": who[1], "id": hero.id})
 		add_child(_faces[who])
 	return _faces[who].get_texture()
 
