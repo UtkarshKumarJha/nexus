@@ -96,6 +96,16 @@ func _run(main: Node) -> void:
 	await create_timer(0.3).timeout
 	_check("the siege brings the evening", main.world._dusk > 0.0 and main.world._dusk < 0.1)
 
+	var world: World = main.world
+	var guard: Dictionary = world.units.values().filter(func(unit: Dictionary) -> bool: return unit.kind == "tower" and unit.hp > 0.0)[0]
+	var comer: Dictionary = world.units.values().filter(func(unit: Dictionary) -> bool: return unit.kind == "hero" and unit.team != guard.team)[0]
+	comer.hp = comer.max_hp
+	for away: float in [guard.reach + 9.0, guard.reach]:
+		comer.x = guard.x + away * signf(-guard.x)
+		comer.y = guard.y
+		world._show_figures(0.5)
+		_check("a tower shows its reach only to who is near", world.figures[int(guard.id)]._danger.visible == (away == guard.reach))
+
 	arena.tell_hour(0.5)
 	_check("birds sleep at night", not arena._birds.visible)
 

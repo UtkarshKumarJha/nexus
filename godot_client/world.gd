@@ -26,6 +26,7 @@ const WATCHERS := ["hero", "camp", "warden"]
 const WATCHES := 11.0  ## how far away a hero draws the eyes of others
 const SUNLIGHT := 0.95
 const HOLDS := 0.075  ## seconds that a heavy blow stops both heroes
+const WARNING := 3.0  ## so far outside of the reach of a tower a hero sees it already
 const FLIGHT := 1.0  ## seconds that the camera has to reach a nexus before it bursts
 const STAYS := 4.0  ## seconds that the camera stays with a scene at least
 const JUMP := 60.0  ## units per second: whoever moved faster did not walk
@@ -379,6 +380,8 @@ func _show_figures(delta: float) -> void:
 		figures[id].lift = _height_of(id)
 		if figures[id].seen and unit.kind in WATCHERS:
 			figures[id].gaze = _watched_by(unit, heroes)
+		if unit.kind in ["tower", "base"]:
+			figures[id].threatens = heroes.any(func(hero: Dictionary) -> bool: return hero.team != unit.team and Vector2(hero.x - unit.x, hero.y - unit.y).length() < unit.reach + unit.radius + WARNING)
 		figures[id].show_state(unit, spot, ahead, pace, guarded[int(unit.team)], delta)
 	for id: int in figures.keys():
 		if not units.has(id) or units[id].hp <= 0.0:  # out of sight

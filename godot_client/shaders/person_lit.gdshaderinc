@@ -10,6 +10,7 @@ uniform sampler2D notes : filter_linear, repeat_disable, hint_default_white; // 
 uniform vec3 to_sun = vec3(-0.62, 0.86, 0.5);
 uniform float hit = 0.0; // 1 right after damage
 uniform float worn = 1.0; // darker or lighter than others of its kind
+uniform float stature = 0.0; // 1 for heroes, whom every eye should find first
 #ifdef LEAVING
 uniform float gone = 0.0; // how much of the body has turned into light
 uniform vec3 becomes = vec3(1.0); // the colour of that light
@@ -34,7 +35,7 @@ void fragment() {
 	if (holds < gone) discard;
 #endif
 	vec3 own = texture(skin, UV).rgb * worn;
-	own = clamp(mix(vec3(dot(own, vec3(0.3, 0.59, 0.11))), own, 1.3), 0.0, 1.0); // richer than the ground,
+	own = clamp(mix(vec3(dot(own, vec3(0.3, 0.59, 0.11))), own, mix(1.1, 1.6, stature)), 0.0, 1.0) * mix(1.0, 1.18, stature); // richer than the ground,
 	own *= mix(0.62 + 0.38 * smoothstep(0.0, 0.7, high), 1.0, COLOR.g); // and darker towards it, so that eyes go to the head
 	vec3 color = own;
 	float strong = length(sun);
@@ -50,6 +51,7 @@ void fragment() {
 	color = mix(lit, color * (1.0 + 0.5 * dusk), COLOR.g); // gems and embers do not need the day
 	float behind = max(dot(NORMAL.xy, normalize(sun.xy)), 0.0); // the side of its outline that the sun touches
 	color += edge * edge * behind * vec3(0.62, 0.54, 0.40) * strong * (0.3 + color) * (1.0 - COLOR.g) * (1.0 - 0.6 * dusk);
+	color += stature * edge * edge * edge * (0.12 + 1.3 * own) * (1.0 - COLOR.g); // a fine light all around
 #ifdef LEAVING
 	float burns = FRONT_FACING ? 1.0 - smoothstep(0.0, 0.16, holds - gone) : 1.0; // the rim of each hole, and the inside of what is hollow
 	vec3 fire = mix(becomes, vec3(1.0, 0.97, 0.90), FRONT_FACING ? 0.9 * burns * burns * burns : 0.0);

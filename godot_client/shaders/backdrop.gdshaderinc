@@ -21,6 +21,8 @@ uniform float worn = 0.0; // share of its health that is gone
 
 const float HIGHEST = 12.0;
 const float PITCH = 0.87;
+const vec3 CALM = vec3(0.83, 0.84, 0.86); // brightness, a little cooler than people
+const float DETAIL = 0.65;
 
 vec3 flowing(vec2 uv, float water, float falls, float sun, vec2 right, vec2 down) {
 	// Two copies of the picture slide downstream, and each is faded out before it jumps back.
@@ -74,6 +76,11 @@ vec3 painted(vec2 uv) {
 	uv += note.g * vec2(gust * 0.045 + 0.018 * sin(TIME * 3.1 + p.x * 2.7 + p.y * 1.9), 0.014 * sin(TIME * 2.3 + p.x * 1.7)) / size;
 	vec2 right = dFdx(uv), down = dFdy(uv); // inside the condition they are wrong at its edge
 	vec3 color = texture(world, uv).rgb;
+	// A calm floor: its joints and blades of grass must not shout louder than those who walk on it.
+	float most = max(color.r, max(color.g, color.b));
+	float glows = smoothstep(0.50, 0.80, most) * smoothstep(0.25, 0.50, most - min(color.r, min(color.g, color.b)));
+	vec3 floor_color = mix(CALM, vec3(1.0), 0.7 * min(2.0 * dusk, 1.0)) * mix(textureGrad(world, uv, right * 7.0, down * 7.0).rgb, color, DETAIL);
+	color = mix(floor_color, color, glows); // crystals, embers and flowers keep their light
 	if (note.b > 0.15) color = mix(color, flowing(uv, note.b, smoothstep(0.4, 0.9, note.a), note.r, right, down), smoothstep(0.15, 0.6, note.b));
 	// Shadows of clouds drift over the land.
 	color *= 1.0 - 0.20 * smoothstep(0.50, 0.68, texture(pattern, p * 0.0075 + vec2(0.0035, 0.002) * TIME).b);

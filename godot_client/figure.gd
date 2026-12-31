@@ -86,6 +86,9 @@ var _skin: ShaderMaterial
 var _smoke: MultiMeshInstance3D  ## of a building, like the next two
 var _fires: MultiMeshInstance3D
 var _lost := 0.0  ## share of its health
+var _danger: MeshInstance3D  ## how far a building shoots
+var threatens := false  ## an enemy hero is near or in there
+var _warns := 0.0  ## how visible that is
 var _passes: Array[ShaderMaterial] = []  ## all that draw its body: its skin, a contour, where its shadow falls
 var seen := true  ## by the camera
 var cheers := false  ## its team has won
@@ -143,6 +146,7 @@ func _init(unit: Dictionary) -> void:
 	_calm_step = 0.0 if unit.kind == "hero" else 1.0 / 32.0
 	_wait = randf() * _calm_step  # not all in the same frame
 	if unit.kind == "hero":
+		_skin.set_shader_parameter("stature", 1.0)
 		_mark = Shapes.ring(0.88, Color(Palette.TEAM[team], 0.95), 0.016, 0.7)
 		_mark.material_override.set_shader_parameter("ornate", true)
 		add_child(_at(0.05, _mark))
@@ -195,7 +199,7 @@ func _build_body(look: Dictionary, team: int) -> void:
 	if look.size < 0.9:  # a soldier: no two of a wave are quite the same
 		var stout := randf_range(0.93, 1.1)
 		_model.scale *= Vector3(stout, randf_range(0.92, 1.08), stout)
-		_skin.set_shader_parameter("worn", randf_range(0.8, 1.12))
+		_skin.set_shader_parameter("worn", randf_range(0.74, 0.98))
 		add_child(_at(0.04, Shapes.ring(0.62, Color(Palette.TEAM[team], 0.8), 0.03, 1.0, 0.0, 0.5)))
 
 
@@ -224,7 +228,9 @@ func _build_crystal(team: int, unit: Dictionary, size: float) -> void:
 	halo.position = Vector3(0, _floats, 0)
 	add_child(halo)
 	add_child(_at(_floats, _crystal))
-	add_child(_at(0.045, Shapes.ring(unit.reach + unit.radius, Color(Palette.TEAM[team], 0.4), 0.04, 0.0, 40.0)))
+	_danger = Shapes.ring(unit.reach + unit.radius, Color(Palette.TEAM[team], 0.0), 0.04, 0.0, 40.0)
+	_danger.hide()
+	add_child(_at(0.045, _danger))
 
 
 ## What a building shows of its wounds. Each spot is how far to the side, up, and towards the camera.
@@ -360,6 +366,10 @@ func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, speed: float, g
 		_crystal.rotation.y += delta
 		_crystal.position.y = _floats + 0.12 * sin(_time * 2.0)
 		_show_wounds(1.0 - unit.hp / unit.max_hp)
+		if threatens != (_warns == 1.0):
+			_warns = move_toward(_warns, float(threatens), 4.0 * delta)
+			_danger.visible = _warns > 0.0
+			_danger.material_override.set_shader_parameter("color", Color(Palette.TEAM[int(unit.team)], 0.55 * _warns))
 	if unit.kind == "base":
 		_shield.visible = guarded
 		return

@@ -22,6 +22,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.13 - 2026-12-31: a calm floor
+
+- Fights are easier to read: a darker and softer floor, richer heroes with a light edge, duller soldiers. [Pictures](LOOKS.md)
+- The circle that shows how far a tower or base shoots appears only when an enemy hero is within 3 units of it.
+- It costs the graphics chip 0.3 to 0.4 ms for each picture, measured in a 3v3 fight beside a running training.
+
 ### 0.12.12 - 2026-12-31: teams that fight side by side
 
 - **Three teams of three learned the whole match,** with items, the siege, fog and three lanes. All three pass the rule that was written before the runs: 74 to 100% against hunters, whom they never met, 95 to 100% against themselves at half the training, and every match against bots ends with a fallen base. 92 to 96% of their kills happen side by side (hunters: 28%). [Experiment](docs/experiments/2026-12-31-whole-match.md)

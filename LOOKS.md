@@ -2,7 +2,18 @@
 
 Every visible improvement of the map, the characters and the design, newest first. The [changelog](CHANGELOG.md) has everything else, and the [plan](docs/ASSET_PIPELINE_AUDIT.md) says why it is done in this order.
 
-**Next:** characters and environment again.
+**Next:** clearer shapes for Kestrel and Willow, who still look like a bush from behind.
+
+## 0.12.13 - 31 December 2026: a calm floor
+
+**Map**
+- **The floor steps back.** Stones, grass and leaves are a little darker and softer, so they no longer compete with those who fight on them. Whatever glows, like crystals and fires, keeps its light, and in the evening the floor gets most of its brightness back.
+- **The dashed circles of towers and bases only appear when an enemy hero comes close.** Before, they lay over the whole map, even where nobody was in danger.
+
+**Characters**
+- **Heroes have richer colours and a fine light along their edge,** soldiers are a little duller. In a crowded fight the eye now finds the heroes first.
+
+![Before on the left, now on the right](docs/images/looks/0.12.13.webp)
 
 ## 0.12.11 - 31 December 2026: a base falls
 
