@@ -78,7 +78,7 @@ func _ready() -> void:
 	camera.basis = FACING
 	_shine()
 	var sky := _sky()
-	for child: Node in [camera, effects, fog, _ruins, sun, sky, quality]:
+	for child: Node in [camera, effects, fog, _ruins, sun, sky, quality, Ranks.new()]:
 		add_child(child)
 
 

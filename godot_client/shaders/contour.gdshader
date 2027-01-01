@@ -10,18 +10,24 @@ render_mode unshaded, shadows_disabled, depth_draw_never;
 uniform sampler2D drawn : hint_screen_texture, filter_nearest, repeat_disable; // all that is solid, but not yet the ground
 uniform sampler2D between : hint_screen_texture, filter_linear, repeat_disable; // the same
 
+// This is drawn on the hull of the body (see import_body.gd), which is only roughly its shape, so it reaches a bit further.
+const float ROUGH = 0.05;
+
 void vertex() {
-	vec3 at = blown(VERTEX, COLOR.a, MODEL_MATRIX[3].x, TIME);
+	TAKE_POSE
+	vec3 at = blown(VERTEX, COLOR.a, MODEL_MATRIX[3].x, TIME) + ROUGH * NORMAL;
 	vec2 aside = (MODELVIEW_NORMAL_MATRIX * NORMAL).xy;
 	vec4 seen = MODELVIEW_MATRIX * vec4(at, 1.0);
-	// The inner side of cloth (blue) can slip through the outer one when a leg pulls at it. Its line is
-	// only wanted around the cloth, so it lies deeper.
-	seen.z += 0.06 - 0.1 * COLOR.b; // before the body, so it covers that too
+	seen.z += 0.08; // before the body, so it covers that too
 	POSITION = PROJECTION_MATRIX * seen;
-	POSITION.xy += aside / max(length(aside), 0.001) * 3.0 / VIEWPORT_SIZE;
+	POSITION.xy += aside / max(length(aside), 0.001) * 4.0 / VIEWPORT_SIZE;
+#ifdef RANKS
+	if (gone > 0.0) POSITION = vec4(2.0, 2.0, 2.0, 1.0); // outside of the picture
+#endif
 }
 
 const int FAR = 8;
+const float SHADE = 0.12; // what is left of it where the figure covers nothing
 
 // A pixel of the picture, and in w whether it belongs to a figure.
 vec4 pixel(ivec2 at) {
@@ -92,10 +98,10 @@ void fragment() {
 				cover += share;
 			}
 		}
-		color /= max(cover, 0.001);
+		if (cover == 0.0) discard;
+		color /= cover;
 		cover = min(cover, 1.0);
-		float shade = 0.4 * smoothstep(0.0, 0.6, abs(dot(NORMAL, VIEW)));
-		ALPHA = 1.0 - (1.0 - cover) * (1.0 - shade);
+		ALPHA = 1.0 - (1.0 - cover) * (1.0 - SHADE);
 		ALBEDO = color * cover / max(ALPHA, 0.001);
 	}
 }

@@ -255,3 +255,13 @@ Decided on 2026-12-31. The owner asked for matches that finish. Paying half for 
 **Alternatives:** growing waves alone changed little on the large map (10% of 5v5 matches), because both sides grow alike. Fewer hp for buildings would let a team that rushes one lane win in a minute. No time limit at all would let two careful teams play for ever, which no training run can afford.
 
 **Whether trained agents finish as well** is for their evaluation to show, `base_destroyed` in `training/evaluate.py`.
+
+## D-029 Soldiers have no bones in the client
+
+Decided on 2027-01-01. In a 5v5 fight up to 40 soldiers are on the map, and each had a skeleton of its own, an animation tree, two skinned bodies and a sheet for its shadow.
+
+**Chosen:** the import writes every moment of their clips into a small picture (`import_body.gd`), and one draw call poses all soldiers of a kind (`ranks.gd`). Legs and arms still play different clips, and heads still turn. Heroes and creatures keep their bones, because they are few and have more to do.
+
+**Cost:** a new clip for soldiers must be listed in `import_body.gd`, and their cloth only knows how fast they run. Their vertex fields are full floats, because Godot 4.7.2 loses numbers from smaller ones in this renderer.
+
+**Alternative:** fewer triangles alone. It was tried first and saved little, since the work was in the number of bodies, not in their detail.

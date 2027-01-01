@@ -4,6 +4,15 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** new pictures for the README, and the same clear colours for the soldiers of both sides.
 
+## 0.12.15 - 1 January 2027: capes with weight
+
+**Characters**
+- **Capes, hair and moss move like something heavy.** They trail behind a runner, swing past when the hero stops, and fly aside in a turn or after a hard blow. Before, they only leaned back by a fixed amount.
+- **Nothing sticks through Bastion's cape any more.** His boots and his shield push it from inside, and the cloth lies over them.
+- **Soldiers look the same as before,** but a crowd of them costs much less, so large fights run more evenly.
+
+![Before above, now below](docs/images/looks/0.12.15.webp)
+
 ## 0.12.14 - 31 December 2026: colours you know from far away
 
 **Characters**

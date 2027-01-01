@@ -18,6 +18,7 @@ const HEARTS := [  ## what the pool of a base is made of
 	{"deep": Color("2a0b08"), "color": Color("f0500e"), "hot": Color("ffe08a"), "crust": 1.0, "pattern": PATTERN},
 ]
 const HALO := preload("res://shaders/halo.gdshader")
+const OUTLINES := -55  ## they show the ground, so shadows come before, and marks and fog after
 const TURN := 14.0  ## how fast a figure turns
 const FLASH := 0.14
 const SHOVE := 1.0  ## world units that a blow which takes all health pushes a body back
@@ -40,6 +41,7 @@ const LOOKS := {
 	"bastion": {
 		"model": "res://assets/characters/bastion.glb", "size": 1.48, "face": 2.16,
 		"skin": "res://assets/characters/bastion.webp", "whole": ["ability_1", "ability_2", "ultimate"],
+		"shield": [Vector3(0, 0, -0.55), Vector3(0, 0, 0.55)],
 	},
 	"willow": {
 		"model": "res://assets/characters/willow.glb", "size": 1.34, "face": 2.16,
@@ -81,7 +83,10 @@ var face := 1.8  ## how high its eyes are
 var muzzle := Vector3(0, 1.2, 0)  ## where its shots begin, before it turns
 var _look := {}
 var _model: Node3D
-var _motion: Motion
+var _motion  ## a Motion, or the March of a soldier
+var march: March  ## only of a soldier, whom Ranks draws
+var skin: Texture2D
+var team := 0
 var _skin: ShaderMaterial
 var _smoke: MultiMeshInstance3D  ## of a building, like the next two
 var _fires: MultiMeshInstance3D
@@ -89,7 +94,8 @@ var _lost := 0.0  ## share of its health
 var _danger: MeshInstance3D  ## how far a building shoots
 var threatens := false  ## an enemy hero is near or in there
 var _warns := 0.0  ## how visible that is
-var _passes: Array[ShaderMaterial] = []  ## all that draw its body: its skin, a contour, where its shadow falls
+var _shade: ShaderMaterial  ## draws where its shadow falls
+var _outline: ShaderMaterial
 var seen := true  ## by the camera
 var cheers := false  ## its team has won
 var _mark: MeshInstance3D  ## the ring of a hero, with a gem for each item
@@ -103,7 +109,7 @@ var gaze := Vector2.ZERO  ## the way to whom it watches, or nothing
 var _glance := 0.0  ## of its head against its body
 var _idea := 0.0  ## where it looks when there is nobody to watch, against its body
 var _bored := 0.0  ## seconds until it looks elsewhere
-var _wind := 0.0  ## that pulls at its cape
+var _cloth: Cloth  ## none for soldiers, whose cloth only knows how fast they run
 var _hit := 0.0
 var _sting := 1.0  ## how bright the last blow made it
 var _second := false  ## the last attack was the other one of two
@@ -125,7 +131,7 @@ var _leaving := false  ## for home
 
 
 func _init(unit: Dictionary) -> void:
-	var team := int(unit.team)
+	team = int(unit.team)
 	match unit.kind:
 		"tower": _build_tower(team, unit)
 		"base": _build_castle(team, unit)
@@ -134,16 +140,16 @@ func _init(unit: Dictionary) -> void:
 			if second.has(int(unit.id)):
 				look = look.duplicate()
 				look.skin = look.skin.replace(".webp", "_2.webp")
-			_build_body(look, team)
+			_build_body(look)
 		"minion" when unit.get("champion"):
 			var look: Dictionary = LOOKS["shooter" if unit.reach > 1.0 else "bulwark"].duplicate()
 			look.size *= CHAMPION
-			_build_body(look, team)
+			_build_body(look)
 			add_child(_at(0.05, Shapes.ring(0.95, Color(Palette.TEAM[team], 0.95), 0.03, 0.9)))
 			add_child(_at(0.06, Shapes.ring(1.15, Palette.GOLD, 0.04, 0.0, 12.0)))
-		"minion": _build_body(LOOKS["shooter" if unit.reach > 1.0 else FRONT[int(unit.id) % 3]], team)
-		_: _build_body(LOOKS[unit.kind], team)
-	_calm_step = 0.0 if unit.kind == "hero" else 1.0 / 32.0
+		"minion": _build_body(LOOKS["shooter" if unit.reach > 1.0 else FRONT[int(unit.id) % 3]])
+		_: _build_body(LOOKS[unit.kind])
+	_calm_step = 0.0 if march or unit.kind == "hero" else 1.0 / 32.0
 	_wait = randf() * _calm_step  # not all in the same frame
 	if unit.kind == "hero":
 		_skin.set_shader_parameter("stature", 1.0)
@@ -173,41 +179,57 @@ static func hand_out_costumes(units: Array) -> void:
 		worn[[hero.hero, int(hero.id) % 2]] = true
 
 
-func _build_body(look: Dictionary, team: int) -> void:
+func _build_body(look: Dictionary) -> void:
 	_look = look
-	_model = Shapes.kept(look.model).instantiate()
-	_model.scale = Vector3.ONE * look.size
-	add_child(_model)
 	height = 3.0 * look.size  # above helmets and antlers: the bar must not hide a face
 	face = look.face * look.size
 	muzzle = look.get("muzzle", Vector3(0, 1.15, 0.7)) * look.size
-	var body: MeshInstance3D = _model.find_children("*", "MeshInstance3D")[0]
-	_skin = ShaderMaterial.new()
-	_skin.shader = PERSON
-	_skin.set_shader_parameter("skin", Shapes.kept(look.skin))
+	skin = Shapes.kept(look.skin)
+	if March.drill(look.model):
+		_model = Node3D.new()
+		var stout := randf_range(0.93, 1.1)  # no two of a wave are quite the same
+		_model.scale = look.size * Vector3(stout, randf_range(0.92, 1.08), stout)
+		add_child(_model)
+		march = March.new(look.model)
+		_motion = march
+		return
+	_model = Shapes.kept(look.model).instantiate()
+	_model.scale = Vector3.ONE * look.size
+	add_child(_model)
+	_skin = _paint_with(PERSON)
+	_skin.set_shader_parameter("skin", skin)
 	Backdrop.tell(_skin)
-	body.material_override = _skin
-	_passes = [_skin]
-	_add_pass(CONTOUR).render_priority = -55  # it shows the ground, so shadows, marks and fog come later
-	_add_pass(SHADE).set_shader_parameter("to_sun", Backdrop.TO_SUN)  # the same shape again, pressed flat onto the ground
-	var shadow := Shapes.thing(Effects._quad(1.0), Shapes.paint(SHADOW, {"to_sun": Backdrop.TO_SUN, "notes": Backdrop.notes, "room": Backdrop.as_vector()}))
-	shadow.material_override.render_priority = -60  # below the rims of figures and all marks
-	shadow.custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))
-	_model.add_child(shadow)
-	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_outline = _paint_with(CONTOUR)
+	_outline.render_priority = OUTLINES
+	_shade = _paint_with(SHADE)
+	_shade.set_shader_parameter("to_sun", Backdrop.TO_SUN)  # the same shape again, pressed flat onto the ground
+	_shade.next_pass = _outline
+	for part: Array in [["Body", _skin], ["Hull", _shade]]:  # see import_body.gd
+		var mesh: MeshInstance3D = _model.find_child(part[0])
+		mesh.material_override = part[1]
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_model.add_child(shadow())
 	_motion = Motion.new(_model)
-	if look.size < 0.9:  # a soldier: no two of a wave are quite the same
-		var stout := randf_range(0.93, 1.1)
-		_model.scale *= Vector3(stout, randf_range(0.92, 1.08), stout)
-		_skin.set_shader_parameter("worn", randf_range(0.74, 0.98))
-		add_child(_at(0.04, Shapes.ring(0.62, Color(Palette.TEAM[team], 0.8), 0.03, 1.0, 0.0, 0.5)))
+	_motion.shield = look.get("shield", [Vector3(0, -9, 0), Vector3(0, -9, 1)])  # or far below
+	_cloth = Cloth.new()
 
 
-func _add_pass(shader: Shader) -> ShaderMaterial:
+## The sheet on the ground that the shadow of a body is painted on.
+static func shadow() -> MeshInstance3D:
+	var sheet := Shapes.thing(Effects._quad(1.0), Shapes.paint(SHADOW, {"to_sun": Backdrop.TO_SUN, "notes": Backdrop.notes, "room": Backdrop.as_vector()}))
+	sheet.material_override.render_priority = -60  # below the rims of figures and all marks
+	sheet.custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))
+	return sheet
+
+
+## What moves and turns with its body.
+func body() -> Node3D:
+	return _model
+
+
+static func _paint_with(shader: Shader) -> ShaderMaterial:
 	var made := ShaderMaterial.new()
 	made.shader = shader
-	_passes[-1].next_pass = made
-	_passes.append(made)
 	return made
 
 
@@ -393,6 +415,8 @@ func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, speed: float, g
 		_shield.position.y = 1.1 + lift
 	_stand_or_run(atan2(ahead.x, ahead.y), speed / _look.size, delta)
 	_move(delta)
+	if _cloth:
+		_swing(delta)
 	if unit.kind == "hero":
 		_grow(_shield, unit.shield > 0.0, Vector3.ONE, 9.0 * delta)
 		_grow(_thorns, unit.held > 0.0, Vector3(0, 1, 0), 9.0 * delta)
@@ -436,11 +460,19 @@ func _stand_or_run(way: float, pace: float, delta: float) -> void:
 	if not gaze and pace == 0.0 and _aiming <= 0.0:
 		turn = _look_around(delta)
 	_glance = lerpf(_glance, turn, 1.0 - exp(-(6.0 if gaze else 3.5) * delta))
-	var wind := move_toward(_wind, clampf(pace / 4.0, 0.0, 1.0), 3.0 * delta)
-	if wind != _wind:
-		_wind = wind
-		for drawn in _passes:
-			drawn.set_shader_parameter("wind", wind)
+	if march:
+		march.wind = move_toward(march.wind, clampf(pace / 4.0, 0.0, 1.0), 3.0 * delta)
+
+
+## Heroes and creatures have cloth, hair or moss that follows them.
+func _swing(delta: float) -> void:
+	_cloth.move(Vector2(position.x, position.z) + _shove, _model.rotation.y, _look.size, delta)
+	if not seen:
+		return
+	var limbs: PackedVector3Array = _motion.limbs()
+	for drawn: ShaderMaterial in [_skin, _shade, _outline]:
+		drawn.set_shader_parameter("swing", _cloth.swing)
+		drawn.set_shader_parameter("limbs", limbs)
 
 
 ## Standing clips barely move, so from far away everybody would look like a statue.
@@ -452,8 +484,8 @@ func _look_around(delta: float) -> float:
 	return _idea
 
 
-## Moving the bones of a crowd is much of the work for a picture. Heroes do it in every frame, all
-## others in every second one, and nobody whom the camera does not see.
+## Moving bones is much of the work for a picture. Heroes do it in every frame, creatures in every
+## second one, and nobody whom the camera does not see. Soldiers have none.
 func _move(delta: float) -> void:
 	if _holds > 0.0:
 		_holds -= delta
@@ -536,14 +568,21 @@ func fall(hurry: float, light := EMBER) -> void:
 	create_tween().tween_property(_model, "position", there, 0.35 / maxf(hurry, 1.0)).set_ease(Tween.EASE_OUT)
 	var end := create_tween()
 	end.tween_interval(LIES / maxf(hurry, 1.0))
+	if march:
+		end.tween_property(march, "gone", 1.0, DISSOLVES / maxf(hurry, 1.0))
+		end.tween_callback(queue_free)
+		return
+	for drawn: ShaderMaterial in [_skin, _shade, _outline]:  # what lies has no last step in its cape
+		drawn.set_shader_parameter("limbs", null)
+		drawn.set_shader_parameter("swing", Vector3.ZERO)
 	end.tween_callback(func() -> void:
 		_skin.shader = LEAVING
 		_skin.set_shader_parameter("pattern", PATTERN)
 		_skin.set_shader_parameter("becomes", Vector3(light.r, light.g, light.b))
-		_skin.next_pass = _passes[2])  # no contour: it would show where the body is gone
+		_shade.next_pass = null)  # no outline: it would show where the body is gone
 	end.tween_method(func(share: float) -> void:
 		_skin.set_shader_parameter("gone", share)
-		_passes[2].set_shader_parameter("leaving", share), 0.0, 1.0, DISSOLVES / maxf(hurry, 1.0))
+		_shade.set_shader_parameter("leaving", share), 0.0, 1.0, DISSOLVES / maxf(hurry, 1.0))
 	end.tween_callback(queue_free)
 
 
@@ -554,5 +593,7 @@ func _act(title: String, at: Vector2) -> void:
 
 
 func _tint() -> void:
-	if _skin:
+	if march:
+		march.hit = _sting * _hit / FLASH
+	elif _skin:
 		_skin.set_shader_parameter("hit", _sting * _hit / FLASH)

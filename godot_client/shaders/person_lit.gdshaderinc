@@ -8,11 +8,15 @@
 uniform sampler2D skin : filter_linear_mipmap, repeat_enable;
 uniform sampler2D notes : filter_linear, repeat_disable, hint_default_white; // red: sun on the ground
 uniform vec3 to_sun = vec3(-0.62, 0.86, 0.5);
+#ifndef RANKS
 uniform float hit = 0.0; // 1 right after damage
 uniform float worn = 1.0; // darker or lighter than others of its kind
+#endif
 uniform float stature = 0.0; // 1 for heroes, whom every eye should find first
 #ifdef LEAVING
+#ifndef RANKS
 uniform float gone = 0.0; // how much of the body has turned into light
+#endif
 uniform vec3 becomes = vec3(1.0); // the colour of that light
 uniform sampler2D pattern : filter_linear_mipmap, repeat_enable; // blue: noise
 #endif
@@ -22,6 +26,7 @@ varying flat vec3 lamp; // the light of fires and crystals where it stands
 varying float high; // 0 at its feet, 1 at its head
 
 void vertex() {
+	TAKE_POSE
 	vec3 at = MODEL_MATRIX[3].xyz;
 	sun = (VIEW_MATRIX * vec4(normalize(to_sun), 0.0)).xyz * mix(0.25, 1.0, textureLod(notes, on_picture(at), 0.0).r);
 	lamp = textureLod(lamps, on_picture(at), 0.0).rgb;

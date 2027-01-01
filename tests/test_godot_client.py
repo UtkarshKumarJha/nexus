@@ -145,6 +145,16 @@ def test_a_building_smokes_and_burns_when_it_is_hurt() -> None:
 
 
 @needs_godot
+def test_a_cape_swings_like_a_weight() -> None:
+    assert "cloth works" in run_godot("-s", "res://tests/cloth.gd")
+
+
+@needs_godot
+def test_all_soldiers_of_a_kind_are_drawn_in_one_go() -> None:
+    assert "ranks work" in run_godot("-s", "res://tests/ranks.gd")
+
+
+@needs_godot
 def test_a_blow_pushes_a_body_and_the_last_one_throws_it() -> None:
     assert "blows work" in run_godot("-s", "res://tests/blow.gd")
 

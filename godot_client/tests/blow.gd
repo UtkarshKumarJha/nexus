@@ -4,7 +4,13 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	var unit := {"id": 3, "team": 1, "kind": "minion", "reach": 1.0, "hp": 50.0, "max_hp": 100.0, "shield": 0.0}
+	var ok := await _works("camp") and await _works("minion")  # one has bones, the other is drawn by Ranks
+	print("blows work" if ok else "blows fail")
+	quit()
+
+
+func _works(kind: String) -> bool:
+	var unit := {"id": 3, "team": 1, "kind": kind, "reach": 1.0, "hp": 50.0, "max_hp": 100.0, "shield": 0.0}
 	var figure := Figure.new(unit)
 	root.add_child(figure)
 	var show := func(delta: float) -> void:
@@ -24,11 +30,9 @@ func _initialize() -> void:
 	figure.fall(1.0)
 	await create_timer(0.6).timeout
 	ok = ok and figure._model.position.z < -0.5
-	ok = ok and figure._skin.shader == Figure.PERSON
+	ok = ok and (figure.march.gone == 0.0 if figure.march else figure._skin.shader == Figure.PERSON)
 	await create_timer(Figure.LIES + 0.5 * Figure.DISSOLVES - 0.6).timeout
-	var gone: float = figure._skin.get_shader_parameter("gone")
-	ok = ok and figure._skin.shader == Figure.LEAVING and gone > 0.1 and gone < 0.9
+	var gone: float = figure.march.gone if figure.march else figure._skin.get_shader_parameter("gone")
+	ok = ok and (figure.march or figure._skin.shader == Figure.LEAVING) and gone > 0.1 and gone < 0.9
 	await create_timer(Figure.DISSOLVES).timeout
-	ok = ok and not is_instance_valid(figure)
-	print("blows work" if ok else "blows fail")
-	quit()
+	return ok and not is_instance_valid(figure)

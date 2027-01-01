@@ -31,6 +31,7 @@ func _init(units: Array, sizes: Dictionary) -> void:
 			part.show()
 		add_child(figures[i])
 	add_child(effects)
+	add_child(Ranks.new())
 	add_child(DirectionalLight3D.new())
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -47,7 +48,8 @@ func _play(effects: Effects, cast: Array[Dictionary], figures: Dictionary) -> vo
 			for amount: int in [2, 3, 4, 6] if kind == "cast" else [1]:
 				var event := {"kind": kind, "source": i, "target": other, "amount": amount}
 				effects.add(event, cast[i], cast[other], figures)
-	figures[0].fall(5.0)
+	for who: int in [0, cast.size() - 1]:
+		figures[who].fall(5.0)
 	effects.go_home(cast[0], 5.0)
 	var flying := {"team": 0, "x": 0.0, "y": 0.0, "aim_x": 1.0, "aim_y": 0.0, "speed": 0.0}
 	effects.show_missiles([flying.merged({"id": 0, "hero": "kestrel"}), flying.merged({"id": 1, "hero": "willow"})], 0.0)

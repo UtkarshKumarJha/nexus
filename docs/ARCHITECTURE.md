@@ -186,6 +186,9 @@ People may give a new order every tick, agents only every fourth. An agent plays
 | `world.gd` | Units between two snapshots, camera (in team matches it chooses the scene), light, mouse to world |
 | `backdrop.gd` | The painted world of a map: one picture that hides units, flows, sways and falls to ruins |
 | `figure.gd` | One unit: its model, its animations and the ring that says whose it is |
+| `motion.gd`, `cloth.gd` | Moves the bones of heroes and creatures, and how their capes swing |
+| `ranks.gd`, `march.gd` | Draws all soldiers of a kind in one go, without bones, and says which moment of which clip each shows |
+| `import_body.gd` | Runs while characters are imported: a simple body for outline and shadow, and the movements of soldiers as a picture |
 | `quality.gd` | Makes the picture simpler while there are too few frames |
 | `effects.gd`, `bars.gd`, `tag.gd` | Shots, sparks and rings in the world. Health and numbers, drawn flat over it |
 | `shapes.gd`, `shaders/` | Rings, crystals and shields that the others share, and how surfaces look |

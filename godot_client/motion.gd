@@ -15,6 +15,9 @@ var _skeleton: Skeleton3D
 var _states: Array
 var _spine := 0
 var _head := 0
+var shield := []  ## its lower and upper end, seen from the left hand
+var _joints: Array
+var _left_hand := 0
 var _arms := AnimationNodeAnimation.new()
 var _legs := AnimationNodeAnimation.new()
 var _state := ""
@@ -26,6 +29,8 @@ func _init(model: Node3D) -> void:
 	_skeleton = model.find_children("*", "Skeleton3D")[0]
 	_spine = _skeleton.find_bone("spine")
 	_head = _skeleton.find_bone("head")
+	_left_hand = _skeleton.find_bone("handslot.l")
+	_joints = ["upperleg.l", "lowerleg.l", "foot.l", "toes.l", "upperleg.r", "lowerleg.r", "foot.r", "toes.r"].map(_skeleton.find_bone)
 	_states = STATES.filter(player.has_animation)
 	for title: String in _states:
 		if title != "death":
@@ -142,6 +147,16 @@ func _turn(bone: int, angle: float, around := Vector3.UP) -> void:
 		var below := _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(bone))
 		var up := (below.basis.inverse() * around).normalized()
 		_skeleton.set_bone_pose_rotation(bone, Quaternion(up, angle) * _skeleton.get_bone_pose_rotation(bone))
+
+
+## Where both legs are, and a shield, for cloth that must not go through them.
+func limbs() -> PackedVector3Array:
+	var found := PackedVector3Array()
+	for bone: int in _joints:
+		found.append(_skeleton.get_bone_global_pose(bone).origin)
+	for end: Vector3 in shield:
+		found.append(_skeleton.get_bone_global_pose(_left_hand) * end)
+	return found
 
 
 ## Where something in the hand of a bone is now, in the world.

@@ -22,6 +22,12 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.15 - 2027-01-01: lighter crowds, capes with weight
+
+- **Capes, hair and moss have weight.** They trail behind a runner, swing past when they stop and fly aside in a turn. Legs and Bastion's shield push his cape instead of going through it. [Pictures](LOOKS.md)
+- **Soldiers are drawn a whole kind at a time.** Their movements are worked out once, during the import, and the graphics chip poses them. Outlines and shadows use simple bodies with an eighth of the triangles.
+- Measured in a full 5v5 fight on the owner's laptop, two runs each, against 0.12.14: 5.1 instead of 5.7 ms of the processor for each picture, 4.0 instead of 4.6 million cycles of the graphics chip, and 17 instead of 50 of 514 pictures later than 20 ms. A duel gains little, 3% at most. Memory is the same.
+
 ### 0.12.14 - 2026-12-31: colours you know from far away
 
 - New paint for Kestrel and Willow and their second costumes, with a few large fields of colour instead of fine stripes. The models are the same. [Pictures](LOOKS.md)
