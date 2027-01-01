@@ -5,7 +5,6 @@ render_mode unshaded, depth_draw_never, shadows_disabled, cull_disabled, blend_p
 
 #include "res://shaders/spark.gdshaderinc"
 
-uniform vec4 core : source_color = vec4(1.0);
 uniform sampler2D picture : filter_linear_mipmap, repeat_enable; // noise
 
 void fragment() {

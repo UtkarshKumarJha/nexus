@@ -182,15 +182,18 @@ func _turn_to(snapshot: Dictionary) -> void:
 	_shown_at = snapshot.time
 	for id: int in units:
 		if before.has(id):
-			var step := Vector2(units[id].x - before[id].x, units[id].y - before[id].y)
-			if step.length() > 0.03:
-				facing[id] = step.normalized()
+			if _walks(id):
+				facing[id] = Vector2(units[id].x - before[id].x, units[id].y - before[id].y).normalized()
 			if units[id].hp != before[id].hp and units[id].kind in ["tower", "base"]:
 				_arena.wear(Vector2(units[id].x, units[id].y), 1.0 - units[id].hp / units[id].max_hp)
 	effects.purse = mine if mine >= 0 else follow
 	for event: Dictionary in snapshot.events:
 		_react(event)
 	fog.look(snapshot.units, mine)
+
+
+func _walks(id: int) -> bool:
+	return units.has(id) and before.has(id) and Vector2(units[id].x - before[id].x, units[id].y - before[id].y).length() > 0.03
 
 
 func _react(event: Dictionary) -> void:
@@ -205,7 +208,8 @@ func _react(event: Dictionary) -> void:
 	effects.add(event, source, target, figures)
 	match event.kind:
 		"damage":
-			if not source.is_empty() and not target.is_empty():
+			# Whoever walks looks where it goes. Its figure turns to the target by itself.
+			if not source.is_empty() and not target.is_empty() and not _walks(int(event.source)):
 				facing[int(event.source)] = Vector2(target.x - source.x, target.y - source.y).normalized()
 			# An ability that lands hurts as well, but its hero has long shown it.
 			if actor and not target.is_empty() and Effects.strikes(event):
@@ -383,6 +387,8 @@ func _show_figures(delta: float) -> void:
 		if unit.kind in ["tower", "base"]:
 			figures[id].threatens = heroes.any(func(hero: Dictionary) -> bool: return hero.team != unit.team and Vector2(hero.x - unit.x, hero.y - unit.y).length() < unit.reach + unit.radius + WARNING)
 		figures[id].show_state(unit, spot, ahead, pace, guarded[int(unit.team)], delta)
+		if figures[id].stepped and figures[id].lift == 0.0:
+			effects.step(figures[id].position + figures[id].foot)
 	for id: int in figures.keys():
 		if not units.has(id) or units[id].hp <= 0.0:  # out of sight
 			figures[id].queue_free()

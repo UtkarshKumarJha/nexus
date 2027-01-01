@@ -9,6 +9,7 @@ static var scaled := 1.0  ## bars are smaller when more than two heroes play, so
 
 var world: Node3D
 var _tags := {}  ## id of a unit -> what hangs above it. It moves in every frame, but is drawn rarely
+var _learnt := false
 var _spoke := false
 
 
@@ -61,6 +62,9 @@ static func part(tags: Array[Tag], delta: float) -> void:
 
 
 func _draw() -> void:
+	if not _learnt:
+		_learnt = true
+		Kit.learn(self)
 	_spoke = not world.effects.words.is_empty()
 	for word: Dictionary in world.effects.words:
 		if not word.has("spot"):  # out of the picture
@@ -69,4 +73,5 @@ func _draw() -> void:
 		var side := 1 - 2 * (int(word.lane) % 2)  # to the right and the left in turn, then further out
 		var spot: Vector2 = word.spot + Vector2(side * (BESIDE + 44 * (int(word.lane) / 2) + 22 * sqrt(done)), 5 - word.high - 8 * sqrt(done))
 		var pop := 1.0 + 0.7 * maxf(1.0 - word.age / 0.14, 0.0)
-		Kit.text(self, word.text, spot, int(word.points * pop), Color(word.color, 1.0 - done * done * done), Kit.LEFT if side > 0 else Kit.RIGHT)
+		draw_set_transform(spot, 0.0, Vector2.ONE * pop)  # a larger font would have to be painted first
+		Kit.text(self, word.text, Vector2.ZERO, word.points, Color(word.color, 1.0 - done * done * done), Kit.LEFT if side > 0 else Kit.RIGHT)

@@ -22,6 +22,18 @@ The project is built in lines, one per milestone, and each line finishes before 
 
 Rules first, because agents have to start again with them. Then sound and looks, while they train.
 
+### 0.12.16 - 2027-01-01: sparks that bounce, and steadier fights
+
+- **Sparks and stones bounce, and stones roll and stay for a moment.** Running heroes raise a little dust where a foot lands, and now and then a leaf. [Pictures](LOOKS.md)
+- The graphics chip works out the way of every grain from how it began. Before, each puff was a node of its own, and the processor moved every grain in every picture.
+- The panels beside the picture are no longer all painted at the same moment.
+- **Bodies have weight.** Who starts to run leans forward, who stops leans back, and a turn is taken like a curve.
+- Fixed: a hero who shot while running away ran the wrong way for a tenth of a second.
+- **Fixed three causes of jerks in big fights.** Each of Kestrel's ultimates had a shader compiled again, which took 11 ms. Each damage number was painted in up to eight letter sizes while it popped up, and is now painted once and scaled. The letters of headlines are painted when a match begins, not when the first hero dies.
+- Measured in a full 5v5 fight on the owner's laptop, three runs each, against 0.12.15. Of 514 pictures, 0, 1 and 12 came later than 20 ms; before, 20, 18 and 21. 4.7 instead of 5.1 ms of the processor for each picture, about 3% less for the graphics chip and 15 MB less graphics memory. Main memory is the same. A duel was even before: about 3% less for the processor and 3% more for the chip, and about 8 MB more memory.
+- Waves, beams and balls of light share their shapes, which halves what each of Willow's heals costs.
+- A live 5v5 match between scripted players, four minutes, 14 to 22 units in sight: 7 of about 13,400 pictures came later than 20 ms after the first 25 seconds, in which it loads.
+
 ### 0.12.15 - 2027-01-01: lighter crowds, capes with weight
 
 - **Capes, hair and moss have weight.** They trail behind a runner, swing past when they stop and fly aside in a turn. Legs and Bastion's shield push his cape instead of going through it. [Pictures](LOOKS.md)

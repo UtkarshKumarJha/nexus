@@ -49,6 +49,17 @@ func _run(main: Node) -> void:
 	effects._process(1.0)
 	_check("and ends", effects.shaking == 0.0 and effects.kick.length() < 0.001)
 
+	var was: Dictionary = main.world.before[0]
+	var toward := Vector2(enemy.x - hero.x, enemy.y - hero.y).normalized()
+	main.world.before[0] = hero.merged({"x": hero.x + toward.x, "y": hero.y + toward.y}, true)
+	main.world.facing[0] = -toward
+	main.world._react(shot)
+	_check("who walks away and shoots keeps its way", main.world.facing[0] == -toward)
+	main.world.before[0] = hero
+	main.world._react(shot)
+	_check("who stands turns to its target", main.world.facing[0].is_equal_approx(toward))
+	main.world.before[0] = was
+
 	for pace: float in [0.0, 3.0]:
 		victim.show_state(enemy, Vector2.ZERO, Vector2.RIGHT, pace, false, 0.01)
 		victim._holds = 0.0

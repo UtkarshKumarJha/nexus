@@ -190,6 +190,7 @@ People may give a new order every tick, agents only every fourth. An agent plays
 | `ranks.gd`, `march.gd` | Draws all soldiers of a kind in one go, without bones, and says which moment of which clip each shows |
 | `import_body.gd` | Runs while characters are imported: a simple body for outline and shadow, and the movements of soldiers as a picture |
 | `quality.gd` | Makes the picture simpler while there are too few frames |
+| `swarm.gd` | Sparks, dust and stones: told once how they begin, then moved by the graphics chip |
 | `effects.gd`, `bars.gd`, `tag.gd` | Shots, sparks and rings in the world. Health and numbers, drawn flat over it |
 | `shapes.gd`, `shaders/` | Rings, crystals and shields that the others share, and how surfaces look |
 | `assets/` | Pictures and models from `art/`. Its README lists them |

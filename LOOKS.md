@@ -4,6 +4,20 @@ Every visible improvement of the map, the characters and the design, newest firs
 
 **Next:** new pictures for the README, and the same clear colours for the soldiers of both sides.
 
+## 0.12.16 - 1 January 2027: sparks that bounce
+
+**Effects**
+- **Stones from a quake or a falling tower have weight.** They bounce, roll in the direction they were thrown, lie there for a moment and sink away. Before, they vanished in the air.
+- **Sparks bounce off the floor.**
+- **Running heroes leave footsteps:** a little dust where each foot lands, and now and then a leaf, green on blue's half and brown on red's.
+
+**Characters**
+- **Everybody has weight.** Heroes, soldiers and creatures lean into their first steps, lean back when they stop and lean into a turn.
+
+![Bastion starts to run, above, and takes a turn, below](docs/images/looks/0.12.16-weight.webp)
+
+![Four moments, from top to bottom: stones, dust, sparks, leaves, rising light and a burst](docs/images/looks/0.12.16.webp)
+
 ## 0.12.15 - 1 January 2027: capes with weight
 
 **Characters**

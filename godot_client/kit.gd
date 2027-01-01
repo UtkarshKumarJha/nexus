@@ -66,6 +66,16 @@ static func text(
 	on.draw_string(FONT, start, words, HORIZONTAL_ALIGNMENT_LEFT, -1, points, color)
 
 
+## A letter is painted the first time it is written in a size, and a headline of new ones takes longer
+## than a picture. So they are all written once, where nobody sees it, when a match begins.
+static func learn(on: CanvasItem) -> void:
+	var aside := Vector2(-9000, -9000)
+	for points: int in [32, 38]:
+		text(on, "ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789", aside, points, Palette.TEXT, LEFT, 0.0, 7)
+	for points in range(15, 29):
+		text(on, "0123456789+ CRACKLEVEL gold", aside, points)
+
+
 static func badge(on: CanvasItem, middle: Vector2, radius: float, number: int) -> void:
 	var half := Vector2.ONE * (radius + 2.5)
 	on.draw_texture_rect_region(Plate.SHEET, Rect2(middle - half, 2.0 * half), COIN)

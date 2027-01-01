@@ -19,6 +19,9 @@ const HEARTS := [  ## what the pool of a base is made of
 ]
 const HALO := preload("res://shaders/halo.gdshader")
 const OUTLINES := -55  ## they show the ground, so shadows come before, and marks and fog after
+const LEANS := 0.055  ## radians for each body length a second that is gained or lost at once
+const MOST := 0.24  ## and no further, or it would fall
+const TOUCHES := 0.18  ## how high a heel is, in a body of size 1, when the foot comes down
 const TURN := 14.0  ## how fast a figure turns
 const FLASH := 0.14
 const SHOVE := 1.0  ## world units that a blow which takes all health pushes a body back
@@ -109,6 +112,11 @@ var gaze := Vector2.ZERO  ## the way to whom it watches, or nothing
 var _glance := 0.0  ## of its head against its body
 var _idea := 0.0  ## where it looks when there is nobody to watch, against its body
 var _bored := 0.0  ## seconds until it looks elsewhere
+var _going := Vector2.ZERO  ## how it was moving until a moment ago: weight takes time to follow
+var _lean := Vector2.ZERO  ## x and z of the world
+var stepped := false  ## a foot has just come down
+var foot := Vector3.ZERO  ## and there, seen from the middle of the body
+var _left := false  ## it was the left one
 var _cloth: Cloth  ## none for soldiers, whose cloth only knows how fast they run
 var _hit := 0.0
 var _sting := 1.0  ## how bright the last blow made it
@@ -414,6 +422,7 @@ func show_state(unit: Dictionary, spot: Vector2, ahead: Vector2, speed: float, g
 		_leave(unit.recall, delta)
 		_shield.position.y = 1.1 + lift
 	_stand_or_run(atan2(ahead.x, ahead.y), speed / _look.size, delta)
+	_balance(ahead.normalized() * minf(speed / _look.size, 6.0), delta)
 	_move(delta)
 	if _cloth:
 		_swing(delta)
@@ -466,13 +475,28 @@ func _stand_or_run(way: float, pace: float, delta: float) -> void:
 
 ## Heroes and creatures have cloth, hair or moss that follows them.
 func _swing(delta: float) -> void:
+	stepped = false
 	_cloth.move(Vector2(position.x, position.z) + _shove, _model.rotation.y, _look.size, delta)
 	if not seen:
 		return
 	var limbs: PackedVector3Array = _motion.limbs()
+	var other := limbs[6 if _left else 2]  # the heel that is in the air, or was
+	if other.y < TOUCHES and _motion.runs():
+		_left = not _left
+		stepped = true
+		foot = _model.transform * other
 	for drawn: ShaderMaterial in [_skin, _shade, _outline]:
 		drawn.set_shader_parameter("swing", _cloth.swing)
 		drawn.set_shader_parameter("limbs", limbs)
+
+
+## Whoever starts leans forward, whoever stops leans back, and a turn is taken like a curve.
+func _balance(going: Vector2, delta: float) -> void:
+	_going = _going.lerp(going, 1.0 - exp(-5.0 * delta))
+	_lean = _lean.lerp((LEANS * (going - _going)).limit_length(MOST), 1.0 - exp(-14.0 * delta))
+	var seen_by_it := _lean.rotated(_model.rotation.y)  # as in Cloth.move: y is ahead
+	_model.rotation.x = seen_by_it.y
+	_model.rotation.z = -seen_by_it.x
 
 
 ## Standing clips barely move, so from far away everybody would look like a statue.
@@ -565,7 +589,9 @@ func fall(hurry: float, light := EMBER) -> void:
 	_tint()
 	var thrown: Vector2 = _blow * 0.8 / _look.size  # the heavier, the less
 	var there := Vector3(thrown.x, _model.position.y, thrown.y)
-	create_tween().tween_property(_model, "position", there, 0.35 / maxf(hurry, 1.0)).set_ease(Tween.EASE_OUT)
+	var down := create_tween().set_parallel()
+	down.tween_property(_model, "position", there, 0.35 / maxf(hurry, 1.0)).set_ease(Tween.EASE_OUT)
+	down.tween_property(_model, "rotation", Vector3(0, _model.rotation.y, 0), 0.35 / maxf(hurry, 1.0))
 	var end := create_tween()
 	end.tween_interval(LIES / maxf(hurry, 1.0))
 	if march:
